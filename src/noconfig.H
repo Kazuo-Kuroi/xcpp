@@ -574,7 +574,7 @@
 #define _POSIX_             1
 #define _POSIX_SOURCE       1
 #ifndef _POSIX_C_SOURCE
-#define _POSIX_C_SOURCE     1
+#define _POSIX_C_SOURCE     200112L
 #define _POSIX_C_SOURCE_defined     1
 #endif
 #include    "limits.h"
