@@ -84,9 +84,17 @@ static char *   scan_number( int c, char * out, char * out_end);
 static char *   scan_number_prestd( int c, char * out, char * out_end);
                 /* scan_number() for pre-Standard mode  */
 #if OK_UCN
-static char *   scan_ucn( int cnt, char * out);
+static char *   scan_ucn( int cnt, char * out, int id_pos);
                 /* Scan an UCN sequence         */
 #endif
+static int      str_prefix( int c, char ** out_pp, int * raw);
+                /* Scan a prefix of a literal   */
+static int      is_raw_prefix( const char * start, const char * end);
+                /* Check a prefix of raw string */
+static char *   scan_raw_string( char * out, char * out_end, int diag);
+                /* Scan a raw string literal    */
+static int      raw_getc( int revert);
+                /* Get a char of raw string     */
 static char *   scan_op( int c, char * out);
                 /* Scan an operator or a punctuator     */
 static char *   parse_line( void);
@@ -95,6 +103,12 @@ static char *   read_a_comment( char * sp, size_t * sizp);
                 /* Read over a comment          */
 static char *   get_line( int in_comment);
                 /* Get a logical line from file, handle line-splicing   */
+static char *   read_lines( char * ptr, int in_comment);
+                /* Read physical lines into a logical line  */
+static int      phase_1_2( char * ptr, int * cat_line);
+                /* Convert trigraphs, check <backslash><newline>    */
+static void     record_edit( size_t pos, int kind, int ch);
+                /* Record a phase 1, 2 conversion   */
 static char *   at_eof( int in_comment);
                 /* Check erroneous end of file  */
 static void     do_msg( const char * severity, const char * format
@@ -132,6 +146,31 @@ static CAT_LINE bsl_cat_line;
         /* Datum on the last catenated line by <backslash><newline> */
 static CAT_LINE com_cat_line;
         /* Datum on the last catenated line by a line-crossing comment  */
+
+/*
+ * Record of the conversions of translation phase 1 and 2 (trigraph
+ * replacement and line splicing) done on the current logical line.  A raw
+ * string literal of C++11 reverts these conversions, so scan_raw_string()
+ * refers to this record.  'pos' is the offset in infile->buffer.
+ */
+#define EDIT_SPLICE     0   /* <backslash><newline> was deleted at pos      */
+#define EDIT_TRI_SPLICE 1   /* "??/"<newline> was deleted at pos            */
+#define EDIT_TRIGRAPH   2   /* The char at pos was converted from "??"ch    */
+typedef struct line_edit {
+    size_t  pos;                /* Offset in infile->buffer         */
+    int     kind;               /* One of EDIT_*                    */
+    int     ch;                 /* The third char of the trigraph   */
+} LINE_EDIT;
+static LINE_EDIT *  line_edits = NULL;  /* Edits on the current line    */
+static int  n_line_edits = 0;           /* Number of the edits          */
+static int  max_line_edits = 0;         /* Allocated size of line_edits */
+static int  in_raw_string = FALSE;  /* Reading lines of a raw string literal*/
+static int  recording_edits = FALSE;    /* cnv_trigraph() records the edits */
+
+/* Positions of an UCN for scan_ucn()   */
+#define UCN_IN_LITERAL  0   /* In a string literal or character constant    */
+#define UCN_ID_FIRST    1   /* The first character of an identifier         */
+#define UCN_ID_REST     2   /* A subsequent character of an identifier      */
 
 #if MCPP_LIB
 static int  use_mem_buffers = FALSE;
@@ -499,6 +538,7 @@ int     scan_token(
     char *  out = *out_pp;              /* Output pointer           */
     int     ch_type;                    /* Type of character        */
     int     token_type = 0;             /* Type of token            */
+    int     raw = FALSE;                /* Raw string literal       */
     int     ch;
 
     if (standard)
@@ -509,21 +549,15 @@ int     scan_token(
     switch (ch_type) {
     case LET:                           /* Probably an identifier   */
         switch (c) {
-        case 'L':
+        case 'L':   case 'u':   case 'U':   case 'R':
             if (! standard)
                 goto  ident;
-            ch = get_ch();
-            if (char_type[ ch] & QUO) { /* char_type[ ch] == QUO    */
-                if (ch == '"')
-                    token_type = WSTR;  /* Wide-char string literal */
-                else
-                    token_type = WCHR;  /* Wide-char constant       */
-                c = ch;
-                *out++ = 'L';
-                break;                  /* Fall down to "case QUO:" */
-            } else {
-                unget_ch();
-            }                           /* Fall through             */
+            /* Possibly a prefix of string literal or character constant    */
+            token_type = str_prefix( c, &out, &raw);
+            if (token_type == 0)        /* Not a prefix             */
+                goto  ident;
+            c = get_ch();               /* The quotation mark       */
+            break;                      /* Fall down to "case QUO:" */
         default:                        /* An identifier            */
 ident:
             scan_id( c);
@@ -533,15 +567,42 @@ ident:
         }
         if (token_type == NAM)
             break;
-        /* Else fall through    -- i.e. WSTR, WCHR  */
+        /* Else fall through    -- i.e. STR, WSTR, WCHR with a prefix   */
     case QUO:                   /* String or character constant     */
-        out = scan_quote( c, out, out_end, FALSE);
-        if (token_type == 0) {                  /* Without prefix L */
+        if (raw)
+            out = scan_raw_string( out, out_end, FALSE);
+        else
+            out = scan_quote( c, out, out_end, FALSE);
+        if (token_type == 0) {                  /* Without prefix   */
             if (c == '"')
                 token_type = STR;
             else
                 token_type = CHR;
-        }   /* Else WSTR or WCHR    */
+        }   /* Else STR, WSTR or WCHR   */
+        if (cplus11) {
+            /*
+             * C++11: an identifier immediately following a string literal
+             * or a character constant is the ud-suffix of the user-defined
+             * literal, which is a part of the pp-token.
+             */
+            in_token = TRUE;        /* Was cleared by scan_quote()  */
+            ch = get_ch();
+            if ((char_type[ ch] & LET)
+#if OK_UCN
+                    || (ch == '\\' && mcpp_mode == STD
+                        && (*infile->bptr == 'u' || *infile->bptr == 'U'))
+#endif
+                    ) {
+                scan_id( ch);
+                out = stpcpy( out, identifier);
+                if (*identifier != '_' && (warn_level & 2))
+                    cwarn(
+        "Literal suffix identifier \"%s\" not beginning with '_' is reserved"
+                            , identifier, 0L, NULL);            /* _W2_ */
+            } else {
+                unget_ch();
+            }
+        }
         break;
     case DOT:
         ch = get_ch();
@@ -601,6 +662,97 @@ operat: out = scan_op( c, out);         /* Operator or punctuator   */
     return  token_type;
 }
 
+static int  str_prefix(
+    int     c,                  /* First char of the token, already read    */
+    char ** out_pp,             /* Pointer to pointer to output buf */
+    int *   raw                 /* Set to TRUE for a raw string literal     */
+)
+/*
+ * Check whether 'c' begins an encoding-prefix (L, u, U or u8) or a prefix
+ * of raw string literal (R, LR, uR, UR or u8R) of a string literal or a
+ * character constant.  u, U and u8 are the prefixes of C11 and C++11, R is
+ * of C++11.  If so, copy the prefix to the output buffer, leave infile->bptr
+ * at the quotation mark and return the type of the token, else return 0
+ * leaving the input untouched.  Called only in Standard mode.
+ */
+{
+    char *  bp = infile->bptr;          /* The char next to 'c'     */
+    char *  out = *out_pp;
+    int     wide = TRUE;                /* L, u or U                */
+    int     type;
+
+    *raw = FALSE;
+    *out++ = c;
+    switch (c) {
+    case 'u':
+        if (! stdc4)
+            return  0;
+        if (*bp == '8') {                               /* u8       */
+            *out++ = *bp++;
+            wide = FALSE;
+        }
+        break;
+    case 'U':
+        if (! stdc4)
+            return  0;
+        break;
+    case 'R':
+        if (! cplus11)
+            return  0;
+        wide = FALSE;
+        *raw = TRUE;
+        break;
+    default:                                            /* L        */
+        break;
+    }
+    if (c != 'R' && *bp == 'R') {                   /* LR, uR, UR, u8R  */
+        if (! cplus11)
+            return  0;
+        *out++ = *bp++;
+        *raw = TRUE;
+    }
+    if (*bp == '"') {
+        type = wide ? WSTR : STR;
+    } else if (*bp == '\'' && ! *raw && wide) {
+        /* u8 character constant is neither of C11 nor of C++11     */
+        type = WCHR;
+    } else {
+        return  0;
+    }
+    infile->bptr = bp;
+    *out_pp = out;
+    return  type;
+}
+
+static int  is_raw_prefix(
+    const char *    start,              /* Start of the parsed line */
+    const char *    end                 /* Just before the '"'      */
+)
+/*
+ * Check whether the text ending at 'end' is a prefix of raw string literal
+ * (R, LR, uR, UR or u8R) which begins a pp-token, i.e. whether the '"' at
+ * 'end' opens a raw string literal of C++11.  Called from parse_line().
+ */
+{
+    const char *    p = end;
+    int     c;
+
+    if (p <= start || *--p != 'R')
+        return  FALSE;
+    if (p > start && (*(p - 1) == 'L' || *(p - 1) == 'u' || *(p - 1) == 'U'))
+        p--;
+    else if (p - start >= 2 && *(p - 2) == 'u' && *(p - 1) == '8')
+        p -= 2;
+    if (p > start) {
+        c = *(p - 1) & UCHARMAX;
+        /* The prefix should not be a part of a preceding identifier,   */
+        /* pp-number or user-defined literal.                           */
+        if ((char_type[ c] & (LET | DIG)) || c == '"' || c == '\'')
+            return  FALSE;
+    }
+    return  TRUE;
+}
+
 static void scan_id(
     int     c                               /* First char of id     */
 )
@@ -619,6 +771,7 @@ static void scan_id(
 #endif
     size_t  len;                        /* Length of identifier     */
     char *  bp = identifier;
+    char *  id_start;                   /* Start of the identifier  */
 
     if (c == IN_SRC) {                  /* Magic character  */
         *bp++ = c;
@@ -628,6 +781,7 @@ static void scan_id(
         }
         c = get_ch();
     }
+    id_start = bp;
 
     do {
         if (bp < limit)
@@ -636,7 +790,8 @@ static void scan_id(
         if (mcpp_mode == STD && c == '\\' && stdc2) {
             int     cnt;
             char *  tp = bp;
-            
+            int     id_pos = (bp == id_start + 1) ? UCN_ID_FIRST : UCN_ID_REST;
+
             if ((c = get_ch()) == 'u') {
                 cnt = 4;
             } else if (c == 'U') {
@@ -647,7 +802,7 @@ static void scan_id(
                 break;
             }
             *bp++ = c;
-            if ((bp = scan_ucn( cnt, bp)) == NULL)      /* Error    */
+            if ((bp = scan_ucn( cnt, bp, id_pos)) == NULL)  /* Error    */
                 return;
             if (cnt == 4)
                 uc2++;
@@ -791,7 +946,7 @@ scan:
                     goto  escape;
                 }
                 *out_p++ = c;
-                if ((tp = scan_ucn( cnt, out_p)) != NULL)
+                if ((tp = scan_ucn( cnt, out_p, UCN_IN_LITERAL)) != NULL)
                     out_p = tp;
                 /* Else error   */
                 continue;       /* Error or not, anyway continue    */
@@ -936,6 +1091,177 @@ static char *   cat_line(
     return  infile->bptr;
 }
 
+static const char * raw_pending = NULL; /* Reverted chars not yet returned  */
+static int          raw_edit = 0;       /* Index into line_edits[]  */
+
+static char *   scan_raw_string(
+    char *      out,            /* Output buffer (after the prefix) */
+    char *      out_end,        /* End of output buffer             */
+    int         diag            /* Diagnostic should be output      */
+)
+/*
+ * Scan a raw string literal of C++11 to the output buffer.  The prefix has
+ * been copied to the buffer and the opening '"' has been read by the caller.
+ *   When called from parse_line() on a source file ('diag' is TRUE), the
+ * literal may span the physical lines, and the trigraph replacement and the
+ * line splicing (translation phase 1 and 2) done on the lines are reverted
+ * in the literal.  Otherwise the literal has been already reverted or has
+ * been generated by macro expansion, and is copied as it is.
+ *   Return the next output pointer, or NULL on error when 'diag' is TRUE.
+ */
+{
+    const char * const  d_chars     /* Punctuators allowed in a delimiter   */
+            = "_{}[]#<>%:;.?*+-/^&|~!=,\"'";
+    const char * const  skip_line = ", skipped the line";   /* _E_  */
+    char        term[ 19];          /* ')' + delimiter + '"'        */
+    size_t      tlen = 0;
+    size_t      pos;
+    char *      out_p = out;
+    char *      content;            /* Start of the r-char-sequence */
+    int         revert = (diag && infile->fp != NULL);
+                            /* Revert the conversions of phase 1 and 2  */
+    int         spanned = FALSE;    /* The literal spans the lines  */
+    int         cat_line = 0;
+    int         c;
+
+    if (standard)
+        in_token = TRUE;
+    raw_pending = NULL;
+    raw_edit = 0;
+    *out_p++ = '"';
+    term[ tlen++] = ')';
+
+    /*
+     * d-char-sequence: at most 16 characters of the basic source character
+     * set other than space, parentheses, backslash and control characters.
+     */
+    while ((c = raw_getc( revert)) != '(') {
+        if (tlen > 16 || c == EOS
+                || ! ((char_type[ c] & (LET | DIG)) || strchr( d_chars, c))) {
+            if (c == '\n' || c == EOS)
+                unget_ch();
+            *out_p = EOS;
+            if (diag) {
+                if (tlen > 16)
+                    cerror(
+                "Too long delimiter of raw string literal %s%.0ld%s"    /* _E_  */
+                            , out, 0L, skip_line);
+                else
+                    cerror(
+        "Invalid character in delimiter of raw string literal %s%.0ld%s"    /* _E_  */
+                            , out, 0L, skip_line);
+                in_token = FALSE;
+                return  NULL;
+            }
+            in_token = FALSE;
+            return  out_p;
+        }
+        term[ tlen++] = c;
+        *out_p++ = c;
+    }
+    *out_p++ = '(';
+    term[ tlen++] = '"';
+    content = out_p;
+
+    /* r-char-sequence up to ')' delimiter '"'  */
+    for (;;) {
+        c = raw_getc( revert);
+        if (c == EOS) {                     /* Unterminated literal */
+            unget_ch();
+            break;
+        }
+        *out_p++ = c;
+        if (c == '"' && (size_t) (out_p - content) >= tlen
+                && memcmp( out_p - tlen, term, tlen) == 0)
+            goto  done;
+        if (c == '\n' && revert && *infile->bptr == EOS) {
+            /* End of the logical line: read the next physical line as it is */
+            in_raw_string = TRUE;
+            if (read_lines( infile->bptr, FALSE) == NULL) {
+                in_raw_string = FALSE;
+                break;                      /* End of file          */
+            }
+            in_raw_string = FALSE;
+            spanned = TRUE;
+            raw_newlines++;         /* The <newline> is output as it is */
+        }
+        if (out_end < out_p) {
+            *out_end = EOS;
+            cfatal( "Too long quotation", NULL, 0L, NULL);  /* _F_  */
+        }
+    }
+    *out_p = EOS;
+    in_token = FALSE;
+    if (diag) {
+        cerror( "Unterminated raw string literal%s"             /* _E_  */
+                , infile->fp == NULL ? "" : skip_line, 0L, NULL);
+        return  NULL;
+    }
+    return  out_p;
+
+done:
+    if (revert && spanned) {
+        /*
+         * The rest of the last physical line has not been converted yet.
+         * Do the translation phase 1 and 2 on it, reading the following
+         * lines if it ends with <backslash><newline>.
+         */
+        pos = (size_t) (infile->bptr - infile->buffer);
+        if (phase_1_2( infile->bptr, &cat_line))
+            read_lines( infile->bptr, FALSE);
+        infile->bptr = infile->buffer + pos;
+    }
+    *out_p = EOS;
+    in_token = FALSE;
+    return  out_p;
+}
+
+static int  raw_getc(
+    int     revert          /* Revert the conversions of phase 1 and 2  */
+)
+/*
+ * Get the next character of a raw string literal.  When 'revert' is TRUE,
+ * the trigraph replacement and the line splicing recorded in line_edits[]
+ * are reverted: the deleted <backslash><newline> is supplied and the
+ * converted character is returned as the original three characters.
+ */
+{
+    static char tri[ 4] = "??";
+    LINE_EDIT * edit;
+    size_t      pos;
+
+    if (raw_pending != NULL) {
+        if (*raw_pending != EOS)
+            return  *raw_pending++ & UCHARMAX;
+        raw_pending = NULL;
+    }
+    if (revert) {
+        pos = (size_t) (infile->bptr - infile->buffer);
+        while (raw_edit < n_line_edits && line_edits[ raw_edit].pos < pos)
+            raw_edit++;                 /* Edits before this literal    */
+        if (raw_edit < n_line_edits && line_edits[ raw_edit].pos == pos) {
+            edit = &line_edits[ raw_edit++];
+            switch (edit->kind) {
+            case EDIT_SPLICE:
+                raw_pending = "\\\n";
+                raw_newlines++;         /* The <newline> is output as it is */
+                break;
+            case EDIT_TRI_SPLICE:
+                raw_pending = "?" "?/\n";
+                raw_newlines++;
+                break;
+            default:                    /* EDIT_TRIGRAPH            */
+                get_ch();               /* Skip the converted char  */
+                tri[ 2] = edit->ch;
+                raw_pending = tri;
+                break;
+            }
+            return  *raw_pending++ & UCHARMAX;
+        }
+    }
+    return  get_ch();
+}
+
 static char *   scan_number(
     int     c,                              /* First char of number */
     char *  out,                            /* Output buffer        */
@@ -978,7 +1304,7 @@ static char *   scan_number(
                 break;
             }
             *out_p++ = c;
-            if ((tp = scan_ucn( cnt, out_p)) == NULL)      /* Error    */
+            if ((tp = scan_ucn( cnt, out_p, UCN_ID_REST)) == NULL)  /* Error    */
                 break;
             else
                 out_p = tp;
@@ -1139,9 +1465,63 @@ overflow:
 }
 
 #if OK_UCN
+/*
+ * The ranges of characters allowed in an identifier by C11 Annex D.1 and
+ * C++11 Annex E.1, and those not allowed as the first character of an
+ * identifier by C11 Annex D.2 and C++11 Annex E.2.
+ */
+typedef struct ucn_range {
+    long    lo;
+    long    hi;
+} UCN_RANGE;
+static const UCN_RANGE  ucn_allowed[] = {
+    { 0x00A8L, 0x00A8L }, { 0x00AAL, 0x00AAL }, { 0x00ADL, 0x00ADL },
+    { 0x00AFL, 0x00AFL }, { 0x00B2L, 0x00B5L }, { 0x00B7L, 0x00BAL },
+    { 0x00BCL, 0x00BEL }, { 0x00C0L, 0x00D6L }, { 0x00D8L, 0x00F6L },
+    { 0x00F8L, 0x00FFL },
+    { 0x0100L, 0x167FL }, { 0x1681L, 0x180DL }, { 0x180FL, 0x1FFFL },
+    { 0x200BL, 0x200DL }, { 0x202AL, 0x202EL }, { 0x203FL, 0x2040L },
+    { 0x2054L, 0x2054L }, { 0x2060L, 0x206FL },
+    { 0x2070L, 0x218FL }, { 0x2460L, 0x24FFL }, { 0x2776L, 0x2793L },
+    { 0x2C00L, 0x2DFFL }, { 0x2E80L, 0x2FFFL },
+    { 0x3004L, 0x3007L }, { 0x3021L, 0x302FL }, { 0x3031L, 0x303FL },
+    { 0x3040L, 0xD7FFL },
+    { 0xF900L, 0xFD3DL }, { 0xFD40L, 0xFDCFL }, { 0xFDF0L, 0xFE44L },
+    { 0xFE47L, 0xFFFDL },
+    { 0x10000L, 0x1FFFDL }, { 0x20000L, 0x2FFFDL }, { 0x30000L, 0x3FFFDL },
+    { 0x40000L, 0x4FFFDL }, { 0x50000L, 0x5FFFDL }, { 0x60000L, 0x6FFFDL },
+    { 0x70000L, 0x7FFFDL }, { 0x80000L, 0x8FFFDL }, { 0x90000L, 0x9FFFDL },
+    { 0xA0000L, 0xAFFFDL }, { 0xB0000L, 0xBFFFDL }, { 0xC0000L, 0xCFFFDL },
+    { 0xD0000L, 0xDFFFDL }, { 0xE0000L, 0xEFFFDL }
+};
+static const UCN_RANGE  ucn_not_initial[] = {
+    { 0x0300L, 0x036FL }, { 0x1DC0L, 0x1DFFL }, { 0x20D0L, 0x20FFL },
+    { 0xFE20L, 0xFE2FL }
+};
+
+static int  in_ucn_ranges(
+    const UCN_RANGE *   ranges,
+    size_t  n_ranges,
+    long    value
+)
+/*
+ * Check whether the value is in one of the ranges.
+ */
+{
+    size_t  i;
+
+    for (i = 0; i < n_ranges; i++) {
+        if (ranges[ i].lo <= value && value <= ranges[ i].hi)
+            return  TRUE;
+    }
+    return  FALSE;
+}
+
 static char *   scan_ucn(
     int     cnt,                            /* Bytes of sequence    */
-    char *  out                             /* Output buffer        */
+    char *  out,                            /* Output buffer        */
+    int     id_pos                  /* UCN_IN_LITERAL, UCN_ID_FIRST or  */
+                                    /*  UCN_ID_REST                     */
 )
 /*
  * Scan an UCN sequence and put the sequence to 'out'.
@@ -1168,14 +1548,30 @@ static char *   scan_ucn(
         c = (isdigit( c) ? (c - '0') : (c - 'a' + 10));
         value = (value << 4) | c;
     }
-    if (infile->fp                              /* In source        */
-            && ((value >= 0L && value <= 0x9FL
+    if (infile->fp) {                           /* In source        */
+        if ((value <= 0x9FL
                 && value != 0x24L && value != 0x40L && value != 0x60L)
                                     /* Basic source character       */
-            || (stdc3 && (value >= 0xD800L && value <= 0xDFFFL))))
+                || (stdc3 && (value >= 0xD800L && value <= 0xDFFFL))) {
                                     /* Reserved for special chars   */
-        cerror( "UCN cannot specify the value %.0s\"%08lx\""    /* _E_    */
+            cerror( "UCN cannot specify the value %.0s\"%08lx\""    /* _E_  */
                     , NULL, (long) value, NULL);
+        } else if (stdc4 && id_pos != UCN_IN_LITERAL) {
+            /* C11 Annex D, C++11 Annex E: characters in identifiers    */
+            if (! in_ucn_ranges( ucn_allowed
+                    , sizeof (ucn_allowed) / sizeof (ucn_allowed[ 0])
+                    , (long) value))
+                cerror(
+            "UCN %.0s\"%08lx\" is not allowed in an identifier"     /* _E_  */
+                        , NULL, (long) value, NULL);
+            else if (id_pos == UCN_ID_FIRST && in_ucn_ranges( ucn_not_initial
+                    , sizeof (ucn_not_initial) / sizeof (ucn_not_initial[ 0])
+                    , (long) value))
+                cerror(
+            "UCN %.0s\"%08lx\" cannot begin an identifier"          /* _E_  */
+                        , NULL, (long) value, NULL);
+        }
+    }
     return  out;
 }
 #endif  /* OK_UCN   */
@@ -1251,7 +1647,11 @@ static char *   scan_op(
             break;
         case '=':   openum = OP_LE;         break;      /* <=       */
         case ':':                                   /* <: i.e. [    */
-            if (mcpp_mode == STD && option_flags.dig)
+            if (mcpp_mode == STD && option_flags.dig
+                    && ! (cplus11 && *infile->bptr == ':'
+                        && *(infile->bptr + 1) != ':'
+                        && *(infile->bptr + 1) != '>'))
+                /* C++11: "<::" is "<" "::" unless followed by ':' or '>'  */
                 openum = OP_LBRCK_D;
             else
                 openum = OP_LT;
@@ -1756,7 +2156,9 @@ not_comment:
         case '"':                           /* String literal       */
         case '\'':                          /* Character constant   */
             infile->bptr = sp;
-            if (standard) {
+            if (cplus11 && c == '"' && is_raw_prefix( temp, tp)) {
+                tp = scan_raw_string( tp, limit, TRUE); /* C++11    */
+            } else if (standard) {
                 tp = scan_quote( c, tp, limit, TRUE);
             } else {
                 in_string = TRUE;   /* Enable line splicing by scan_quote() */
@@ -1766,6 +2168,22 @@ not_comment:
             if (tp == NULL) {
                 free( temp);                /* Unbalanced quotation */
                 return  parse_line();       /* Skip the line        */
+            }
+            if (raw_newlines) {
+                /*
+                 * A raw string literal spanned the lines.  A directive line
+                 * or a skipped line outputs no <newline>, hence the line
+                 * number should be synchronized afterwards.
+                 */
+                char *  lp = temp;
+
+                while (char_type[ *lp & UCHARMAX] & HSP)
+                    lp++;
+                if (! compiling || *lp == '#' || (mcpp_mode == STD
+                        && *lp == '%' && *(lp + 1) == ':')) {
+                    wrong_line = TRUE;
+                    raw_newlines = 0;
+                }
             }
             sp = infile->bptr;
             break;
@@ -1913,7 +2331,30 @@ static char *   get_line(
 /*
  * ANSI (ISO) C: translation phase 1, 2.
  * Get the next logical line from source file.
- * Convert [CR+LF] to [LF]. 
+ * Convert [CR+LF] to [LF].
+ */
+{
+    if (infile == NULL)                     /* End of a source file */
+        return  NULL;
+    infile->bptr = infile->buffer;
+    n_line_edits = 0;                   /* Clear the record of conversions  */
+    raw_newlines = 0;
+    if ((mcpp_debug & MACRO_CALL) && src_line == 0) /* Initialize   */
+        com_cat_line.last_line = bsl_cat_line.last_line = 0L;
+    return  read_lines( infile->buffer, in_comment);
+}
+
+static char *   read_lines(
+    char *  ptr,                /* Where to read into infile->buffer    */
+    int     in_comment
+)
+/*
+ * Read the physical lines from the source file into infile->buffer at 'ptr'
+ * doing the translation phase 1 and 2, until a logical line is completed.
+ * Return the logical line or NULL at end of file.
+ *   While 'in_raw_string' is TRUE, i.e. while scan_raw_string() is reading
+ * a raw string literal spanning the lines, return one physical line as it
+ * is (at 'ptr') without conversion, or NULL at end of file.
  */
 {
 #if COMPILER == INDEPENDENT
@@ -1922,16 +2363,8 @@ static char *   get_line(
 #define cr_warn_level 2
 #endif
     static int  cr_converted;
-    int     converted = FALSE;
     int     len;                            /* Line length - alpha  */
-    char *  ptr;
     int     cat_line = 0;           /* Number of catenated lines    */
-
-    if (infile == NULL)                     /* End of a source file */
-        return  NULL;
-    ptr = infile->bptr = infile->buffer;
-    if ((mcpp_debug & MACRO_CALL) && src_line == 0) /* Initialize   */
-        com_cat_line.last_line = bsl_cat_line.last_line = 0L;
 
     while (mcpp_fgets( ptr, (int) (infile->buffer + NBUFF - ptr), infile->fp)
             != NULL) {
@@ -1956,8 +2389,13 @@ static char *   get_line(
                 cfatal( "Too long logical line"             /* _F_  */
                         , NULL, 0L, NULL);
         }
-        if (*(ptr + len - 1) != '\n')   /* Unterminated source line */
+        if (*(ptr + len - 1) != '\n') { /* Unterminated source line */
+            if (in_raw_string) {
+                strcpy( ptr + len, "\n");   /* Supplement <newline> */
+                return  ptr;
+            }
             break;
+        }
         if (len >= 2 && *(ptr + len - 2) == '\r') {         /* [CR+LF]      */
             *(ptr + len - 2) = '\n';
             *(ptr + --len) = EOS;
@@ -1967,39 +2405,11 @@ static char *   get_line(
                 cr_converted = TRUE;
             }
         }
-        if (standard) {
-            if (option_flags.trig)
-                converted = cnv_trigraph( ptr);
-            if (mcpp_mode == POST_STD && option_flags.dig)
-                converted += cnv_digraph( ptr);
-            if (converted)
-                len = strlen( ptr);
-            /* Translation phase 2  */
-            len -= 2;
-            if (len >= 0) {
-                if ((*(ptr + len) == '\\') && ! last_is_mbchar( ptr, len)) {
-                            /* <backslash><newline> (not MBCHAR)    */
-                    ptr = infile->bptr += len;  /* Splice the lines */
-                    wrong_line = TRUE;
-                    if ((mcpp_debug & MACRO_CALL) && compiling) {
-                                    /* Save location informations   */
-                        if (cat_line == 0)      /* First line of catenation */
-                            bsl_cat_line.start_line = src_line;
-                        if (cat_line < MAX_CAT_LINE)
-                                    /* Record the catenated length  */
-                            bsl_cat_line.len[ ++cat_line]
-                                    = strlen( infile->buffer) - 2;
-                        /* Else ignore  */
-                    }
-                    continue;
-                }
-            }
-#if NBUFF-2 > SLEN90MIN
-            if (ptr - infile->buffer + len + 2 > std_limits.str_len + 1
-                    && (warn_level & 4))    /* +1 for '\n'          */
-            cwarn( "Logical source line longer than %.0s%ld bytes"  /* _W4_ */
-                        , NULL, std_limits.str_len, NULL);
-#endif
+        if (in_raw_string)
+            return  ptr;        /* A line in a raw string literal as it is  */
+        if (standard && phase_1_2( ptr, &cat_line)) {
+            ptr = infile->bptr;     /* Spliced; read the next line  */
+            continue;
         }
         if ((mcpp_debug & MACRO_CALL) && compiling) {
             if (cat_line && cat_line < MAX_CAT_LINE) {
@@ -2014,13 +2424,103 @@ static char *   get_line(
     /* End of a (possibly included) source file */
     if (ferror( infile->fp))
         cfatal( "File read error", NULL, 0L, NULL);         /* _F_  */
+    if (in_raw_string) {        /* End of file within a raw string literal  */
+        *infile->buffer = EOS;      /* Discard the unterminated literal */
+        infile->bptr = infile->buffer;
+        raw_newlines = 0;
+        return  NULL;
+    }
     if ((ptr = at_eof( in_comment)) != NULL)        /* Check at end of file */
         return  ptr;                        /* Partial line supplemented    */
+    raw_newlines = 0;
     if (option_flags.z) {
         no_output--;                        /* End of included file */
         keep_comments = option_flags.c && compiling && !no_output;
     }
     return  NULL;
+}
+
+static int  phase_1_2(
+    char *  ptr,            /* The physical line in infile->buffer  */
+    int *   cat_line        /* Number of catenated lines (for -K)   */
+)
+/*
+ * Do the translation phase 1 and 2 on the physical line just read: convert
+ * trigraphs (and digraphs in POST_STD mode) and delete <backslash><newline>.
+ * If the line ends with <backslash><newline>, set infile->bptr to the
+ * position of the deleted <backslash>, where the next physical line is to
+ * be read, and return TRUE.  Else return FALSE.
+ * Called only in Standard mode.
+ */
+{
+    int     len;
+
+    if (option_flags.trig) {
+        recording_edits = TRUE;
+        cnv_trigraph( ptr);
+        recording_edits = FALSE;
+    }
+    if (mcpp_mode == POST_STD && option_flags.dig)
+        cnv_digraph( ptr);
+    len = strlen( ptr);
+    /* Translation phase 2  */
+    len -= 2;
+    if (len >= 0 && *(ptr + len) == '\\' && ! last_is_mbchar( ptr, len)) {
+                            /* <backslash><newline> (not MBCHAR)    */
+        infile->bptr = ptr + len;           /* Splice the lines     */
+        record_edit( (size_t) (infile->bptr - infile->buffer), EDIT_SPLICE
+                , 0);
+        wrong_line = TRUE;
+        if ((mcpp_debug & MACRO_CALL) && compiling) {
+                            /* Save location informations   */
+            if (*cat_line == 0)             /* First line of catenation */
+                bsl_cat_line.start_line = src_line;
+            if (*cat_line < MAX_CAT_LINE)
+                            /* Record the catenated length  */
+                bsl_cat_line.len[ ++*cat_line] = strlen( infile->buffer) - 2;
+            /* Else ignore  */
+        }
+        return  TRUE;
+    }
+#if NBUFF-2 > SLEN90MIN
+    if (ptr - infile->buffer + len + 2 > std_limits.str_len + 1
+            && (warn_level & 4))            /* +1 for '\n'          */
+        cwarn( "Logical source line longer than %.0s%ld bytes"      /* _W4_ */
+                , NULL, std_limits.str_len, NULL);
+#endif
+    return  FALSE;
+}
+
+static void record_edit(
+    size_t  pos,                    /* Offset in infile->buffer     */
+    int     kind,                   /* EDIT_SPLICE or EDIT_TRIGRAPH */
+    int     ch                      /* The third char of trigraph   */
+)
+/*
+ * Record a conversion of the translation phase 1 or 2 on the current
+ * logical line so that scan_raw_string() can revert it.
+ */
+{
+    LINE_EDIT * edit;
+
+    if (kind == EDIT_SPLICE && n_line_edits > 0) {
+        edit = &line_edits[ n_line_edits - 1];
+        if (edit->kind == EDIT_TRIGRAPH && edit->pos == pos
+                && edit->ch == '/') {
+            /* The deleted <backslash> had been converted from "??/"  */
+            edit->kind = EDIT_TRI_SPLICE;
+            return;
+        }
+    }
+    if (n_line_edits >= max_line_edits) {
+        max_line_edits += 64;
+        line_edits = (LINE_EDIT *) xrealloc( (char *) line_edits
+                , max_line_edits * sizeof (LINE_EDIT));
+    }
+    edit = &line_edits[ n_line_edits++];
+    edit->pos = pos;
+    edit->kind = kind;
+    edit->ch = ch;
 }
 
 #define TRIOFFSET       10
@@ -2052,6 +2552,9 @@ int     cnv_trigraph(
         *(in - 2) = *(tp + TRIOFFSET);
         in--;
         memmove( in, in + 2, strlen( in + 1));
+        if (recording_edits)        /* For raw string literal of C++11  */
+            record_edit( (size_t) ((in - 1) - infile->buffer), EDIT_TRIGRAPH
+                    , *tp);
         count++;
     }
 
@@ -2093,7 +2596,12 @@ int     cnv_digraph(
         case '<'    :
             switch (c2) {
             case '%'    :   *(in - 1) = '{';    break;
-            case ':'    :   *(in - 1) = '[';    break;
+            case ':'    :
+                if (cplus11 && *(in + 1) == ':' && *(in + 2) != ':'
+                        && *(in + 2) != '>')
+                    continue;   /* C++11: "<::" is not "<:" ":"    */
+                *(in - 1) = '[';
+                break;
             default     :   continue;
             }
             break;
@@ -2141,7 +2649,8 @@ static char *   at_eof(
     if (len && *(cp += (len - 1)) != '\n') {
         *++cp = '\n';                       /* Supplement <newline> */
         *++cp = EOS;
-        if (mcpp_mode != OLD_PREP && (warn_level & 1))
+        /* C++11 defines the behavior, so the warning is suppressed */
+        if (mcpp_mode != OLD_PREP && ! cplus11 && (warn_level & 1))
             cwarn( format, input, 0L, no_newline);
         return  infile->bptr = infile->buffer;
     }

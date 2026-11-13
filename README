@@ -2,8 +2,8 @@
 
 MCPP is a C/C++ preprocessor with the following features:
 
-  1. Implements all of C90, C99 and C++98 features.  It has the highest
-    conformance.
+  1. Implements all of C90, C99, C11, C++98 and C++11 features.  It has the
+    highest conformance.
   2. Accompanies a validation suite to test the C/C++ preprocessors
     comprehensively.  When it is applied to the existing preprocessors,
     MCPP shows outstanding result.

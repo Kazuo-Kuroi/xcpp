@@ -1115,8 +1115,10 @@ static int  get_repl(
         }
         if (multi_cats && (warn_level & 4))
             cwarn( multiple_cats, NULL, 0L, NULL);
-        if ((nargs & VA_ARGS) && stdc_ver < 199901L && (warn_level & 2))
-            /* Variable arg macro is the spec of C99, not C90 nor C++98     */
+        if ((nargs & VA_ARGS) && stdc_ver < 199901L && ! cplus11
+                && (warn_level & 2))
+            /* Variable arg macro is the spec of C99 and C++11, not C90 nor */
+            /* C++98.                                                       */
             cwarn( "Variable argument macro is defined",    /* _W2_ */
                     NULL, 0L, NULL);
     }

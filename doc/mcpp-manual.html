@@ -55,6 +55,7 @@ Kiyoshi Matsui (kmatsui@t3.rim.or.jp)</h4>
 <dd><a name="toc.3.5.8" href="#3.5.8">3.5.8. #pragma MCPP debug macro_call</a></dl>
 <dd><a name="toc.3.6" href="#3.6">3.6. #assert, #asm, #endasm</a>
 <dd><a name="toc.3.7" href="#3.7">3.7. New C99 Features (_Pragma() operator, Variadic Macro and others)</a>
+<dd><a name="toc.3.7.1" href="#3.7.1">3.7.1. New C11 and C++11 Features (u8, u, U prefixes, Raw String Literal and others)</a>
 <dd><dl><dt><a name="toc.3.8" href="#3.8">3.8. Particular specifications for certain compiler system</a>
 <dd><a name="toc.3.8.1" href="#3.8.1">3.8.1. Variadic macro of GCC and Visual C</a>
 <dd><a name="toc.3.8.2" href="#3.8.2">3.8.2. Handling of 'defined' by GCC</a>
@@ -430,6 +431,8 @@ Note that although C99 provides for variable argument macros, <b>mcpp</b> allows
 <br>
 In C++ also, when specifying -V199901L results in <tt>__cplusplus</tt> &gt;= 199901L, <b>mcpp</b> will enter the C99 compatibility mode, providing the above 2-4 enhancements.  (1 is enabled unconditionally and 5 is almost the same.)  These are <b>mcpp</b>'s own enhancements that do not conform to the C++ Standard.<br>
 <br>
+If specifying -V201112L results in <tt>__STDC_VERSION__</tt> &gt;= 201112L, <b>mcpp</b> conforms to the C11 specifications in addition to the C99 ones, and if specifying -V201103L for C++ results in <tt>__cplusplus</tt> &gt;= 201103L, <b>mcpp</b> conforms to the C++11 specifications (See <a href="#3.7.1"> 3.7.1</a>.)<br>
+<br>
 The -D option cannot be used with <tt>__STDC__</tt>, <tt>__STDC_VERSION__</tt>, and <tt>__cplusplus</tt>.  This is to distinguish system-defined macros from user-defined ones.<br>
 </ul>
 <p>The following option is available for <i>STD</i> mode:</p>
@@ -673,10 +676,16 @@ Almost same as -S1, except these imply -ansi.<br>
 Same as -V199901L.<br>
 <li><samp>-std=c99, -std=c9x</samp><br>
 Same as -V199901L and also imply -ansi.<br>
+<li><samp>-std=gnu11, -std=gnu1x</samp><br>
+Same as -V201112L.<br>
+<li><samp>-std=c11, -std=c1x, -std=iso9899:2011</samp><br>
+Same as -V201112L and also imply -ansi.<br>
 <li><samp>-lang-c++, -x c++</samp><br>
 Perform C++ preprocessing.  Same as -+.<br>
-<li><samp>-std=c++98</samp><br>
+<li><samp>-std=c++98, -std=gnu++98</samp><br>
 Same as -+ and also implies -ansi.<br>
+<li><samp>-std=c++11, -std=c++0x, -std=gnu++11, -std=gnu++0x</samp><br>
+Same as -+ -V201103L and also imply -ansi.<br>
 <li><samp>-pedantic, -pedantic-errors</samp><br>
 Same as -W7 (i.e. -W1 -W2 -W4).<br>
 <li><samp>-std=iso&lt;n&gt;:&lt;ym&gt;</samp><br>
@@ -1376,6 +1385,33 @@ fprintf(stderr, "X = %d\n", x);
 <p>Note:</p>
 <p>*1 This is for compatibility with GCC and Visual C++ 2005, 2008.  It is difficult also for other compiler systems to implement C99 specifications all at once.  Probably, they will begin to implement them little by little with <tt>__STDC_VERSION__</tt> set to 199409L or so.</p>
 <p>*2 C99 says that a #pragma argument that begins with STDC is not macro-expanded.  For other #pragma arguments, whether macro is expanded is implementation-defined.</p>
+<br>
+
+<h3><a name="3.7.1" href="#toc.3.7.1">3.7.1. New C11 and C++11 Features (u8, u, U prefixes, Raw String Literal and others)</a></h3>
+<p>These features are available in Standard mode.  The -V201112L option with <tt>__STDC_VERSION__</tt> set to 201112L enables the C11 features, and the -+ -V201103L options with <tt>__cplusplus</tt> set to 201103L enable the C++11 features.  (In GCC-specific-build, -std=c11 and -std=c++11 options have the same effect.)  C++11 implies all of the C99 features of <a href="#3.7">3.7</a>, since C++11 adopted them.  The features common to C11 and C++11 are:</p>
+<ol>
+<li>The encoding-prefixes u8, u and U of string literals, and u and U of character constants.  A prefix and the following literal make one pp-token, just like the L prefix.  (u8 is not a prefix of character constant in C11 nor in C++11.)<br>
+<br>
+<li>In #if expression, a character constant with u prefix is evaluated as char16_t and that with U prefix as char32_t, i.e. as 16 bits and 32 bits unsigned values.  A UCN in such a constant is evaluated as its code point.  A multi-byte character in UTF-8 encoding is converted to its code point, too; the value of a multi-byte character in other encodings is the same as that of a wide character constant.  A character which cannot be represented by one char16_t is diagnosed as out of range.  In C++11, a multi-character constant with u or U prefix is an error.<br>
+<br>
+<li>A UCN in an identifier should designate a character in the ranges of C11 Annex D.1 (C++11 Annex E.1), and the first character of an identifier should not be a UCN in the ranges of Annex D.2 (E.2).  <b>mcpp</b> diagnoses the violations as errors.<br>
+</ol>
+<p>The features peculiar to C++11 are:</p>
+<ol>
+<li>Raw string literals, i.e. R"delimiter(...)delimiter" with the optional encoding-prefix (u8R, uR, UR, LR).  A raw string literal may contain any character including '"', '\' and &lt;newline&gt;, and may span the lines.  The trigraph replacement and the line splicing by &lt;backslash&gt;&lt;newline&gt; of translation phase 1 and 2 are reverted in the literal, so the literal is output exactly as written in the source.  (The conversion of digraphs in <i>POSTSTD</i> mode is not reverted.)  When a raw string literal is stringized by the # operator, '"' and '\' in the literal are escaped as usual and a &lt;newline&gt; is converted to '\n'.  The &lt;newline&gt;s in a raw string literal are output as they are, and the line number is kept in sync with them.  The delimiter is at most 16 characters of the basic source character set other than space, parentheses, backslash and control characters; a longer or an invalid delimiter and an unterminated raw string literal are errors.<br>
+<br>
+<li>User-defined literals.  An identifier immediately following a string literal or a character constant is the ud-suffix, which is a part of the pp-token.  Hence the suffix is not macro-expanded, and "abc" ## _x generates a valid pp-token.  A warning is issued at -W2 if the suffix does not begin with '_', since such suffixes are reserved.  A user-defined character literal cannot be used in #if expression.  (A user-defined integer or floating literal is a usual pp-number.)<br>
+<br>
+<li>The sequence <::, when digraphs are enabled, is parsed as < followed by :: unless the next character is : or >.  Hence <tt>std::vector&lt;::std::string&gt;</tt> is parsed as intended.<br>
+<br>
+<li>Variadic macros are a standard feature, so no warning is issued for them at -W2.<br>
+<br>
+<li>The range of the line number of #line directive is [1..2147483647] as in C99.<br>
+<br>
+<li>A source file which does not end in a &lt;newline&gt; is accepted without a warning, since C++11 defines the behavior.<br>
+</ol>
+<p>The C11 predefined macros <tt>__STDC_UTF_16__</tt>, <tt>__STDC_UTF_32__</tt>, <tt>__STDC_ANALYZABLE__</tt>, <tt>__STDC_LIB_EXT1__</tt>, <tt>__STDC_NO_ATOMICS__</tt>, <tt>__STDC_NO_COMPLEX__</tt>, <tt>__STDC_NO_THREADS__</tt> and <tt>__STDC_NO_VLA__</tt>, and the C++11 ones <tt>__STDCPP_STRICT_POINTER_SAFETY__</tt> and <tt>__STDCPP_THREADS__</tt> describe the compiler proper and the library, so <b>mcpp</b> does not define them by itself in compiler-independent-build.  Define them by -D option if necessary; in compiler-specific-build they are taken from the compiler's predefined macros.</p>
+<p>The samples of these features are found in test-t/n_std11.t, e_std11.t, n_cplus11.cc and e_cplus11.cc.</p>
 <br>
 
 <h2><a name="3.8" href="#toc.3.8">3.8. Particular specifications for certain compiler systems</a></h2>

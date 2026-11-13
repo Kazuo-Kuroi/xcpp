@@ -259,6 +259,8 @@ static void     chk_symmetry( char *  start_id, char *  end_id, size_t  len);
 #endif
 static char *   stringize( const DEFBUF * defp, const char * argp, char * out);
                 /* Stringize an argument            */
+static int      is_raw_literal( const char * tok);
+                /* Check raw string literal (C++11) */
 static char *   substitute( const DEFBUF * defp, const char ** arglist
         , const char * in, char * out, char * out_end);
                 /* Substitute parms with arguments  */
@@ -1551,6 +1553,21 @@ static void     chk_symmetry(
 }
 #endif
 
+static int  is_raw_literal(
+    const char *    tok                 /* A string literal token   */
+)
+/*
+ * Check whether the token is a raw string literal of C++11, i.e. its prefix
+ * ends with 'R'.
+ */
+{
+    const char *    cp = tok;
+
+    while (*cp != EOS && *cp != '"' && *cp != '\'')
+        cp++;
+    return  (*cp == '"' && cp > tok && *(cp - 1) == 'R');
+}
+
 static char *   stringize(
     const DEFBUF *  defp,                   /* The macro definition */
     const char *    argp,                   /* Pointer to argument  */
@@ -1569,6 +1586,7 @@ static char *   stringize(
     int         num_arg_magic = 0;
     size_t      len;
     size_t      arg_e_len = option_flags.v ? ARG_E_LEN_V : ARG_E_LEN;
+    int         raw;                        /* Raw string literal   */
     int         c;
 
     if (trace_macro) {
@@ -1672,6 +1690,7 @@ static char *   stringize(
         case STR:
         case CHR:
             workp = work_buf;
+            raw = is_raw_literal( work_buf);
             while ((c = *workp++ & UCHARMAX) != EOS) {
                 if (char_type[ c] & mbchk) {        /* Multi-byte character */
                     mb_read( c, &workp, (*out_p++ = c, &out_p));
@@ -1681,11 +1700,15 @@ static char *   stringize(
                     *out_p++ = '\\';        /* Insert '\\'          */
                 } else if (c == '\\') {
 #if OK_UCN
-                    if (mcpp_mode == POST_STD || ! stdc3
+                    if (raw || mcpp_mode == POST_STD || ! stdc3
                             || (*workp != 'u' && *workp != 'U'))
                                             /* Not UCN              */
 #endif
                         *out_p++ = '\\';
+                } else if (c == '\n') {
+                    /* <newline> in a raw string literal (C++11)    */
+                    *out_p++ = '\\';
+                    c = 'n';
                 }
                 *out_p++ = c;
             }

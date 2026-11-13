@@ -4,7 +4,7 @@ mcpp \- Matsui CPP, an alternative C preprocessor
 .SH SYNOPSIS
 mcpp [\fIoptions\fP] [\fI<infile>\fP [\fI<outfile>\fP]]
 .SH DESCRIPTION
-\fBmcpp\fR is a C/C++ preprocessor with the highest conformance which implements C90, C99 and C++98. 
+\fBmcpp\fR is a C/C++ preprocessor with the highest conformance which implements C90, C99, C11, C++98 and C++11. 
 \fBmcpp\fR has plentiful diagnostics and many #pragmas. 
 It is useful to check portability of your program, and also useful to debug complicated macro.
 This is a man-page for \fBmcpp\fR of compiler-independent-build.
@@ -72,9 +72,9 @@ Redefine __STDC__ to <n>, undefine old style macros.
 .IP "\fB-V <n>"
 Redefine __STDC_VERSION__ or __cplusplus to <n>.
 .br
-C with -V199901L specifies C99 mode.
+C with -V199901L specifies C99 mode, -V201112L C11 mode.
 .br
-C++ with -V199901L specifies C99 compatible mode.
+C++ with -V199901L specifies C99 compatible mode, -V201103L C++11 mode.
 .PP
 Options available with only -@std (default) option:
 .IP \fB-@compat

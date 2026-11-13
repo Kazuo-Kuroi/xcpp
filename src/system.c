@@ -1079,8 +1079,20 @@ plus:
                         || str_eq( cp, "iso9899:1999")
                         || str_eq( cp, "iso9899:199x")) {
                     std_val = 199901L;
-                } else if (str_eq( cp, "c++98")) {  /* std=c++98    */
+                } else if (str_eq( cp, "c11")       /* std=c11      */
+                        || str_eq( cp, "c1x")       /* std=c1x      */
+                        || str_eq( cp, "gnu11")     /* std=gnu11    */
+                        || str_eq( cp, "gnu1x")     /* std=gnu1x    */
+                        || str_eq( cp, "iso9899:2011")) {
+                    std_val = 201112L;
+                } else if (str_eq( cp, "c++98")     /* std=c++98    */
+                        || str_eq( cp, "gnu++98")) {    /* std=gnu++98  */
                     cplus_val = std_val = 199711L;
+                } else if (str_eq( cp, "c++11")     /* std=c++11    */
+                        || str_eq( cp, "c++0x")     /* std=c++0x    */
+                        || str_eq( cp, "gnu++11")   /* std=gnu++11  */
+                        || str_eq( cp, "gnu++0x")) {    /* std=gnu++0x  */
+                    cplus_val = std_val = 201103L;
                 } else if (memcmp( cp, "iso9899:", 8) == 0
                         && strlen( cp) >= 14) { /* std=iso9899:199409, etc. */
                     mcpp_optarg = cp + 8;
@@ -1545,7 +1557,8 @@ static void usage(
 
 #if COMPILER == GNUC
 "-std=<STANDARD>     Specify the standard to which the code should conform.\n",
-"            <STANDARD> may be one of: c90, c99, iso9899:1990, iso14882, etc.\n",
+"            <STANDARD> may be one of: c90, c99, c11, iso9899:1990, iso14882,\n",
+"            c++98, c++11, etc.\n",
 "            iso9899:<n>, iso14882:<n> : Same as -V <n> (long in decimals).\n",
 #endif
 #if COMPILER == MSC
@@ -1553,8 +1566,9 @@ static void usage(
 #endif
 
 "-V <n>      Redefine __STDC_VERSION__ or __cplusplus to <n>.\n",
-"            C with -V199901L specifies C99 specs.\n",
-"            C++ with -V199901L specifies C99 compatible specs.\n",
+"            C with -V199901L specifies C99 specs, -V201112L C11 specs.\n",
+"            C++ with -V199901L specifies C99 compatible specs,\n",
+"            -V201103L C++11 specs.\n",
 
 #if COMPILER == GNUC
 "-x c++      Same as -+.\n",
@@ -1917,10 +1931,13 @@ static void init_predefines( void)
             undefine( COMPILER_CPLUS);
 #endif
     }
-    set_limit();
     stdc2 = cplus_val || stdc_ver >= 199901L;
     stdc3 = (cplus_val >= 199901L) || (stdc_ver >= 199901L);
         /* (cplus_val >= 199901L) makes C++ C99-compatible specs    */
+    cplus11 = (cplus_val >= 201103L);
+    stdc4 = cplus11 || (stdc_ver >= 201112L);
+        /* The features common to C11 and C++11 */
+    set_limit();
     if (standard)
         init_std_defines();
     if (stdc3)
@@ -1994,7 +2011,8 @@ static void set_limit( void)
         std_limits.blk_nest = BLK_NEST_CPLUS_MIN;
         std_limits.inc_nest = INCLUDE_NEST_CPLUS_MIN;
         std_limits.n_macro = NMACRO_CPLUS_MIN;
-        std_limits.line_num = LINE_CPLUS_LIMIT;
+        /* C++11 raised the limit of #line argument to that of C99  */
+        std_limits.line_num = cplus11 ? LINE99LIMIT : LINE_CPLUS_LIMIT;
     } else if (stdc_ver >= 199901L) {       /* Specified by C 1999 Standard */
         std_limits.str_len = SLEN99MIN;
         std_limits.id_len = IDLEN99MIN;
@@ -3905,7 +3923,11 @@ void    sharp(
         return;
     while (! file->fp)
         file = file->parent;
-    line = sharp_file ? sharp_file->line : src_line;
+    /*
+     * A raw string literal of C++11 spanning the lines outputs its
+     * <newline>s as they are, so the line is numbered from its top.
+     */
+    line = sharp_file ? sharp_file->line : src_line - raw_newlines;
     if (no_output || option_flags.p || file == NULL
             || (file == sh_file && line == sh_line))
         goto  sharp_exit;

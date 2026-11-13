@@ -1,5 +1,51 @@
 ChangeLog of MCPP and its accompanying Validation Suite
 
+2026/11/12
+        * Implemented C11 and C++11 preprocessing.  C11 is specified by
+        -V201112L option (-std=c11, -std=gnu11, -std=iso9899:2011 on
+        GCC-specific-build), C++11 by -+ -V201103L (-std=c++11,
+        -std=gnu++11).  Created the global variables 'stdc4' (C11 or
+        C++11) and 'cplus11' (C++11).  (internal.H, main.c, system.c)
+        * Implemented the encoding-prefixes u8, u and U of string
+        literals and u, U of character constants, which are lexed as
+        single pp-tokens.  Created str_prefix().  (support.c, main.c)
+        * Evaluated the character constants with u and U prefixes in
+        #if expression as char16_t and char32_t.  UTF-8 multi-byte
+        characters are converted to the code point.  Created
+        mb_to_ucs().  (eval.c)
+        * Checked UCNs in identifiers against the ranges of C11 Annex D
+        and C++11 Annex E.  Changed scan_ucn().  (support.c)
+        * Implemented raw string literals of C++11.  The literal may
+        span the lines, and the trigraph replacement and the line
+        splicing are reverted in the literal: get_line() records the
+        conversions of translation phase 1 and 2 (split into
+        read_lines(), phase_1_2() and record_edit()), and
+        scan_raw_string() reverts them.  Created is_raw_prefix(),
+        raw_getc().  Stringizing escapes '\' and '"' in the literal
+        and converts <newline> to '\n'.  The <newline>s in the literal
+        are output as they are, and the #line synchronization takes
+        them into account by 'raw_newlines'.  (support.c, expand.c,
+        system.c, main.c)
+        * Implemented user-defined literals of C++11: an identifier
+        immediately following a string literal or a character constant
+        is a part of the pp-token.  (support.c, eval.c)
+        * Implemented the C++11 rule that "<::" is "<" "::" unless
+        followed by ':' or '>'.  (support.c)
+        * Stopped warning at variadic macro on C++11, and made the
+        range of #line argument on C++11 that of C99.  Stopped warning
+        at missing <newline> at end of file on C++11.  (directive.c,
+        system.c, support.c)
+        * Added n_std11.t, e_std11.t, n_cplus11.cc and e_cplus11.cc to
+        the validation suite.
+        * Fixed the build on current systems: the header check in
+        configure.ac listed the headers with commas, so unistd.h and
+        stdint.h were never detected; _POSIX_C_SOURCE was set to 1,
+        which hides readlink() on current glibc; an assignment between
+        incompatible pointer types in expand.c was rejected by GCC 14.
+        (configure.ac, configure, configed.H, noconfig.H, expand.c)
+        * Updated the documents.
+
+
 2008/11/30  kmatsui
         * V.2.7.2
         * Enabled some CPU-specific predefined macros in compiler-

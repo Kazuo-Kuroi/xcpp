@@ -54,6 +54,8 @@ static int      chk_ops( void);
                 /* Check identifier-like ops    */
 static VAL_SIGN *   eval_char( char * const token);
                 /* Evaluate character constant  */
+static expr_t   mb_to_ucs( expr_t mbval);
+                /* Multi-byte char to code point*/
 static expr_t   eval_one( char ** seq_pp, int wide, int mbits, int * ucn8);
                 /* Evaluate a character         */
 static VAL_SIGN *   eval_eval( VAL_SIGN * valp, int op);
@@ -979,7 +981,8 @@ static VAL_SIGN *   eval_char(
     uexpr_t     tmp;
     expr_t      cl;
     int         erange = FALSE;
-    int         wide = (*token == 'L');
+    int         prefix = *token;        /* 'L', 'u', 'U' or '\''    */
+    int         wide = (prefix == 'L' || prefix == 'u' || prefix == 'U');
     int         ucn8;
     int         i;
     int         bits, mbits, u8bits, bits_save;
@@ -1001,11 +1004,17 @@ static VAL_SIGN *   eval_char(
     else
         mbits = CHARBIT * 2;
     if (mcpp_mode == STD && wide) {          /* Wide character constant  */
-        cp++;                           /* Skip 'L'                 */
+        cp++;                           /* Skip 'L', 'u' or 'U'     */
+        if (prefix == 'u')              /* char16_t constant (C11)  */
+            mbits = CHARBIT * 2;
+        else if (prefix == 'U')         /* char32_t constant (C11)  */
+            mbits = CHARBIT * 4;
         bits = mbits;
     }
     if (char_type[ *cp & UCHARMAX] & mbchk) {
         cl = mb_eval( &cp);
+        if (prefix == 'u' || prefix == 'U')
+            cl = mb_to_ucs( cl);
         bits = mbits;
     } else if ((cl = eval_one( &cp, wide, mbits, (ucn8 = FALSE, &ucn8)))
                 == -1L) {
@@ -1014,6 +1023,13 @@ static VAL_SIGN *   eval_char(
     }
     bits_save = bits;
     value = cl;
+    if (prefix == 'u' && (uexpr_t) cl > 0xFFFFL) {
+        /* A single code unit of char16_t cannot represent the character   */
+        if (! skip)
+            goto  range_err;
+        else
+            erange = TRUE;
+    }
 
     for (i = 0; *cp != '\'' && *cp != EOS; i++) {
         if (char_type[ *cp & UCHARMAX] & mbchk) {
@@ -1021,6 +1037,8 @@ static VAL_SIGN *   eval_char(
             if (cl == 0)
                 /* Shift-out sequence of multi-byte or wide character   */
                 continue;
+            if (prefix == 'u' || prefix == 'U')
+                cl = mb_to_ucs( cl);
             bits = mbits;
         } else {
             cl = eval_one( &cp, wide, mbits, (ucn8 = FALSE, &ucn8));
@@ -1068,8 +1086,34 @@ static VAL_SIGN *   eval_char(
 #endif
     }
 
+    if (*cp == '\'' && *(cp + 1) != EOS) {
+        /* C++11 user-defined-character-literal is not allowed in #if   */
+        if (! skip) {
+            cerror( "User-defined literal %s is not allowed here"   /* _E_  */
+                    , token, 0L, NULL);
+            ev.sign = VAL_ERROR;
+            return  & ev;
+        } else if (warn_level & 8) {
+            cwarn( "User-defined literal %s is not allowed here%.0ld%s"
+                    , token, 0L, non_eval);                 /* _W8_ */
+        }
+    }
+
     if (i == 0)         /* Constant of single (character or wide-character) */
         return  & ev;
+
+    if (cplus11 && (prefix == 'u' || prefix == 'U')) {
+        /* C++11 forbids multi-character char16_t or char32_t literal   */
+        if (! skip) {
+            cerror( "Multi-character constant %s with prefix u or U"    /* _E_  */
+                    , token, 0L, NULL);
+            ev.sign = VAL_ERROR;
+            return  & ev;
+        } else if (warn_level & 8) {
+            cwarn( "Multi-character constant %s with prefix u or U%.0ld%s"
+                    , token, 0L, non_eval);                 /* _W8_ */
+        }
+    }
 
     if ((! skip && (warn_level & 4)) || (skip && (warn_level & 8))) {
         if (mcpp_mode == STD && wide)
@@ -1090,6 +1134,37 @@ range_err:
         cerror( c_out_of_range, token, 0L, NULL);
     ev.sign = VAL_ERROR;
     return  & ev;
+}
+
+static expr_t   mb_to_ucs(
+    expr_t  mbval           /* Value of a multi-byte character by mb_eval() */
+)
+/*
+ * Convert the value of a multi-byte character to the UCS code point for
+ * char16_t and char32_t constants.  Only UTF-8 encoding can be converted;
+ * the value of other encodings is returned as it is, which is
+ * implementation-defined anyway.
+ */
+{
+    uexpr_t     val = (uexpr_t) mbval;
+    int         lead;                       /* Leading byte         */
+    int         nbytes;
+    int         i;
+    uexpr_t     cp;
+
+    if (! (mbchar & UTF8) || val <= UCHARMAX)
+        return  mbval;
+    if (val <= 0xFFFFL)
+        nbytes = 2;
+    else if (val <= 0xFFFFFFL)
+        nbytes = 3;
+    else
+        nbytes = 4;
+    lead = (int) (val >> (CHARBIT * (nbytes - 1))) & UCHARMAX;
+    cp = lead & (0x7F >> nbytes);
+    for (i = nbytes - 2; i >= 0; i--)
+        cp = (cp << 6) | ((val >> (CHARBIT * i)) & 0x3F);
+    return  (expr_t) cp;
 }
 
 static expr_t   eval_one(

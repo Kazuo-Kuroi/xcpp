@@ -1,5 +1,24 @@
 This file summarizes new major features of each MCPP release.  (kmatsui)
 
+MCPP V.2.7.2-ned (2026/11)
+
+1. Implemented C11 and C++11 preprocessing.  C11 is specified by
+    -V201112L (or -std=c11 in GCC-specific-build), C++11 by -+ -V201103L
+    (or -std=c++11).  The features are:
+    u8, u and U prefixes of string literals and u, U prefixes of character
+    constants (evaluated as char16_t and char32_t in #if expression),
+    the ranges of UCN allowed in identifiers (C11 Annex D, C++11 Annex E),
+    raw string literals of C++11 (with reversion of trigraph replacement
+    and line splicing), user-defined literals of C++11, the C++11 rule
+    of "<::", variadic macros as a standard feature of C++11, and the
+    C++11 range of #line argument.
+
+2. Fixed the build with the current compilers and libraries:
+    configure did not detect unistd.h and stdint.h, _POSIX_C_SOURCE was
+    set too old to declare readlink(), and an assignment of incompatible
+    pointer types was rejected by GCC 14.
+
+
 MCPP V.2.7.2 (2008/11)
 
 1. This is a bug-fixed version of V.2.7.1, fixing several bugs of the

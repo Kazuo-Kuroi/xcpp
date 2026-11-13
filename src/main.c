@@ -78,6 +78,10 @@
     int     stdc3;              /* cplus_val >= 199901L || stdc_ver >= 199901L.
         (cplus_val >= 199901L) specifies compatible mode to C99 (extended
         feature of this preprocessor)   */
+    int     stdc4;              /* stdc_ver >= 201112L || cplus_val >= 201103L.
+        Enables the features common to C11 and C++11.   */
+    int     cplus11;            /* cplus_val >= 201103L.
+        Enables the features peculiar to C++11. */
     int     standard = TRUE;    /* TRUE, if mcpp_mode is STD or POST_STD    */
     int     std_line_prefix = STD_LINE_PREFIX;
             /* Output line and file information in C source style   */
@@ -101,6 +105,8 @@
  */
     long        src_line;           /* Current line number          */
     int         wrong_line;         /* Force #line to compiler      */
+    int         raw_newlines;       /* <newline>s in raw string literals of
+                                       the current logical line (C++11)  */
     int         newlines;           /* Count of blank lines         */
     int         errors = 0;         /* Cpp error counter            */
     int         warn_level = -1;    /* Level of warning (have to initialize)*/
@@ -310,6 +316,7 @@ static void     init_main( void)
     infile = NULL;
     in_directive = in_define = in_getarg = in_include = in_if = FALSE;
     src_line = macro_line = in_asm = 0L;
+    raw_newlines = 0;
     mcpp_debug = mkdep = no_output = keep_comments = keep_spaces = 0;
     include_nest = 0;
     insert_sep = NO_SEP;
@@ -1021,7 +1028,8 @@ static int  post_preproc(
 #if ! MBCHAR_IS_ESCAPE_FREE
         case WSTR   :
         case WCHR   :
-            str++;                          /* Skip prefix 'L'      */
+            while (*str != '"' && *str != '\'')
+                str++;                      /* Skip prefix L, u, U  */
             /* Fall through */
         case STR    :
         case CHR    :

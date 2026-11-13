@@ -346,12 +346,15 @@ extern long     stdc_ver;           /* Value of __STDC_VERSION__    */
 extern long     cplus_val;          /* Value of __cplusplus for C++ */
 extern int      stdc2;      /* cplus_val or (stdc_ver >= 199901L)   */
 extern int      stdc3;      /* (stdc_ver or cplus_val) >= 199901L   */
+extern int      stdc4;      /* stdc_ver >= 201112L or cplus_val >= 201103L  */
+extern int      cplus11;            /* cplus_val >= 201103L         */
 extern int      standard;           /* mcpp_mode is STD or POST_STD */
 extern int      std_line_prefix;    /* #line in C source style      */
 extern int      warn_level;         /* Level of warning             */
 extern int      errors;             /* Error counter                */
 extern long     src_line;           /* Current source line number   */
 extern int      wrong_line;         /* Force #line to compiler      */
+extern int      raw_newlines;       /* <newline>s in raw strings of the line*/
 extern int      newlines;           /* Count of blank lines         */
 extern int      keep_comments;      /* Don't remove comments        */
 extern int      keep_spaces;        /* Don't remove white spaces    */
