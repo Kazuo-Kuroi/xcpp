@@ -1323,6 +1323,15 @@ static char *   scan_number(
         } else {
             c = get_ch();
         }
+        /* C++14 pp-numbers allow an apostrophe followed by a digit
+         * or a nondigit. Consume the pair as one grammar production.
+         */
+        while (c == '\'' && cplus_val >= 201402L
+                && (char_type[ *infile->bptr & UCHARMAX] & (DIG | LET))) {
+            *out_p++ = c;
+            *out_p++ = get_ch();
+            c = get_ch();
+        }
     } while ((char_type[ c] & (DIG | DOT | LET))    /* Digit, dot or letter */
 #if OK_UCN
             || (xcpp_mode == STD && c == '\\' && stdc3)
@@ -2053,6 +2062,8 @@ static char *   parse_line( void)
     char *      sp;                 /* Pointer into input buffer    */
     size_t      com_size;
     int         c;
+    int         in_ident = FALSE;
+    int         cplus14 = standard && cplus_val >= 201402L;
 
     if ((sp = get_line( FALSE)) == NULL)    /* Next logical line    */
         return  NULL;                       /* End of a file        */
@@ -2076,6 +2087,22 @@ static char *   parse_line( void)
     sp--;
 
     while ((c = *sp++ & UCHARMAX) != '\n') {
+
+        if (cplus14) {
+            int     type = char_type[ c];
+
+            /* Consume pp-numbers before treating apostrophes as quotes. */
+            if ((! in_ident && (type & DIG))
+                    || (c == '.' && (char_type[ *sp & UCHARMAX] & DIG))) {
+                infile->bptr = sp;
+                in_token = TRUE;
+                tp = scan_number( c, tp, limit);
+                in_token = FALSE;
+                sp = infile->bptr;
+                continue;
+            }
+            in_ident = (type & LET) || (in_ident && (type & DIG));
+        }
 
         switch (c) {
         case '/':

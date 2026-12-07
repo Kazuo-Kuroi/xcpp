@@ -827,6 +827,9 @@ VAL_SIGN *  eval_num(
     int             lflag = FALSE;
     int             erange = FALSE;
     int             base;
+    int             digits = 0;
+    int             separated = FALSE;
+    int             cplus14 = standard && cplus_val >= 201402L;
     int             c, c1;
     const char *    cp = nump;
 #if HAVE_LONG_LONG
@@ -849,26 +852,31 @@ VAL_SIGN *  eval_num(
         goto  num_err;
     if (c != '0') {                         /* Decimal              */
         base = 10;
-    } else if ((c = *cp++ & UCHARMAX) == 'x' || c == 'X') {
+    } else if (*cp == 'x' || *cp == 'X') {
         base = 16;                          /* Hexadecimal          */
-        c = *cp++ & UCHARMAX;
-    } else if (c == EOS) {                  /* 0                    */
-        return  & ev;
-    } else {                                /* Octal or illegal     */
+        c = *++cp & UCHARMAX;
+        cp++;
+    } else if (cplus14 && (*cp == 'b' || *cp == 'B')) {
+        base = 2;                           /* Binary               */
+        c = *++cp & UCHARMAX;
+        cp++;
+    } else {                                /* Octal                */
         base = 8;
     }
 
     v = v1 = 0L;
     for (;;) {
-        c1 = c;
-        if (isupper( c1))
-            c1 = tolower( c1);
-        if (c1 >= 'a')
-            c1 -= ('a' - 10);
+        if (c >= '0' && c <= '9')
+            c1 = c - '0';
+        else if (c >= 'a' && c <= 'f')
+            c1 = c - 'a' + 10;
+        else if (c >= 'A' && c <= 'F')
+            c1 = c - 'A' + 10;
         else
-            c1 -= '0';
-        if (c1 < 0 || base <= c1)
             break;
+        if (base <= c1)
+            break;
+        digits++;
         v1 *= base;
         v1 += c1;
         if (v1 / base < v) {                /* Overflow             */
@@ -884,7 +892,12 @@ VAL_SIGN *  eval_num(
 #endif
         v = v1;
         c = *cp++ & UCHARMAX;
+        separated = cplus14 && c == '\'';
+        if (separated)
+            c = *cp++ & UCHARMAX;
     }
+    if (digits == 0 || separated)
+        goto  num_err;
 
     value = v;
     while (c == 'u' || c == 'U' || c == 'l' || c == 'L') {

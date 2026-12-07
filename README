@@ -6,9 +6,9 @@ CPP). The upstream mcpp project went years without updates, so xcpp was
 created to continue development and add preprocessing support for newer
 C and C++ standards.
 
-The current implementation appears to cover C11 and C++11 preprocessing,
-pending comprehensive conformance testing. C++14 preprocessing is partially
-supported: digit separators such as 1'000 fail in #if expressions. C++17 and
+xcpp supports C11, C++11, and C++14 preprocessing. Select C++14 in the
+standalone build with -+ -V201402L, or use -std=c++14 in the GCC-integrated
+build. Comprehensive conformance testing is still pending. C++17 and
 C++20 preprocessing support is planned.
 
 xcpp retains the BSD 2-Clause license. See LICENSE for the original

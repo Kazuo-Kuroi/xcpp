@@ -1093,6 +1093,11 @@ plus:
                         || str_eq( cp, "gnu++11")   /* std=gnu++11  */
                         || str_eq( cp, "gnu++0x")) {    /* std=gnu++0x  */
                     cplus_val = std_val = 201103L;
+                } else if (str_eq( cp, "c++14")
+                        || str_eq( cp, "c++1y")
+                        || str_eq( cp, "gnu++14")
+                        || str_eq( cp, "gnu++1y")) {
+                    cplus_val = std_val = 201402L;
                 } else if (memcmp( cp, "iso9899:", 8) == 0
                         && strlen( cp) >= 14) { /* std=iso9899:199409, etc. */
                     xcpp_optarg = cp + 8;
@@ -1322,7 +1327,7 @@ Version:
     if (sysdir < sysdir_end) {
         char **     dp = sysdir;
         if (! sys_dirp || sys_dirp == incdir)
-            sys_dirp = dp;
+            sys_dirp = incend;
         while (dp < sysdir_end)
             set_a_dir( *dp++);
     }
@@ -1568,7 +1573,7 @@ static void usage(
 "-V <n>      Redefine __STDC_VERSION__ or __cplusplus to <n>.\n",
 "            C with -V199901L specifies C99 specs, -V201112L C11 specs.\n",
 "            C++ with -V199901L specifies C99 compatible specs,\n",
-"            -V201103L C++11 specs.\n",
+"            -V201103L C++11 specs, -V201402L C++14 specs.\n",
 
 #if COMPILER == GNUC
 "-x c++      Same as -+.\n",
@@ -2305,15 +2310,13 @@ static void set_a_dir(
         size_t  framework_pos = to_search_framework - incdir;
 #endif
 #if COMPILER == GNUC
-        size_t  sys_pos = 0;
-        if (sys_dirp)
-            sys_pos = sys_dirp - incdir;
+        int     sys_pos = sys_dirp ? (int) (sys_dirp - incdir) : -1;
 #endif
         incdir = (const char **) xrealloc( (void *) incdir
                 , sizeof (char *) * max_inc * 2);
         incend = &incdir[ max_inc];
 #if COMPILER == GNUC
-        if (sys_pos)
+        if (sys_pos >= 0)
             sys_dirp = &incdir[ sys_pos];
 #endif
 #if SYSTEM == SYS_MAC
