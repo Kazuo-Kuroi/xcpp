@@ -20,7 +20,7 @@ int main( void)
 /*
  * Note: It is troublesome and unreadable to write preprocessor output of
  *  many '?' sequence for DajaGnu.  So, we test this testcase by strcmp().
- * Note: -no-integrated-cpp is necessary for MCPP on GCC 3.  GCC 2, however,
+ * Note: -no-integrated-cpp is necessary for XCPP on GCC 3.  GCC 2, however,
  *  does not recognize this option.  Remove this option on GCC 2.
  */
 

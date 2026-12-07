@@ -1,10 +1,10 @@
-This file explains how to generate executables by compiling the MCPP
-source.  For further details, please refer to mcpp-porting.html.
+This file explains how to generate executables by compiling the XCPP
+source.  For further details, please refer to xcpp-porting.html.
 
-1. Types of MCPP executables
+1. Types of XCPP executables
 
-There are several types of MCPP executable corresponding to its building
-methods.  The building methods of MCPP have following two axis:
+There are several types of XCPP executable corresponding to its building
+methods.  The building methods of XCPP have following two axis:
 
     1. stand-alone-build vs subroutine-build
     2. compiler-independent-build vs compiler-specific-build
@@ -16,7 +16,7 @@ subroutine-build:  The preprocessor to be called as a subroutine
 
 compiler-independent-build:  The preprocessor which behaves on its own
     not depending on any compiler system.  The invocation options, for
-    example, are the same across the compilers with which MCPP is
+    example, are the same across the compilers with which XCPP is
     compiled.  Although it can preprocess source files, it cannot behave
     as an integrated part of a compiler system.
 compiler-specific-build:  The preprocessor to replace (if possible) the
@@ -25,15 +25,15 @@ compiler-specific-build:  The preprocessor to replace (if possible) the
     the compiler-system-specific directory.
 
 This document does not explain subroutine-build.  As for it, please
-refer to mcpp-porting.html 3.12.  All the explanations below are of
+refer to xcpp-porting.html 3.12.  All the explanations below are of
 stand-alone-build.
 
 2. Configure and make
 
-To compile MCPP, the configure script can be used on UNIX-like systems
+To compile XCPP, the configure script can be used on UNIX-like systems
 and CygWIN, MinGW.  You can do configure and make in any directory.  In
-this document ${mcpp-dir} represents the path of 'mcpp-${VERSION}'
-directory.  The ${VERSION} represents the version of MCPP such as 2.6.4
+this document ${xcpp-dir} represents the path of 'xcpp-${VERSION}'
+directory.  The ${VERSION} represents the version of XCPP such as 2.6.4
 or 2.7.1.
 
 The configure script searches for compilers by name of 'cc' ('c++') and
@@ -55,12 +55,12 @@ $PATH, because $PATH influences everything of configure.
 
 If you type the commands as:
 
-    ${mcpp-dir}/configure; make; make install
+    ${xcpp-dir}/configure; make; make install
 
 the compiler-independent executable will be generated and installed by
-name of 'mcpp'.  Also a few document files will be installed.
+name of 'xcpp'.  Also a few document files will be installed.
 
-    ${mcpp-dir}/configure --prefix=/usr; make; make install
+    ${xcpp-dir}/configure --prefix=/usr; make; make install
 
 will install the executable into 'bin' directory in the directory
 specified by '--prefix' option.  If this option is omitted, the
@@ -86,9 +86,9 @@ If you specify 'DESTDIR=DIR' option with make (un)install, all the files
 will be installed under (or uninstalled from) the 'DIR' directory.  For
 example,
 
-    make DESTDIR=/tmp/mcpp install
+    make DESTDIR=/tmp/xcpp install
 
-will install MCPP into '/tmp/mcpp/usr/local/bin/', (Non-existent
+will install XCPP into '/tmp/xcpp/usr/local/bin/', (Non-existent
 directories will be generated.  If '--prefix=DIR' option was specified
 in configure, '/usr/local' part will be replaced by 'DIR').  This option
 is used to make a binary package.
@@ -96,7 +96,7 @@ is used to make a binary package.
 GCC 4.1 or later has the option '-fstack-protector' ('-fstack-protector-
 all').  You can enable it by adding "CFLAGS+='-fstack-protector'" option
 to make command.  The same can be said on GCC-specific-build.  Also, you
-can use "CFLAGS+='-ggdb -O0'" option to debug mcpp by gdb.
+can use "CFLAGS+='-ggdb -O0'" option to debug xcpp by gdb.
 
 'make install' of compiler-independent-build installs a few documents as
 well as the executable.  This is for the convenience of making a binary
@@ -104,7 +104,7 @@ package.
 
 Note that on Linux, Mac OS X, CygWIN and MinGW, the system's standard
 headers have certain defects, and some workarounds are necessary for the
-compiler-independent-build of MCPP.  See mcpp-manual.html 3.9.9 for this
+compiler-independent-build of XCPP.  See xcpp-manual.html 3.9.9 for this
 problem.
 
 2.2. The compiler-specific-build
@@ -112,7 +112,7 @@ problem.
 This line of commands will generate a compiler-specific executable and
 will install it into the compiler-specific directory.
 
-    ${mcpp-dir}/configure --enable-replace-cpp; make; make install
+    ${xcpp-dir}/configure --enable-replace-cpp; make; make install
 
 'make install', 'make install-strip', 'make uninstall' are the same as
 compiler-independent-build.
@@ -135,21 +135,21 @@ After configuring, do 'make'.
 
 2.2.1.1. make install
 
-After configuring and 'make', the 'make install' command installs MCPP
+After configuring and 'make', the 'make install' command installs XCPP
 into the compiler's directory (e.g. /usr/libexec or /usr/lib/gcc-lib/
 SYSTEM/VERSION).  This is the directory where cc1 (cpp0), which is
 called by gcc, is located.  'make install' saves GCC / cc1, cc1plus
-(cpp0) and setups gcc and g++ command appropriately to call MCPP.  This
+(cpp0) and setups gcc and g++ command appropriately to call XCPP.  This
 setting is different depending on GCC being V.2.* or V.3.*-4.*. (Refer
-section 3.9.5 and 3.9.7 of mcpp-manual.html).  In addition, it generates
-some GCC-version-dependent header files under 'mcpp-gcc*' directory in
+section 3.9.5 and 3.9.7 of xcpp-manual.html).  In addition, it generates
+some GCC-version-dependent header files under 'xcpp-gcc*' directory in
 compiler-specific include directory.
 
 2.2.1.2. make check
 
-In the MCPP Validation Suite, there is an edition which can be used as
+In the XCPP Validation Suite, there is an edition which can be used as
 testsuite of GCC.  If GCC / testsuite has been installed, 'make check'
-can test MCPP using the testsuite edition of Validation Suite.  Because
+can test XCPP using the testsuite edition of Validation Suite.  Because
 this edition is to be used as a part of GCC / testsuite, the testsuite
 should be installed and ready to execute in advance.  GCC / testsuite is
 usually a part of the source code of GCC. (It can be a separate package
@@ -159,7 +159,7 @@ to V.4.2.*.
 Also, 'configure' needs an option to specify the directory where GCC /
 testsuite is located, as:
 
-    ${mcpp-dir}/configure --with-gcc-testsuite-dir=DIR  \
+    ${xcpp-dir}/configure --with-gcc-testsuite-dir=DIR  \
             --enable-replace-cpp
 
 If the directory where GCC source is located is ${gcc-source}, this
@@ -175,8 +175,8 @@ the name of the gcc command is not 'gcc', for example 'gcc-4.1.2' or
 temporarily, because GCC testsuite expects literal 'gcc' for the name.
 Then, the testsuite will be executed.  Usually, 'make check' would be
 run before 'make install' in the normal software, but this order is
-reversed in MCPP.  This is because testsuite cannot be applied to MCPP
-unless MCPP is called from gcc.  Due to this, the option '--enable-
+reversed in XCPP.  This is because testsuite cannot be applied to XCPP
+unless XCPP is called from gcc.  Due to this, the option '--enable-
 replace-cpp' is also required.
 
 Depending on the location of ${gcc-source} directory, you should do
@@ -184,17 +184,17 @@ Depending on the location of ${gcc-source} directory, you should do
 gcc is the same between root and the current user.
 
 The testsuite edition of Validation Suite can also be applied to cc1,
-cc1plus (cpp0) of GCC V.2.95 and later, not only for MCPP.  (Refer cpp-
+cc1plus (cpp0) of GCC V.2.95 and later, not only for XCPP.  (Refer cpp-
 test.html 3.2.3).
 
 2.2.1.3. make uninstall
 
-When you type 'make uninstall', the executables of MCPP will get deleted.
-The header files in mcpp-gcc* directory will be deleted, too.  The
+When you type 'make uninstall', the executables of XCPP will get deleted.
+The header files in xcpp-gcc* directory will be deleted, too.  The
 settings of gcc and cc1, cc1plus (cpp0) will be reset to the initial
 state.  When the re-execution of configure is required after completing
 'make install' for some reason, 'make uninstall' needs to be done
-beforehand.  This is because the configure should check GCC, not MCPP.
+beforehand.  This is because the configure should check GCC, not XCPP.
 
 If you have done 'make check', the 'make uninstall' will also remove the
 testsuite edition of Validation Suite.  If you want to use Validation
@@ -203,9 +203,9 @@ Suite for GCC, copy it manually.
 The Makefiles generated by configure are necessary to do 'make
 uninstall', so you should not remove them.  When you do 'make distclean',
 first do 'make uninstall', because it is a little troublesome to
-uninstall GCC-specific-MCPP manually.  Also you should do 'make
+uninstall GCC-specific-XCPP manually.  Also you should do 'make
 uninstall; make distclean' even before updating configure or Makefile.in,
-when you update MCPP.
+when you update XCPP.
 
 2.2.2. When the compiler system is Apple-GCC on Mac OS X
 
@@ -219,7 +219,7 @@ compiler, begun to co-exist in a same machine.  And even a so-called
 hence is able to work on either machine, has become popular.  The
 structure of compiler systems is rather complex.
 
-To install MCPP for this complex system, the command sequence of 2.2.1
+To install XCPP for this complex system, the command sequence of 2.2.1
 is not sufficient.  Here, I explain the case of Mac OS X / Apple-GCCs
 apart from other UNIX.  I am using Mac OS X Leopard on Intel-Mac, so I
 take the examples of the system.  If you use Powerpc-Mac, read the
@@ -232,11 +232,11 @@ properly compiled at least on Leopard.
 
 2.2.2.1. Native compiler versus cross compiler
 
-It is simple to compile and install MCPP for a native compiler, i.e. for
+It is simple to compile and install XCPP for a native compiler, i.e. for
 x86 on Intel-Mac.  The command sequence in 2.2.1 is sufficient for it.
 
-Making of MCPP with a cross compiler, however, is not so easy.
-Generally, the configure script of MCPP does not support cross compiling,
+Making of XCPP with a cross compiler, however, is not so easy.
+Generally, the configure script of XCPP does not support cross compiling,
 because it contains a few tests to be compiled and executed.  A binary
 for a target environment cannot be run on a build environment usually.
 If we test the build environment instead, the results are not
@@ -262,14 +262,14 @@ should use the compiler's name removing '-gcc-4.0.1', i.e. powerpc-apple-
 darwin9.  This is the configure command to make compiler-independent-
 build:
 
-    ${mcpp-dir}/configure --target=powerpc-apple-darwin9    \
+    ${xcpp-dir}/configure --target=powerpc-apple-darwin9    \
             CC=powerpc-apple-darwin9-gcc-4.0.1      \
             CXX=powerpc-apple-darwin9-g++-4.0.1
 
 On the other hand, ppc-Mac cannot execute an x86 binary, so you cannot
 make the compiler-independent-build with this method.  Instead, you can
 cross-compile it manually, using the difference file and mac_osx.mak.
-See mcpp-porting.html#3.1.4 and #3.11, if needed.  You can also make a
+See xcpp-porting.html#3.1.4 and #3.11, if needed.  You can also make a
 universal binary on ppc-Mac with its native compiler using the configure,
 as explained in the next section.
 
@@ -278,7 +278,7 @@ To make a GCC-specific-build, you should specify the C compiler by
 the name of C++ compiler from the name of C compiler, replacing 'gcc'
 with 'g++'.)
 
-    ${mcpp-dir}/configure --target=powerpc-apple-darwin9    \
+    ${xcpp-dir}/configure --target=powerpc-apple-darwin9    \
             --with-target-cc=powerpc-apple-darwin9-gcc-4.0.1    \
             --enable-replace-cpp
 
@@ -289,9 +289,9 @@ When the version of the default native compiler (gcc and g++) greatly
 differs from that of the cross compiler specified by --with-target-cc=
 option, you should specify a native compiler of a version as close as
 possible to the target by the environment-variables CC and CXX.  The
-compiler specified by CC (CXX) is to be used to build MCPP, while the
+compiler specified by CC (CXX) is to be used to build XCPP, while the
 compiler specified by --with-target-cc= is the target compiler into
-which MCPP is installed.
+which XCPP is installed.
 
 The cross compiler differs from the native compiler in libexec directory,
 compiler-specific include directory and predefined macros.  The
@@ -299,8 +299,8 @@ configure with these options appropriately sets them.  These options
 should be used for configure, not for make command.
 
 Note that a cross compiler itself runs on a host system, so does a
-compiler-specific-build MCPP installed "to a cross compiler".  On the
-other hand, a compiler-independent-build MCPP compiled "with a cross
+compiler-specific-build XCPP installed "to a cross compiler".  On the
+other hand, a compiler-independent-build XCPP compiled "with a cross
 compiler" runs on a target system.  Also note that both of the GCC-
 specific-build for the native compiler and for the cross compiler are
 compiled by the native compiler, therefore, if you install both, you
@@ -325,17 +325,17 @@ order to widen compatibility with older version of Mac OS.  For example,
 if '-isysroot /Developer/SDKs/MacOSX10.4u.sdk' is specified, /usr/
 include becomes /Developer/SDKs/MacOSX10.4u.sdk/usr/include.  This is an
 example to compile a universal binary compatible with Mac OS X 10.4
-(Tiger) on 10.5 (Leopard).  When you use this option in making MCPP, you
+(Tiger) on 10.5 (Leopard).  When you use this option in making XCPP, you
 should also specify the version of SDK by -mmacosx-version-min= option.
 
-Any universal binary of MCPP can be generated with a combination of the
+Any universal binary of XCPP can be generated with a combination of the
 above configure options and these make options, on either of compiler-
 independent-build or GCC-specific-build, and on either of native
 compiler or cross compiler.  This example shows the sequence to generate
 a universal binary of compiler-independent-build compatible with Tiger
 for i386 and ppc.  (Actually, you should write the '*' in one line.)
 
-    ${mcpp-dir}/configure
+    ${xcpp-dir}/configure
     make CFLAGS+='-isysroot /Developer/SDKs/MacOSX10.4u.sdk     \
             -mmacosx-version-min=10.4 -arch i386 -arch ppc'
     sudo make install
@@ -343,8 +343,8 @@ for i386 and ppc.  (Actually, you should write the '*' in one line.)
 2.2.3. When the compiler system is not GCC
 
 When the compiler system is not GCC, some options need to be specified
-in the configure.  Also, to use MCPP replacing the preprocessor of the
-compiler system, the "porting" or adding source code is required.  MCPP
+in the configure.  Also, to use XCPP replacing the preprocessor of the
+compiler system, the "porting" or adding source code is required.  XCPP
 have already been ported to GCC, because the author is using GCC on
 Linux, FreeBSD, Mac OS X, CygWIN and MinGW systems, and so the
 informations can be collected by the configure.  However, as he does not
@@ -359,7 +359,7 @@ the following procedures.
 
 First, do configure by specifying some options, for example:
 
-    ${mcpp-dir}/configure --enable-replace-cpp --bindir=DIR \
+    ${xcpp-dir}/configure --enable-replace-cpp --bindir=DIR \
             --with-cxx-include-dir=CXXDIR   \
             --enable-SYSTEM-STD-macro=_MACRO=val
 
@@ -371,24 +371,24 @@ other options.
 
 If you type
 
-    ${mcpp-dir}/configure --help
+    ${xcpp-dir}/configure --help
 
 some options will be displayed.
 
-Then, after doing 'make; make install', some work for making MCPP
+Then, after doing 'make; make install', some work for making XCPP
 callable from the compiler driver is required.  Please see the setup on
 GCC for how to do this.
 
 2.2.3.2. "Porting" work
 
-To be able to use the MCPP replacing the preprocessor of the compiler
+To be able to use the XCPP replacing the preprocessor of the compiler
 system, it is required to do "porting" work by adding source code.
 These are the execution options for the compiler system or the
 implementation of #pragma directives.  Especially, when there are some
-execution time options which are used frequently but different from MCPP,
+execution time options which are used frequently but different from XCPP,
 they at least need to be implemented.  In order to do that, define the
 macro to designate the compiler in configed.H, and write some codes in
-system.c. (Refer mcpp-porting.html 4.2).
+system.c. (Refer xcpp-porting.html 4.2).
 
 2.2.3.3. Re-configure by adding an option
 
@@ -397,17 +397,17 @@ Once porting of source is completed, re-configure by adding the option
 defined in configed.H.
 
 After 'make; make install' is done successfully, do 'make clean; make'
-which recompiles MCPP using the installed MCPP.  If it passes, it can be
+which recompiles XCPP using the installed XCPP.  If it passes, it can be
 said that basic porting has been done successfully.
 
 2.2.4. The limitations of the configure
 
-In the compilation of compiler-specific-build of MCPP, the
+In the compilation of compiler-specific-build of XCPP, the
 specifications of the target system (the compiler system which will use
-MCPP as a preprocessor) must be understood in detail.  At the same time
-the host system (the compiler system with which MCPP is compiled) need
+XCPP as a preprocessor) must be understood in detail.  At the same time
+the host system (the compiler system with which XCPP is compiled) need
 to be understood.  In case these two are not the same, the source code
-of MCPP is written with the settings of both systems separately in the
+of XCPP is written with the settings of both systems separately in the
 header file (configed.H).  However, the configure cannot detect both of
 them at the same time.  Therefore, it assumes the target system is the
 same as the host system.
@@ -415,7 +415,7 @@ same as the host system.
 If these two systems are not the same, Part 2 of the configed.H needs to
 be modified.
 
-Cross-compiling is not supported by the configure of MCPP, either.  Some
+Cross-compiling is not supported by the configure of XCPP, either.  Some
 tests which cannot be executed by the cross-compiler are included as
 well.  In case of cross-compiling, the default values will be set, but
 this may not work.
@@ -434,7 +434,7 @@ detail by editing the makefile and header files directly.
 3.1. Applying a patch
 
 The difference files and makefiles for various compiler systems are
-available in 'noconfig' directory.  The source of MCPP is defaulted to
+available in 'noconfig' directory.  The source of XCPP is defaulted to
 FreeBSD / GCC 3.4 setting.  The difference files are used in order to
 modify this source for the particular compiler systems.  The makefile is
 written for using the make command attached to each compiler system.
@@ -456,11 +456,11 @@ the environment of the author, hence you have to modify them.
 
 If the version of the compiler system is different from that of the
 difference file, modify the header file noconfig.H.  (See noconfig.H
-itself and mcpp-porting.html 3.1).  Similarly, if the multi-byte
+itself and xcpp-porting.html 3.1).  Similarly, if the multi-byte
 character for normal use is not Japanese, change the macro definition
 MBCHAR in noconfig.H.
 
-Also, define BINDIR in the Makefile to the directory in which MCPP
+Also, define BINDIR in the Makefile to the directory in which XCPP
 executable should be installed.  As for the Makefile for Visual C,
 remove '#' of this line and make 'install' target effective.
 
@@ -493,15 +493,15 @@ directory to the target system's one.
 
 Since most compiler systems on Windows integrate preprocessor into its
 compiler, it is impossible to replace the preprocessor of such a one-
-path compiler with MCPP.  To use MCPP, a source program should be first
-preprocessed with MCPP and then the output should be passed to the
-compiler.  To use MCPP with a one-path compiler, the procedure should be
+path compiler with XCPP.  To use XCPP, a source program should be first
+preprocessed with XCPP and then the output should be passed to the
+compiler.  To use XCPP with a one-path compiler, the procedure should be
 written in makefile.  For sample procedures, refer to the makefile's
-settings used to recompile MCPP using MCPP itself.
+settings used to recompile XCPP using XCPP itself.
 
 In Visual C++, if you create "makefile project" by IDE using the
 attached makefile, all the functions of IDE, such as source level debug,
-become available. (Refer mcpp-manual.html 2.10)
+become available. (Refer xcpp-manual.html 2.10)
 
 3.5. Test
 
@@ -509,15 +509,15 @@ On Windows, any include directory is not preset except MinGW/GCC-
 specific-build and GygWIN, hence you should specify them by the
 environment variable INCLUDE (and CPLUS_INCLUDE, if necessary).
 
-GCC / testsuite cannot be used in Windows, MCPP needs to be checked
+GCC / testsuite cannot be used in Windows, XCPP needs to be checked
 directly by preprocessing the test samples in test-t, test-c and test-l
 directories.  If you use tool/cpp_test.c, it can test some parts
 automatically. (Refer cpp-test.html 3.2.2).
 
-For the compiler-specific-build of MCPP, if you re-compile MCPP with the
-"pre-preprocess" functionality of MCPP, by using MCPP itself as the
+For the compiler-specific-build of XCPP, if you re-compile XCPP with the
+"pre-preprocess" functionality of XCPP, by using XCPP itself as the
 preprocessor of the compiler system, you can check whether it has been
-ported successfully for the compiler system. (Refer mcpp-porting.html 3.
+ported successfully for the compiler system. (Refer xcpp-porting.html 3.
 7)
 
 4. Please send me the information for porting.
@@ -531,9 +531,9 @@ ac.
 
 5. Validation Suite
 
-MCPP provides "Validation Suite" which tests and evaluates C/C++
+XCPP provides "Validation Suite" which tests and evaluates C/C++
 preprocessor comprehensively.  Validation Suite has 265 items and can be
-applied to any preprocessor as well as MCPP.  Refer to 3.1 and 3.2 of
+applied to any preprocessor as well as XCPP.  Refer to 3.1 and 3.2 of
 cpp-test.html.
 
 November, 2008

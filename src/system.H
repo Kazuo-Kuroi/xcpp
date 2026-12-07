@@ -32,10 +32,10 @@
  *                  S y s t e m   D e p e n d e n t
  *              D e f i n i t i o n s   f o r   M C P P
  *
- * Definitions in this file may be edited to configure MCPP for particular
+ * Definitions in this file may be edited to configure XCPP for particular
  * operating systems and compiler configurations.
  *
- * Note:  MCPP assumes the system implement the Ascii character set.
+ * Note:  XCPP assumes the system implement the Ascii character set.
  * If this is not the case, you will have to do some editing here and there.
  */
 
@@ -74,7 +74,7 @@
  */
 
 /*
- * The variable 'mcpp_mode' specifies the mode of preprocessing as one of 
+ * The variable 'xcpp_mode' specifies the mode of preprocessing as one of
  *          OLD_PREP, KR, STD, or POST_STD.
  *      Those modes have many differences each other --
  *          i.e. handling of translation phases; handling of some
@@ -139,8 +139,8 @@
  *
  * The following specifications are available when mode is STD or POST_STD.
  *      preprocessing number token, digraphs,
- *      #pragma (#pragma MCPP put_defines, #pragma MCPP warning
- *          , #pragma MCPP debug) directive,
+ *      #pragma (#pragma XCPP put_defines, #pragma XCPP warning
+ *          , #pragma XCPP debug) directive,
  *      #error directive,
  *      #if defined operator, #elif directive,
  *      predefined macros __FILE__, __LINE__, __DATE__, __TIME__
@@ -162,11 +162,11 @@
  *      argument of #line directive other than decimal-digits.
  */
 
-/* The values of 'mcpp_mode'.   */
+/* The values of 'xcpp_mode'.   */
 #define OLD_PREP            1           /* "Reiser" cpp mode    */
 #define KR                  2           /* K&R 1st mode         */
 #define STD                 3           /* Standard moce        */
-#define POST_STD            9           /* Special mode of MCPP */
+#define POST_STD            9           /* Special mode of XCPP */
 
 /*
  * TRIGRAPHS_INIT   Initial value for the -3 option.  If TRUE -3
@@ -233,7 +233,7 @@ typedef long            expr_t;
  * NWORK        Output buffer size.  Set this size according to your compiler-
  *              proper.  Length of string literal should be less than NWORK
  *              - 1.
- *              Nevertheless, when COMPILER == GNUC || COMPILER == MSC, mcpp
+ *              Nevertheless, when COMPILER == GNUC || COMPILER == MSC, xcpp
  *              uses NMACWORK as output buffer size because GNUC and Visual C
  *              can accept very long line.
  * NBUFF        Input buffer size after line concatenation by <backslash>

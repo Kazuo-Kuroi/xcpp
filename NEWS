@@ -1,6 +1,6 @@
 This file summarizes new major features of each MCPP release.  (kmatsui)
 
-MCPP V.2.7.2-ned (2026/11)
+xcpp inherited changes (2026/11)
 
 1. Implemented C11 and C++11 preprocessing.  C11 is specified by
     -V201112L (or -std=c11 in GCC-specific-build), C++11 by -+ -V201103L

@@ -1,6 +1,6 @@
 /*
  * configed.H
- * Configurations for MCPP using config.h genarated by configure script.
+ * Configurations for XCPP using config.h genarated by configure script.
  *
  * WARNING: These settings assume HOST == TARGET.  In case of HOST
  *      differs from TARGET, you must edit this file here and there.
@@ -8,7 +8,7 @@
 
 #define     TRUE            1
 #define     FALSE           0
-#define     DATE            "2008/11"               /* Date of mcpp     */
+#define     DATE            "2008/11"               /* Date of xcpp     */
 
 /*
  *  'Target' means the O.S. and the compiler to which cpp is implemented.
@@ -68,7 +68,7 @@
 /*
  * MBCHAR means multi-byte character encoding.
  * MBCHAR means the default encoding, and you can change the encoding by
- *      #pragma MCPP setlocale, -e <encoding> option or environment variable
+ *      #pragma XCPP setlocale, -e <encoding> option or environment variable
  *      LC_ALL, LC_CTYPE, LANG.
  * MBCHAR == 0 means not to recognize any multi-byte character encoding.
  */
@@ -200,7 +200,7 @@
 /*
  * __SIZE_TYPE__, __PTRDIFF_TYPE__ and __WCHAR_TYPE__ are the predefines of
  * GCC and undocumented in GCC 2.
- * On GCC V.3.*, V.4.*, these macros are known by mcpp_g*_predef_*.h files.
+ * On GCC V.3.*, V.4.*, these macros are known by xcpp_g*_predef_*.h files.
  */
 #if     __GNUC__ == 2
 #define COMPILER_SP1        "__SIZE_TYPE__"

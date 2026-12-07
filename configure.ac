@@ -1,10 +1,10 @@
-dnl configure.ac for MCPP   2003/11, 2008/11  kmatsui
+dnl configure.ac for XCPP   2003/11, 2008/11  kmatsui
 dnl Process this file with autoconf to produce a configure script.
 
 dnl WARNING: This script does not assume cross-compiling.
 dnl To cross-compile you must edit here and there of this file.
 
-AC_INIT( mcpp, 2.7.2, kmatsui@t3.rim.or.jp)
+AC_INIT( xcpp, 2.7.2, https://github.com/Kazuo-Kuroi/xcpp/issues)
 AC_CONFIG_SRCDIR( src/main.c)
 AM_CONFIG_HEADER( src/config.h)
 AC_CONFIG_AUX_DIR( config)
@@ -21,12 +21,12 @@ AC_LIBTOOL_WIN32_DLL
 AC_PROG_LIBTOOL
 
 dnl WARNING: Configure must check the characteristics of target compiler.
-dnl MCPP may modify the behavior of the target compiler-system.
-dnl You must uninstall MCPP before re-configuring.
+dnl XCPP may modify the behavior of the target compiler-system.
+dnl You must uninstall XCPP before re-configuring.
 
 AC_MSG_CHECKING( [whether the cpp is target preprocessor])
-mcpp=`$CPP $CFLAGS -xc -v /dev/null 2>&1 | grep 'MCPP'`
-if test "x$mcpp" != x; then
+xcpp=`$CPP $CFLAGS -xc -v /dev/null 2>&1 | grep 'XCPP'`
+if test "x$xcpp" != x; then
     AC_MSG_ERROR( Do 'make uninstall' before configuring again.)
 fi
 AC_MSG_RESULT( yes)
@@ -87,7 +87,7 @@ esac
 ## --enable-replace-cpp option
 AC_ARG_ENABLE( replace-cpp,
     AC_HELP_STRING( [--enable-replace-cpp],
-        [Replace the resident preprocessor with mcpp]),
+        [Replace the resident preprocessor with xcpp]),
     ,       ## the compiler name will be defined later
     AC_DEFINE( [COMPILER], [INDEPENDENT], [Define the target compiler.])
             ## else define COMPILER as INDEPENDENT
@@ -98,11 +98,11 @@ AC_ARG_ENABLE( replace-cpp,
 if test x$enable_replace_cpp = xyes    \
         && test $ac_c_define_HOST_SYSTEM = SYS_MAC    \
         && test $host_cpu != $target_cpu; then
-## Enable to build mcpp into cross-compiler of Apple-GCC
+## Enable to build xcpp into cross-compiler of Apple-GCC
 ## --with-target-cc option
 AC_ARG_WITH( target_cc,
     AC_HELP_STRING( [--with-target-cc],
-        [Specify the target compiler to build mcpp into on Mac OS X]),
+        [Specify the target compiler to build xcpp into on Mac OS X]),
     if test x${withval+set} = xset; then
         target_cc=$withval
         target_name=`echo $target_cc | sed 's/-gcc.*$//'`
@@ -118,7 +118,7 @@ dnl Define a target specific macro.
 
 AC_MSG_CHECKING( for target cpu)
 
-## These are not predefined macros of MCPP.  MCPP will define predefined macros
+## These are not predefined macros of XCPP.  XCPP will define predefined macros
 ## on compile time based on the CPU macro, and possibly redefine them at an
 ## execution time.
 
@@ -256,7 +256,7 @@ if test x${ac_cv_c_printf_modifier+set} = xset; then
 fi
 
 if test $ac_c_define_HOST_SYSTEM = SYS_FREEBSD &&   \
-        test x$mcpp_ac_c_define_SYSTEM_SP_STD != x__FreeBSD__; then
+        test x$xcpp_ac_c_define_SYSTEM_SP_STD != x__FreeBSD__; then
     fbsd_ver=`echo '__FreeBSD__' | $CPP - | sed 's/^ *//' | $EGREP -v '^#|^$' | sed 's/ .*//'`
     AC_DEFINE_UNQUOTED( [SYSTEM_EXT_VAL], "$fbsd_ver",
         [Define the version of FreeBSD.])
@@ -327,13 +327,13 @@ _EOF
 
 else    # not gcc
 
-# mcpp_AC_C_DEFINE( SYSTEM | CPU | COMPILER, STD | OLD, $enableval)
+# xcpp_AC_C_DEFINE( SYSTEM | CPU | COMPILER, STD | OLD, $enableval)
 # Specify the target-specific predefined macro.
-AC_DEFUN([mcpp_AC_C_DEFINE], [
+AC_DEFUN([xcpp_AC_C_DEFINE], [
     name=`echo $3 | sed 's/=.*//'`
-    mcpp_macro=$1_SP_$2
-    stripped_mcpp_macro=`echo $mcpp_macro | sed 's/STD//'`
-    if test x$stripped_mcpp_macro != x$mcpp_macro; then
+    xcpp_macro=$1_SP_$2
+    stripped_xcpp_macro=`echo $xcpp_macro | sed 's/STD//'`
+    if test x$stripped_xcpp_macro != x$xcpp_macro; then
         stripped_name=`echo $name | sed 's/^_//'`
         if test x$stripped_name = x$name; then
             AC_MSG_ERROR( The macro name '$name' should begin with '_'.)
@@ -349,21 +349,21 @@ AC_DEFUN([mcpp_AC_C_DEFINE], [
     else
         [replace=`echo $3 | sed 's/^.*=//'`]
     fi
-    AC_DEFINE_UNQUOTED( [$mcpp_macro], "$name")
-    AC_DEFINE_UNQUOTED( [${mcpp_macro}_VAL], "$replace")
-    mcpp_ac_c_define_$1_$2=$name
+    AC_DEFINE_UNQUOTED( [$xcpp_macro], "$name")
+    AC_DEFINE_UNQUOTED( [${xcpp_macro}_VAL], "$replace")
+    xcpp_ac_c_define_$1_$2=$name
 ])
 
-# mcpp_AC_C_PREDEF( SYSTEM | CPU | COMPILER, STD | OLD, additional description)
-# Specify the target-specific predefined macro via mcpp_AC_C_DEFINE.
-AC_DEFUN([mcpp_AC_C_PREDEF], [
+# xcpp_AC_C_PREDEF( SYSTEM | CPU | COMPILER, STD | OLD, additional description)
+# Specify the target-specific predefined macro via xcpp_AC_C_DEFINE.
+AC_DEFUN([xcpp_AC_C_PREDEF], [
     AC_ARG_ENABLE( $1-$2-macro,
         AC_HELP_STRING( --enable-$1-$2-macro=name@<:@=replace@:>@,
             [specify the $1-specific $2-style predefined macro.  $3]),
         if test x$enableval = xyes || test x$enableval = xno; then
             AC_MSG_ERROR( This option requires an argument as 'name@<:@=replace@:>@'.)
         fi
-        mcpp_AC_C_DEFINE( $1, $2, $enableval)
+        xcpp_AC_C_DEFINE( $1, $2, $enableval)
         AH_TEMPLATE( [$1_SP_$2],
             [Define the name of $1-specific $2-style predefined macro.])
         AH_TEMPLATE( [$1_SP_$2_VAL],
@@ -371,17 +371,17 @@ AC_DEFUN([mcpp_AC_C_PREDEF], [
     )
 ])
 
-mcpp_AC_C_PREDEF( [SYSTEM], [STD],
+xcpp_AC_C_PREDEF( [SYSTEM], [STD],
     [In all this and the following 5 options,
     'STD'-style name begins with an '_',
     'OLD'-style name begins with an alphabetic and
     if '=replace' is missing the macro is defined as 1.]
 )
-mcpp_AC_C_PREDEF( [SYSTEM], [OLD])
-mcpp_AC_C_PREDEF( [CPU], [STD])
-mcpp_AC_C_PREDEF( [CPU], [OLD])
-mcpp_AC_C_PREDEF( [COMPILER], [STD])
-mcpp_AC_C_PREDEF( [COMPILER], [OLD])
+xcpp_AC_C_PREDEF( [SYSTEM], [OLD])
+xcpp_AC_C_PREDEF( [CPU], [STD])
+xcpp_AC_C_PREDEF( [CPU], [OLD])
+xcpp_AC_C_PREDEF( [COMPILER], [STD])
+xcpp_AC_C_PREDEF( [COMPILER], [OLD])
 
 fi
 
@@ -418,14 +418,14 @@ if test $ac_c_define_HOST_SYSTEM = SYS_MAC; then
     fi
 fi  ## SYS_MAC
 
-## --enable-mcpplib option
-AC_ARG_ENABLE( mcpplib,
-    AC_HELP_STRING( [--enable-mcpplib],
-        [Build libmcpp rather than stand-alone mcpp])
+## --enable-xcpplib option
+AC_ARG_ENABLE( xcpplib,
+    AC_HELP_STRING( [--enable-xcpplib],
+        [Build libxcpp rather than stand-alone xcpp])
 )
 
-if test x$enable_mcpplib = xyes; then               ## mcpplib mode
-    AC_DEFINE( [MCPP_LIB], 1, [Define if build libmcpp])
+if test x$enable_xcpplib = xyes; then               ## xcpplib mode
+    AC_DEFINE( [XCPP_LIB], 1, [Define if build libxcpp])
     if test x$enable_replace_cpp = xyes; then
         AC_MSG_WARN( Ignores enable-replace-cpp option)
         [enable_replace_cpp=no]
@@ -455,8 +455,8 @@ AC_DEFUN([AC_C_INCLUDE_PREF], [
 
 AC_CACHE_CHECK( include preference - relative to current or source directory,
     ac_cv_c_include_pref,
-    mkdir mcpp-tmp
-    cd mcpp-tmp
+    mkdir xcpp-tmp
+    cd xcpp-tmp
     mkdir dir ../next ../next/dir
     echo '#include "dir/what.h"'    > ../next/header.h
     echo '#include "next.h"'        >> ../next/header.h
@@ -476,7 +476,7 @@ AC_CACHE_CHECK( include preference - relative to current or source directory,
         fi
     fi
     cd ..
-    rm -rf mcpp-tmp next
+    rm -rf xcpp-tmp next
     if test $ac_c_define_HOST_SYSTEM = SYS_CYGWIN \
             || test $ac_c_define_HOST_SYSTEM = SYS_MINGW; then
         sleep 1         # wait for cleanup
@@ -587,7 +587,7 @@ if test x$ac_cv_c_compiler_gnu = xyes; then
     AC_DEFINE( [COMPILER], [GNUC], [Define the target compiler.])
 
     cpp_call=`$CPP $CFLAGS $arch_opt -xc -v /dev/null 2>&1 | $EGREP '/cpp|/cc1' | sed 's/^ *//; s/ .*//'` 
-    AC_MSG_CHECKING( for the directory to install mcpp)
+    AC_MSG_CHECKING( for the directory to install xcpp)
     cpp_name=`expr $cpp_call : '.*/\(.*\)'`
     bindir=`expr $cpp_call : "\(.*\)/$cpp_name"`
     AC_MSG_RESULT( $bindir)
@@ -685,8 +685,8 @@ if test x$ac_cv_c_compiler_gnu = xyes; then
 
     export LANG=$lang_save
 
-    ## the directory into which mcpp_g*.h header files are generated
-    ## '/mcpp-gcc' will be appended to 'inc_dir'
+    ## the directory into which xcpp_g*.h header files are generated
+    ## '/xcpp-gcc' will be appended to 'inc_dir'
     if test $ac_c_define_HOST_SYSTEM = SYS_MINGW; then
         inc_dir=$c_include_dir2
     else
@@ -697,7 +697,7 @@ if test x$ac_cv_c_compiler_gnu = xyes; then
         fi
     fi
     AC_DEFINE_UNQUOTED( [INC_DIR], "$inc_dir",
-        [Define include directory to install mcpp_g*.h header files.])
+        [Define include directory to install xcpp_g*.h header files.])
 
     AC_SUBST( [CPPFLAGS])
     AC_SUBST( [host_system])
@@ -754,7 +754,7 @@ AC_ARG_WITH( [gcc-testsuite-dir],
         [specify the gcc testsuite directory to do make check.
         e.g. /usr/src/rpm/SOURCES/gcc-2.95.4/gcc/testsuite,
         /usr/local/src/gcc-3.2/gcc/testsuite, etc.
-        The testsuite of mcpp uses gcc testsuite, hence needs gcc source
+        The testsuite of xcpp uses gcc testsuite, hence needs gcc source
         or at least gcc testsuite.
         This option needs --enable-replace-cpp option.]),
     if test x${withval+set} = xset; then
@@ -769,7 +769,7 @@ AC_ARG_WITH( [gcc-testsuite-dir],
 )
 AC_SUBST( [gcc_testsuite_dir])
 AM_CONDITIONAL( [GNUC], test x$ac_cv_c_compiler_gnu = xyes)
-AM_CONDITIONAL( [MCPP_LIB], test x$enable_mcpplib = xyes)
+AM_CONDITIONAL( [XCPP_LIB], test x$enable_xcpplib = xyes)
 AM_CONDITIONAL( [REPLACE_CPP], test x$enable_replace_cpp = xyes)
 AM_CONDITIONAL( [MINGW], test $ac_c_define_HOST_SYSTEM = SYS_MINGW)
 

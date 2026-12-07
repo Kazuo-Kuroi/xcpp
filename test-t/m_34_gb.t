@@ -2,7 +2,7 @@
 
 /* 34.1:    */
 
-#pragma __setlocale( "gb2312")              /* For MCPP     */
+#pragma __setlocale( "gb2312")              /* For XCPP     */
 #pragma setlocale( "chinese-simplified")    /* For Visual C */
 
 #if     '×Ö' == '\xd7\xd6'

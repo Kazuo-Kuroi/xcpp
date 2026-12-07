@@ -10,8 +10,8 @@ main( void)
 
 /* 34.1:    */
 
-#pragma __setlocale( "utf8")                /* For MCPP     */
-#pragma setlocale( "utf8")                  /* For MCPP on VC  */
+#pragma __setlocale( "utf8")                /* For XCPP     */
+#pragma setlocale( "utf8")                  /* For XCPP on VC  */
 
 #if     '字' == '\xe5\xad\x97'
     ptr = "Multi-byte character is encoded in UTF-8.";

@@ -1,28 +1,28 @@
-# makefile to compile MCPP version 2.7.1 and later for Borland C / BC make
+# makefile to compile XCPP version 2.7.1 and later for Borland C / BC make
 #       2008/11 kmatsui
 # You must first edit BINDIR, INCDIR, LIBDIR and LINKER according to your
 #		system.
-# To make compiler-independent-build of MCPP do:
+# To make compiler-independent-build of XCPP do:
 #       make
 #       make install
-# To make Borland-C-specific-build of MCPP do:
+# To make Borland-C-specific-build of XCPP do:
 #       make -DCOMPILER=BORLANDC
 #       make -DCOMPILER=BORLANDC install
-# To re-compile MCPP using Borland-C-specific-build of MCPP do:
+# To re-compile XCPP using Borland-C-specific-build of XCPP do:
 #       make -DCOMPILER=BORLANDC -DPREPROCESSED
 #       make -DCOMPILER=BORLANDC -DPREPROCESSED install
 # To link kmmalloc V.2.5.1 (malloc() package of kmatsui) or later do:
 #       make [-DPREPROCESSED] -DKMMALLOC
 #       make [-DPREPROCESSED] -DKMMALLOC install
-# To make mcpp.lib (subroutine-build of mcpp) do:
-#       make -DMCPP_LIB mcpplib
-#       make -DMCPP_LIB mcpplib_install
-# To make testmain.c (sample to use mcpp.lib) against mcpp.lib do
+# To make xcpp.lib (subroutine-build of xcpp) do:
+#       make -DXCPP_LIB xcpplib
+#       make -DXCPP_LIB xcpplib_install
+# To make testmain.c (sample to use xcpp.lib) against xcpp.lib do
 #   (add '-DDLL_IMPORT' to link against the DLL):
 #       make [-DOUT2MEM] testmain
 #       make [-DOUT2MEM] testmain_install
 
-NAME = mcpp
+NAME = xcpp
 
 CC = bcc32
 CFLAGS = $(CFLAGS) -c -a -d -f- -G -5 -DWIN32
@@ -56,10 +56,10 @@ $(NAME).exe : $(OBJS)
 	$(CC) $(LINKFLAGS) $(OBJS) $(MEMLIB)
 
 !if 	$d( PREPROCESSED)
-# Make a "pre-preprocessed" header file to recompile MCPP with MCPP.
-mcpp.H	: system.H noconfig.H internal.H
-	$(BINDIR)\$(NAME) $(CPPFLAGS) $(MEM_MACRO) preproc.c mcpp.H
-$(OBJS) : mcpp.H
+# Make a "pre-preprocessed" header file to recompile XCPP with XCPP.
+xcpp.H	: system.H noconfig.H internal.H
+	$(BINDIR)\$(NAME) $(CPPFLAGS) $(MEM_MACRO) preproc.c xcpp.H
+$(OBJS) : xcpp.H
 !else
 main.obj directive.obj eval.obj expand.obj support.obj system.obj mbchar.obj: \
 		system.H internal.H noconfig.H
@@ -78,20 +78,20 @@ install :
 	copy /b $(NAME).exe $(BINDIR)\$(NAME).exe
 
 clean	:
-	-del *.obj *.exe *.bak mcpp.H *.i *.tds *.lib *.dll mcpp$(DLL_VER).* *.so
+	-del *.obj *.exe *.bak xcpp.H *.i *.tds *.lib *.dll xcpp$(DLL_VER).* *.so
 
-!if 	$d( MCPP_LIB)
+!if 	$d( XCPP_LIB)
 # subroutine-build
-CFLAGS = $(CFLAGS) -DMCPP_LIB=1
+CFLAGS = $(CFLAGS) -DXCPP_LIB=1
 LIBDIR = \PUB\COMPILERS\BCC55\LIB
 INCDIR = \PUB\COMPILERS\BCC55\INCLUDE
 LINKER = ilink32
 ADD_OBJS = +main +directive +eval +expand +support +system +mbchar
 
-mcpplib:	mcpplib_lib mcpplib_dll
+xcpplib:	xcpplib_lib xcpplib_dll
 
-mcpplib_lib:	$(OBJS)
-	tlib mcpp.lib $(ADD_OBJS)
+xcpplib_lib:	$(OBJS)
+	tlib xcpp.lib $(ADD_OBJS)
 
 # DLL
 DLL_VER = 0
@@ -99,33 +99,33 @@ SOBJS = main.so directive.so eval.so expand.so support.so system.so mbchar.so
 .SUFFIXES: .so
 .c.so   :
 	$(CC) $(CFLAGS) $(MEM_MACRO) -DDLL_EXPORT=1 -o$*.so $<
-mcpplib_dll: $(SOBJS)
-	$(LINKER) -Tpd c0d32.obj $(SOBJS), mcpp$(DLL_VER).dll, , \
+xcpplib_dll: $(SOBJS)
+	$(LINKER) -Tpd c0d32.obj $(SOBJS), xcpp$(DLL_VER).dll, , \
             cw32.lib import32.lib $(MEMLIB)
-	implib mcpp$(DLL_VER).lib mcpp$(DLL_VER).dll
+	implib xcpp$(DLL_VER).lib xcpp$(DLL_VER).dll
 
-mcpplib_install:
-	copy mcpp.lib $(LIBDIR)
-	copy mcpp$(DLL_VER).lib $(LIBDIR)
-	copy mcpp$(DLL_VER).dll $(BINDIR)
-	copy mcpp_lib.h $(INCDIR)
-	copy mcpp_out.h $(INCDIR)
-	$(CC) -e$(NAME).exe main_libmcpp.c mcpp$(DLL_VER).lib
+xcpplib_install:
+	copy xcpp.lib $(LIBDIR)
+	copy xcpp$(DLL_VER).lib $(LIBDIR)
+	copy xcpp$(DLL_VER).dll $(BINDIR)
+	copy xcpp_lib.h $(INCDIR)
+	copy xcpp_out.h $(INCDIR)
+	$(CC) -e$(NAME).exe main_libxcpp.c xcpp$(DLL_VER).lib
 	copy $(NAME).exe $(BINDIR)
 
-mcpplib_uninstall:
-	del $(LIBDIR)\mcpp.lib $(LIBDIR)\mcpp$(DLL_VER).lib \
-            $(BINDIR)\mcpp$(DLL_VER).dll
+xcpplib_uninstall:
+	del $(LIBDIR)\xcpp.lib $(LIBDIR)\xcpp$(DLL_VER).lib \
+            $(BINDIR)\xcpp$(DLL_VER).dll
 	del $(BINDIR)\$(NAME).exe
-	del $(INCDIR)\mcpp*
+	del $(INCDIR)\xcpp*
 !endif
 
-# use mcpp as a subroutine from testmain.c
+# use xcpp as a subroutine from testmain.c
 !if	$d( DLL_IMPORT)
 CFLAGS = $(CFLAGS) -DDLL_IMPORT=1
-LINKLIB = mcpp$(DLL_VER).lib
+LINKLIB = xcpp$(DLL_VER).lib
 !else
-LINKLIB = mcpp.lib
+LINKLIB = xcpp.lib
 !endif
 !if    $d( OUT2MEM)
 # output to memory buffer

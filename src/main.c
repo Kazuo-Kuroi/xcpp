@@ -36,7 +36,7 @@
  */
 
 #if PREPROCESSED                /* Use "pre-preprocessed" header    */
-#include    "mcpp.H"
+#include    "xcpp.H"
 #else
 #include    "system.H"
 #include    "internal.H"
@@ -52,7 +52,7 @@
         FALSE,          /* k:   -k (keep horizontal white spaces)   */
         FALSE,          /* z:   -z (no output of included files)    */
         FALSE,          /* p:   -P (no #line output)                */
-        FALSE,          /* q:   -Q (output diagnosis to mcpp.err)   */
+        FALSE,          /* q:   -Q (output diagnosis to xcpp.err)   */
         FALSE,          /* v:   -v (verbose, affects macro notification)    */
         TRIGRAPHS_INIT, /* trig:    -3 (toggle trigraphs)           */
         DIGRAPHS_INIT,  /* dig: -2 (toggle digraphs recognition)    */
@@ -69,7 +69,7 @@
         FALSE           /* no_source_line:  -j (no source line in diag)     */
     };
 
-    int     mcpp_mode = STD;        /* Mode of preprocessing        */
+    int     xcpp_mode = STD;        /* Mode of preprocessing        */
 
     long    cplus_val = 0L;         /* Value of __cplusplus for C++ */
     long    stdc_ver = 0L;          /* Value of __STDC_VERSION__    */
@@ -82,7 +82,7 @@
         Enables the features common to C11 and C++11.   */
     int     cplus11;            /* cplus_val >= 201103L.
         Enables the features peculiar to C++11. */
-    int     standard = TRUE;    /* TRUE, if mcpp_mode is STD or POST_STD    */
+    int     standard = TRUE;    /* TRUE, if xcpp_mode is STD or POST_STD    */
     int     std_line_prefix = STD_LINE_PREFIX;
             /* Output line and file information in C source style   */
 
@@ -94,7 +94,7 @@
  *              embedded newline.
  * identifier   holds the last identifier scanned (which might be a candidate
  *              for macro expansion).
- * errors       is the running mcpp error counter.
+ * errors       is the running xcpp error counter.
  * infile       is the head of a linked list of input files (extended by
  *              #include and macros being expanded).  'infile' always points
  *              to the current file/macro.  'infile->parent' to the includer,
@@ -120,7 +120,7 @@
         /* Full path of current source file (i.e. infile->full_fname)       */
     int         no_source_line;     /* Do not output line in diag.  */
     char        identifier[ IDMAX + IDMAX/8];       /* Current identifier   */
-    int         mcpp_debug = 0;     /* != 0 if debugging now        */
+    int         xcpp_debug = 0;     /* != 0 if debugging now        */
 
 /*
  *   in_directive is set TRUE while a directive line is scanned by directive().
@@ -266,13 +266,13 @@ static int      src_col = 0;        /* Column number of source line */
 #define MBCHAR_IS_ESCAPE_FREE   (SJIS_IS_ESCAPE_FREE && \
             BIGFIVE_IS_ESCAPE_FREE && ISO2022_JP_IS_ESCAPE_FREE)
 
-#if MCPP_LIB
+#if XCPP_LIB
 static void     init_main( void);
                 /* Initialize static variables      */
 #endif
 static void     init_defines( void);
                 /* Predefine macros                 */
-static void     mcpp_main( void);
+static void     xcpp_main( void);
                 /* Main loop to process input lines */
 static void     do_pragma_op( void);
                 /* Execute the _Pragma() operator   */
@@ -302,11 +302,11 @@ static char *   esc_mbchar( char * str, char * str_end);
 #endif
 
 
-#if MCPP_LIB
+#if XCPP_LIB
 static void     init_main( void)
 /* Initialize global variables on re-entering.  */
 {
-    mcpp_mode = STD;
+    xcpp_mode = STD;
     cplus_val = stdc_ver = 0L;
     stdc_val = 0;
     standard = TRUE;
@@ -317,7 +317,7 @@ static void     init_main( void)
     in_directive = in_define = in_getarg = in_include = in_if = FALSE;
     src_line = macro_line = in_asm = 0L;
     raw_newlines = 0;
-    mcpp_debug = mkdep = no_output = keep_comments = keep_spaces = 0;
+    xcpp_debug = mkdep = no_output = keep_comments = keep_spaces = 0;
     include_nest = 0;
     insert_sep = NO_SEP;
     mbchar = MBCHAR;
@@ -337,7 +337,7 @@ static void     init_main( void)
     sh_line = 0;
 }
 
-int     mcpp_lib_main
+int     xcpp_lib_main
 #else
 int     main
 #endif
@@ -355,7 +355,7 @@ int     main
         goto  fatal_error_exit;
     }
 
-#if MCPP_LIB
+#if XCPP_LIB
     /* Initialize global and static variables.  */
     init_main();
     init_directive();
@@ -382,9 +382,9 @@ int     main
     /* Open input file, "-" means stdin.    */
     if (in_file != NULL && ! str_eq( in_file, "-")) {
         if ((fp_in = fopen( in_file, "r")) == NULL) {
-            mcpp_fprintf( ERR, "Can't open input file \"%s\".\n", in_file);
+            xcpp_fprintf( ERR, "Can't open input file \"%s\".\n", in_file);
             errors++;
-#if MCPP_LIB
+#if XCPP_LIB
             goto  fatal_error_exit;
 #else
             return( IO_ERROR);
@@ -396,9 +396,9 @@ int     main
     /* Open output file, "-" means stdout.  */
     if (out_file != NULL && ! str_eq( out_file, "-")) {
         if ((fp_out = fopen( out_file, "w")) == NULL) {
-            mcpp_fprintf( ERR, "Can't open output file \"%s\".\n", out_file);
+            xcpp_fprintf( ERR, "Can't open output file \"%s\".\n", out_file);
             errors++;
-#if MCPP_LIB
+#if XCPP_LIB
             goto  fatal_error_exit;
 #else
             return( IO_ERROR);
@@ -407,10 +407,10 @@ int     main
         fp_debug = fp_out;
     }
     if (option_flags.q) {                   /* Redirect diagnostics */
-        if ((fp_err = fopen( "mcpp.err", "a")) == NULL) {
+        if ((fp_err = fopen( "xcpp.err", "a")) == NULL) {
             errors++;
-            mcpp_fprintf( OUT, "Can't open \"mcpp.err\"\n");
-#if MCPP_LIB
+            xcpp_fprintf( OUT, "Can't open \"xcpp.err\"\n");
+#if XCPP_LIB
             goto  fatal_error_exit;
 #else
             return( IO_ERROR);
@@ -427,16 +427,16 @@ int     main
         put_depend( in_file);       /* Putout target file name      */
     at_start();                     /* Do the pre-main commands     */
 
-    mcpp_main();                    /* Process main file            */
+    xcpp_main();                    /* Process main file            */
 
     if (mkdep)
         put_depend( NULL);      /* Append '\n' to dependency line   */
     at_end();                       /* Do the final commands        */
 
 fatal_error_exit:
-#if MCPP_LIB
+#if XCPP_LIB
     /* Free malloced memory */
-    if (mcpp_debug & MACRO_CALL) {
+    if (xcpp_debug & MACRO_CALL) {
         if (in_file != stdin_name)
             free( in_file);
     }
@@ -451,10 +451,10 @@ fatal_error_exit:
     if (fp_err != stderr)
         fclose( fp_err);
 
-    if (mcpp_debug & MEMORY)
+    if (xcpp_debug & MEMORY)
         print_heap();
     if (errors > 0 && option_flags.no_source_line == FALSE) {
-        mcpp_fprintf( ERR, "%d error%s in preprocessor.\n",
+        xcpp_fprintf( ERR, "%d error%s in preprocessor.\n",
                 errors, (errors == 1) ? "" : "s");
         return  IO_ERROR;
     }
@@ -561,8 +561,8 @@ static void init_defines( void)
             nargs = DEF_NOARGS_PREDEF;
     }
 
-    look_and_install( "__MCPP", DEF_NOARGS_PREDEF, null, "2");
-    /* MCPP V.2.x   */
+    look_and_install( "__XCPP", DEF_NOARGS_PREDEF, null, "2");
+    /* XCPP V.2.x   */
     /* This macro is predefined and is not undefined by -N option,  */
     /*      yet can be undefined by -U or #undef.                   */
 }
@@ -601,9 +601,9 @@ static char * const out_wend = & output[ NMACWORK - 2];
                                     /* Buffer end of output line    */
 static char *       out_ptr;        /* Current pointer into output[]*/
 
-static void mcpp_main( void)
+static void xcpp_main( void)
 /*
- * Main process for mcpp -- copies tokens from the current input stream
+ * Main process for xcpp -- copies tokens from the current input stream
  * (main file or included file) to the output file.
  */
 {
@@ -643,7 +643,7 @@ static void mcpp_main( void)
             }
             if (c == '#') {                 /* Is 1st non-space '#' */
                 directive();                /* Do a #directive      */
-            } else if (mcpp_mode == STD && option_flags.dig && c == '%') {
+            } else if (xcpp_mode == STD && option_flags.dig && c == '%') {
                     /* In POST_STD digraphs are already converted   */
                 if (get_ch() == ':') {      /* '%:' i.e. '#'        */
                     directive();            /* Do a #directive      */
@@ -665,7 +665,7 @@ static void mcpp_main( void)
                 put_asm();                  /* Put out as it is     */
             } else if (c == '\n') {         /* Blank line           */
                 if (keep_comments)
-                    mcpp_fputc( '\n', OUT); /* May flush comments   */
+                    xcpp_fputc( '\n', OUT); /* May flush comments   */
                 else
                     newlines++;             /* Wait for a token     */
             } else {
@@ -688,12 +688,12 @@ static void mcpp_main( void)
                 sharp( NULL, 0);            /* Output # line number */
                 if (keep_spaces && src_col) {
                     while (src_col--)       /* Adjust columns       */
-                        mcpp_fputc( ' ', OUT);
+                        xcpp_fputc( ' ', OUT);
                     src_col = 0;
                 }
             } else {                        /* If just a few, stuff */
                 while (newlines-- > 0)      /* them out ourselves   */
-                    mcpp_fputc('\n', OUT);
+                    xcpp_fputc('\n', OUT);
             }
         }
 
@@ -708,7 +708,7 @@ static void mcpp_main( void)
              */
             int     has_pragma;
 
-            if ((mcpp_debug & MACRO_CALL) && ! in_directive) {
+            if ((xcpp_debug & MACRO_CALL) && ! in_directive) {
                 line_col.line = src_line;       /* Location in source   */
                 line_col.col = infile->bptr - infile->buffer - 1;
             }
@@ -877,7 +877,7 @@ static void putout(
 #if ! MBCHAR_IS_ESCAPE_FREE
     post_preproc( out);
 #elif   ! HAVE_DIGRAPHS
-    if (mcpp_mode == STD && option_flag.dig)
+    if (xcpp_mode == STD && option_flag.dig)
         post_preproc( out);
 #endif
     /* Else no post-preprocess  */
@@ -922,7 +922,7 @@ static void devide_line(
         if (NWORK-2 < wp - out_ptr) {           /* Too long a token */
             cfatal( "Too long token %s", out_ptr, 0L, NULL);        /* _F_  */
         } else if (out_end <= wp) {             /* Too long line    */
-            if (mcpp_debug & MACRO_CALL) {      /* -K option        */
+            if (xcpp_debug & MACRO_CALL) {      /* -K option        */
                 /* Other than GCC or Visual C   */
                 /* scan_token() scans a comment as sequence of some */
                 /* tokens such as '/', '*', ..., '*', '/', since it */
@@ -974,7 +974,7 @@ static void put_a_line(
         *++out_p = '\n';
         *++out_p = EOS;
     }
-    if (mcpp_fputs( out, OUT) == EOF)
+    if (xcpp_fputs( out, OUT) == EOF)
         cfatal( "File write error", NULL, 0L, NULL);        /* _F_  */
 }
 
@@ -1039,7 +1039,7 @@ static int  post_preproc(
 #endif  /* ! MBCHAR_IS_ESCAPE_FREE  */
 #if ! HAVE_DIGRAPHS
         case OPE    :
-            if (mcpp_mode == STD && (openum & OP_DIGRAPH)) {
+            if (xcpp_mode == STD && (openum & OP_DIGRAPH)) {
                 cp = conv_a_digraph( cp);   /* Convert a digraph    */
                 di_count++;
             }
@@ -1050,7 +1050,7 @@ static int  post_preproc(
     *cp++ = '\n';
     *cp = EOS;
 #if ! HAVE_DIGRAPHS
-    if (mcpp_mode == STD && di_count && (warn_level & 16))
+    if (xcpp_mode == STD && di_count && (warn_level & 16))
         cwarn( "%.0s%ld digraph(s) converted"           /* _W16_    */
                 , NULL, (long) di_count, NULL);
 #endif

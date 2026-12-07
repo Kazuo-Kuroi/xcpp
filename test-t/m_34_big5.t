@@ -2,7 +2,7 @@
 
 /* 34.1:    */
 
-#pragma __setlocale( "big5")                /* For MCPP     */
+#pragma __setlocale( "big5")                /* For XCPP     */
 #pragma setlocale( "chinese-traditional")   /* For Visual C */
 
 #if     '¦r' == '\xa6\x72'

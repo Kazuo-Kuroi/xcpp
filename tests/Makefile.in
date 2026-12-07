@@ -383,7 +383,7 @@ uninstall-am:
 @REPLACE_CPP_TRUE@        echo "ERROR: testsuite directory is not specified.  Do './configure --with-gcc-testsuite-dir=directory' prior to 'make check'"; \
 @REPLACE_CPP_TRUE@        exit 1; \
 @REPLACE_CPP_TRUE@    fi
-@REPLACE_CPP_TRUE@	@if test `$(cpp_call) -v /dev/null 2>&1 | grep 'MCPP' > /dev/null; echo $$?` != 0; \
+@REPLACE_CPP_TRUE@	@if test `$(cpp_call) -v /dev/null 2>&1 | grep 'XCPP' > /dev/null; echo $$?` != 0; \
 @REPLACE_CPP_TRUE@            then \
 @REPLACE_CPP_TRUE@        echo "ERROR: Do 'make install' prior to 'make check'"; \
 @REPLACE_CPP_TRUE@        exit 1; \

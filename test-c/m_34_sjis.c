@@ -10,7 +10,7 @@ main( void)
 
 /* 34.1:    */
 
-#pragma __setlocale( "sjis")                /* For MCPP     */
+#pragma __setlocale( "sjis")                /* For XCPP     */
 #pragma setlocale( "japanese")              /* For Visual C */
 
 #if     'Žš' == '\x8e\x9a'

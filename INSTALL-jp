@@ -1,9 +1,9 @@
-  ここでは、MCPP のソースをコンパイルして実行プログラムを生成する方法を
-説明します。詳細はさらに mcpp-porting.html を見てください。
+  ここでは、XCPP のソースをコンパイルして実行プログラムを生成する方法を
+説明します。詳細はさらに xcpp-porting.html を見てください。
 
 1、実行プログラムの種類
 
-  MCPP の実行プログラムは build する方法に応じて何種類かあります。Build
+  XCPP の実行プログラムは build する方法に応じて何種類かあります。Build
 する方法には次の２つの次元があります。
 
     1. stand-alone-build vs subroutine-build
@@ -22,16 +22,16 @@ compiler-specific-build: 特定の処理系のプリプロセッサを（もし可能なら）
     代替するためのものです。その処理系に専用の仕様を持ち、その処理系の専
     用のディレクトリにインストールされます。
 
-  Subroutine-build についてはここでは説明は略します。mcpp-porting.html 3.
+  Subroutine-build についてはここでは説明は略します。xcpp-porting.html 3.
 12 を見てください。以下はすべて stand-alone-build についての説明です。
 
 2、configure と make
 
-  MCPP をコンパイルするには、UNIX 系のシステムおよび CygWIN, MinGW では
+  XCPP をコンパイルするには、UNIX 系のシステムおよび CygWIN, MinGW では
 configure スクリプトを使うことができます。configure と make は任意のディ
-レクトリで実行できます。以下の説明では mcpp-${VERSION} ディレクトリのあ
-る path を ${mcpp-dir} と表記します。${VERSION} は 2.6.4, 2.7.1 等の
-MCPP のバージョンです。
+レクトリで実行できます。以下の説明では xcpp-${VERSION} ディレクトリのあ
+る path を ${xcpp-dir} と表記します。${VERSION} は 2.6.4, 2.7.1 等の
+XCPP のバージョンです。
 
 Configure はコンパイラを cc (c++) または gcc (g++) という名前で、環境変
 数 $PATH にセットされた path list の順にサーチします。したがって、gcc-4.
@@ -49,12 +49,12 @@ Configure はコンパイラを cc (c++) または gcc (g++) という名前で、環境変
 
 2、1、compiler-independent-build
 
-    ${mcpp-dir}/configure; make; make install
+    ${xcpp-dir}/configure; make; make install
 
-とすると、compiler-independent 版の実行プログラムが生成されて mcpp とい
+とすると、compiler-independent 版の実行プログラムが生成されて xcpp とい
 う名前でインストールされます。一部のドキュメントもインストールされます。
 
-    ${mcpp-dir}/configure --prefix=/usr; make; make install
+    ${xcpp-dir}/configure --prefix=/usr; make; make install
 
 等とした場合は、prefix で指定されたディレクトリの中の bin ディレクトリに
 インストールされます。これを指定しないと /usr/local を指定したのと同じこ
@@ -73,14 +73,14 @@ Configure はコンパイラを cc (c++) または gcc (g++) という名前で、環境変
 
     make uninstall
 
-とすると、MCPP の実行プログラムは削除されます。
+とすると、XCPP の実行プログラムは削除されます。
 
   make (un)install では DESTDIR=DIR というオプションを指定すると、DIR 以
 下のディレクトリにインストールされます。例えば、
 
-    make DESTDIR=/tmp/mcpp install
+    make DESTDIR=/tmp/xcpp install
 
-とすると、/tmp/mcpp/usr/local/bin/ に MCPP がインストールされます（存在
+とすると、/tmp/xcpp/usr/local/bin/ に XCPP がインストールされます（存在
 しないディレクトリは作成される。configure で --prefix=DIR オプションを指
 定していると '/usr/local' の部分が 'DIR' に置き換わる）。バイナリ・パッ
 ケージを作るにはこの方法を使います。
@@ -88,7 +88,7 @@ Configure はコンパイラを cc (c++) または gcc (g++) という名前で、環境変
   GCC 4.1 以降には -fstack-protector (-fstack-protector-all) というオプ
 ションがありますが、make で CFLAGS+='-fstack-protector' というオプション
 を指定することでこれを有効にすることができます。これは GCC-specific-
-build でも同様です。MCPP を gdb でデバッグする時には CFLAGS+='-ggdb -O0'
+build でも同様です。XCPP を gdb でデバッグする時には CFLAGS+='-ggdb -O0'
 とします。
 
   compiler-independent-build では make install で最小限のドキュメントが
@@ -96,12 +96,12 @@ build でも同様です。MCPP を gdb でデバッグする時には CFLAGS+='-ggdb -O0'
 に合わせたものです。
 
   Linux, Mac OS X, CygWIN, MinGW ではシステムの標準ヘッダに欠陥があるの
-で、compiler-independent-build の MCPP ではその対策が必要です。この問題
-については mcpp-manual.html 3.9.9 を見てください。
+で、compiler-independent-build の XCPP ではその対策が必要です。この問題
+については xcpp-manual.html 3.9.9 を見てください。
 
 2、2、compiler-specific-build
 
-    ${mcpp-dir}/configure --enable-replace-cpp; make; make install
+    ${xcpp-dir}/configure --enable-replace-cpp; make; make install
 
 とすると、compiler-specific 版の実行プログラムが生成されて、その処理系の
 専用のディレクトリにインストールされます。
@@ -124,16 +124,16 @@ configure の --prefix オプションを指定しても、それが GCC の path と矛盾
 はコンパイラの置かれるディレクトリ（/usr/libexec, /usr/lib/gcc-lib/i686-
 pc-linux-gnu/VERSION 等）に実行プログラムがインストールされます。これは
 gcc の呼び出す cc1 (cpp0) が置かれているディレクトリです。make install
-は GCC / cc1, cc1plus (cpp0) を保存した上で、gcc, g++ から MCPP が呼び出
+は GCC / cc1, cc1plus (cpp0) を保存した上で、gcc, g++ から XCPP が呼び出
 されるように適切な設定をします。この設定は GCC が V.2.* であるか V.3.*,
-4.* であるかによって違っています（mcpp-manual.html 3.9.5, 3.9.7 を参照の
+4.* であるかによって違っています（xcpp-manual.html 3.9.5, 3.9.7 を参照の
 こと）。また、GCC のバージョンに応じたヘッダファイルが compiler-specific
-な include directory の中の mcpp-gcc* というディレクトリに生成されます。
+な include directory の中の xcpp-gcc* というディレクトリに生成されます。
 
 2、2、1、2、make check
-  MCPP の検証セットには GCC の testsuite に対応した edition があります。
+  XCPP の検証セットには GCC の testsuite に対応した edition があります。
 GCC / testsuite がインストールされている場合は、make check によってこの
-testsuite 版検証セットで MCPP の Standard モードのテストをすることができ
+testsuite 版検証セットで XCPP の Standard モードのテストをすることができ
 ます。Testsuite 版検証セットは GCC / testsuite の一部として使うようにな
 っているので、あらかじめ GCC / testsuite がインストールされ実行できる状
 態になっていることが必要です。GCC / testsuite は通常は GCC のソースの一
@@ -143,7 +143,7 @@ testsuite 版検証セットで MCPP の Standard モードのテストをすることができ
   また、configure する時に GCC / testsuite の置かれているディレクトリを
 指定しておく必要があります。そのためには次のようにします。
 
-    ${mcpp-dir}/configure --with-gcc-testsuite-dir=DIR  \
+    ${xcpp-dir}/configure --with-gcc-testsuite-dir=DIR  \
             --enable-replace-cpp
 
 この 'DIR' は GCC のソースが置かれているディレクトリを ${gcc-source} と
@@ -159,33 +159,33 @@ testsuite 版検証セットで MCPP の Standard モードのテストをすることができ
 とすると、検証セットの testsuite 版が GCC / testsuite の中にコピーされ、
 GCC が V.2.* であるかそれとも V.3.*, 4.* であるかに応じて必要な設定がさ
 れます。Testsuite では gcc の名前は文字通り 'gcc' でなければなりませんが、
-MCPP をインストールした gcc の名前が違っている場合は、gcc という名前が一
+XCPP をインストールした gcc の名前が違っている場合は、gcc という名前が一
 時的にその名前に symbolic link されます。そして testsuite が実行されます。
-通常のソフトウェアでは make install の前に make check しますが、MCPP の
-場合は順序が逆になります。gcc から MCPP が呼び出されるようにしておかない
-と testsuite が MCPP に適用できないからです。また、このため --enable-
+通常のソフトウェアでは make install の前に make check しますが、XCPP の
+場合は順序が逆になります。gcc から XCPP が呼び出されるようにしておかない
+と testsuite が XCPP に適用できないからです。また、このため --enable-
 replace-cpp オプションも必要です。
   ${gcc-source} のありかによっては make check は sudo make check としな
 ければなりませんが、その場合は root と現ユーザとで 'which gcc' の結果が
 一致していなければならないことに注意してください。
-  Testsuite 版検証セットは MCPP だけでなく、GCC V.2.95 以降の cc1,
+  Testsuite 版検証セットは XCPP だけでなく、GCC V.2.95 以降の cc1,
 cc1plus (cpp0) にも適用することができます（cpp-test.html 3.2.3 参照）。
 
 2、2、1、3、make uninstall
-  make uninstall とすると、MCPP の実行プログラムは削除されます。
-mcpp-gcc* ディレクトリのヘッダファイルも削除されます。gcc, cc1, cc1plus
+  make uninstall とすると、XCPP の実行プログラムは削除されます。
+xcpp-gcc* ディレクトリのヘッダファイルも削除されます。gcc, cc1, cc1plus
 (cpp0) の設定は初期状態に戻ります。何かのつごうで make install した後で
 configure を再実行する場合は、その前に make uninstall しなければなりませ
-ん。Configure が調査すべきなのは GCC であり MCPP ではないからです。
+ん。Configure が調査すべきなのは GCC であり XCPP ではないからです。
   GCC / testsuite の中に検証セットがインストールされていれば、それも
 make uninstall で削除されます。GCC に検証セットを適用するには、手動で検
 証セットをコピーしてください。
-  GCC-specific-build の configure で生成された何本かの Makefile は MCPP
+  GCC-specific-build の configure で生成された何本かの Makefile は XCPP
 を uninstall するときに必要なので、そのまま残しておいてください。make
 distclean する場合は、その前に make uninstall を実行してください。手動で
 uninstall するのは少し手間がかかるからです。同様に、configure や
 Makefile.in が更新される場合は、その前に make uninstall; make distclean
-しておかなければなりません。MCPP を update する場合は注意してください。
+しておかなければなりません。XCPP を update する場合は注意してください。
 
 2、2、2、処理系が Mac OS X の Apple-GCC の場合
 
@@ -197,7 +197,7 @@ Makefile.in が更新される場合は、その前に make uninstall; make distclean
 行プログラムと powerpc 用の実行プログラムを１つに束ねてどちらのマシンで
 も動くようにした universal binary というものまで作られるようになってきて
 いるので、かなり複雑な構成になっています。
-  この複雑なシステムに MCPP をインストールするのは、2、2、1、の方法だけ
+  この複雑なシステムに XCPP をインストールするのは、2、2、1、の方法だけ
 では足りません。そこで、Mac OS X / Apple-GCC の場合を、別にとりあげて説
 明します。私は Intel-Mac の Mac OS X Leopard を使っているのでそれを例に
 とりますが、Powerpc-Mac では i686 と powerpc を逆にして読んでください。
@@ -208,10 +208,10 @@ Makefile.in が更新される場合は、その前に make uninstall; make distclean
 
 2、2、2、1、ネイティブコンパイラとクロスコンパイラ
 
-  まず、native コンパイラ（Intel-Mac なら i686 用 GCC）用の MCPP をイン
+  まず、native コンパイラ（Intel-Mac なら i686 用 GCC）用の XCPP をイン
 ストールのは簡単で、2、2、1、の方法ですみます。
-  しかし、クロスコンパイラ用の MCPP をインストールするのは、そう簡単では
-ありません。MCPP の configure は一般にはクロスコンパイリングに対応してい
+  しかし、クロスコンパイラ用の XCPP をインストールするのは、そう簡単では
+ありません。XCPP の configure は一般にはクロスコンパイリングに対応してい
 ません。サンプルプログラムをコンパイルして run させるテストがいくつか含
 まれているからです。ターゲット環境用のバイナリをビルド環境で実行すること
 は、普通はできません。また、ビルド環境のテストをしても、その結果はターゲ
@@ -231,21 +231,21 @@ GCC のバージョンも同じであれば、ビルド環境でのテストでターゲット環境のテ
 この場合はコンパイラの名前から -gcc-4.0.1 等の部分を削除した powerpc-
 apple-darwin9 を使います。結局、こうなります。
 
-    ${mcpp-dir}/configure --target=powerpc-apple-darwin9    \
+    ${xcpp-dir}/configure --target=powerpc-apple-darwin9    \
             CC=powerpc-apple-darwin9-gcc-4.0.1  \
             CXX=powerpc-apple-darwin9-g++-4.0.1
 
   他方で ppc-Mac では x86 のバイナリを実行できないので、この configure
 では compiler-independent-build のクロスコンパイルはできません。差分ファ
 イルと mac_osx.mak を使った手動コンパイルであればクロスコンパイルもでき
-るので、必要なら mcpp-porting.html#3.1.4, #3.11 を見てください。また、
+るので、必要なら xcpp-porting.html#3.1.4, #3.11 を見てください。また、
 configure でも次節の方法を使えば、ppc-Mac の native compiler で
 universal binary を作ることはできます。
   GCC-specific-build では CC, CXX は使わず、次のように --with-target-cc=
 というオプションで C コンパイラを指定します（その名前の gcc を g++ に変
 えたものを C++ コンパイラと解釈します）。
 
-    ${mcpp-dir}/configure --target=powerpc-apple-darwin9    \
+    ${xcpp-dir}/configure --target=powerpc-apple-darwin9    \
             --with-target-cc=powerpc-apple-darwin9-gcc-4.0.1    \
             --enable-replace-cpp
 
@@ -254,17 +254,17 @@ universal binary を作ることはできます。
   デフォルトのネイティブコンパイラ（gcc, g++）と --with-target-cc= で指
 定するクロスコンパイラとで大きくバージョンが違っている場合は、そのクロス
 コンパイラになるべく近いバージョンのネイティブコンパイラを環境変数 CC,
-CXX で指定してください。CC (CXX) で指定するのは MCPP をビルドするための
-コンパイラであり、--with-target-cc= で指定するのは MCPP をインストールす
+CXX で指定してください。CC (CXX) で指定するのは XCPP をビルドするための
+コンパイラであり、--with-target-cc= で指定するのは XCPP をインストールす
 るターゲットのコンパイラです。
   クロスコンパイラはネイティブコンパイラとは libexec directory, compiler-
 specific include directory, 事前定義マクロ等が異なりますが、それらがこの
 オプション指定によって適切に設定されます。これらのオプションは make では
 なく configure で指定する必要があります。
   なお、クロスコンパイラはホストシステム上で動作するものなので、その「ク
-ロスコンパイラに」インストールされる compiler-specific-build の MCPP も
+ロスコンパイラに」インストールされる compiler-specific-build の XCPP も
 同様です。他方で「クロスコンパイラで」コンパイルされた compiler-
-independent-build の MCPP は、ターゲットシステムで動くものになります。ま
+independent-build の XCPP は、ターゲットシステムで動くものになります。ま
 た、GCC-specific-build はネイティブコンパイラにインストールされるものも
 クロスコンパイラにインストールされるものも、ともにネイティブコンパイラで
 コンパイルされます。このため、この双方をインストールする場合は、クロスコ
@@ -286,17 +286,17 @@ i386 -arch x86_64 -arch ppc -arch ppc64' とすると４種の CPU に対応したも
 を広げるためです。例えば、-isysroot /Developer/SDKs/MacOSX10.4u.sdk とす
 ると、/usr/include が /Developer/SDKs/MacOSX10.4u.sdk/usr/include となり
 ます。この例は Mac OS X 10.5 (Leopard) 上で 10.4 (Tiger) と互換の
-universal binary をコンパイルするためのものです。MCPP の make でこれを使
+universal binary をコンパイルするためのものです。XCPP の make でこれを使
 うためには、さらに -mmacosx-version-min= というオプションで SDK と同じバ
 ージョンを指定する必要があります。
-  MCPP の universal binary は、上記の configure オプションとこれらの
+  XCPP の universal binary は、上記の configure オプションとこれらの
 make オプションを組み合わせることで、compiler-independent-build, GCC-
 specific-build のどちらでも、native-compiler, cross-compiler のどちらで
 も生成することができます。例えば compiler-independent-build で Tiger 互
 換の i386 と ppc 用のものを作るにはこうします（実際には、'*' の中を \ で
 ２行に分けることはできない）。
 
-    ${mcpp-dir}/configure
+    ${xcpp-dir}/configure
     make CFLAGS+='-isysroot /Developer/SDKs/MacOSX10.4u.sdk     \
             -mmacosx-version-min=10.4 -arch i386 -arch ppc'
     sudo make install
@@ -317,7 +317,7 @@ OS X, CygWIN, MinGW 等で GCC を使っているので移植がすんでおり、configure
   まず、いくつかのオプションを指定して configure してみます。例えば次の
 ようにします。
 
-    ${mcpp-dir}/configure --enable-replace-cpp --bindir=DIR \
+    ${xcpp-dir}/configure --enable-replace-cpp --bindir=DIR \
             --with-cxx-include-dir=CXXDIR   \
             --enable-SYSTEM-STD-macro=_MACRO=val
 
@@ -326,41 +326,41 @@ OS X, CygWIN, MinGW 等で GCC を使っているので移植がすんでおり、configure
 リを --with-cxx-include-dir で、また処理系固有の事前定義マクロを
 --enable-SYSTEM-STD-macro その他のオプションで指定します。
 
-    ${mcpp-dir}/configure --help
+    ${xcpp-dir}/configure --help
 
 とするとオプションが表示されます。
-  そして make; make install して、さらにコンパイラドライバから MCPP が呼
+  そして make; make install して、さらにコンパイラドライバから XCPP が呼
 び出されるように細工をします。その方法については、GCC での設定方法を参考
 にしてください。
 
 2、2、3、2、「移植」作業
-  処理系のプリプロセッサを MCPP に置き換えて使うためには、ソースコードを
+  処理系のプリプロセッサを XCPP に置き換えて使うためには、ソースコードを
 書き足す「移植」作業が必要です。処理系固有の実行時オプションや #pragma
-等の実装です。中でもしばしば使われる実行時オプションで MCPP と異なるもの
+等の実装です。中でもしばしば使われる実行時オプションで XCPP と異なるもの
 があれば、最低限、その実装が必要です。そのためには、configed.H でそのコ
 ンパイラを表すマクロを定義した上で、system.c にコードを書き加えます
-（mcpp-porting.html のことに 4.2 を参照）。
+（xcpp-porting.html のことに 4.2 を参照）。
 
 2、2、3、3、オプションを追加して configure しなおす
   ソースの移植ができたら、--with-compiler-name=COMPILER というオプション
 を追加して configure し直します。COMPILER は configed.H で定義したそのコ
 ンパイラを表すマクロです。
-  make; make install ができたら、さらに make clean; make とすると、MCPP
-を使って MCPP のリコンパイルが行われます。これが通れば、最低限の移植はで
+  make; make install ができたら、さらに make clean; make とすると、XCPP
+を使って XCPP のリコンパイルが行われます。これが通れば、最低限の移植はで
 きています。
 
 2、2、4、configure の制約
 
-  compiler-specific-build の MCPP のコンパイルではターゲット処理系（MCPP
+  compiler-specific-build の XCPP のコンパイルではターゲット処理系（XCPP
 をプリプロセッサとして使う予定の処理系）の仕様を詳しく知る必要があります。
 同時に、コンパイルする処理系についても別の側面の仕様を知る必要があります。
-MCPP のソースはこの両者の処理系が違っていてもかまわないように、両者の設
+XCPP のソースはこの両者の処理系が違っていてもかまわないように、両者の設
 定を分けてヘッダファイル (configed.H) を書いてあります。しかし、
 configure ではこの両者を同時に調べることができません。そのため、ターゲッ
 トとする処理系とコンパイルする処理系は同じであるという前提で調査をします。
   もしこの両者の処理系が違う場合は、configed.H の Part 2 を編集すること
 が必要です。
-  MCPP の configure は同様にクロスコンパイルにも対応していません。また、
+  XCPP の configure は同様にクロスコンパイルにも対応していません。また、
 クロスコンパイルでは実行できないテストもいくつか含まれています。クロスコ
 ンパイルではその場合はデフォルト値をセットしますが、うまくゆかないかもし
 れません。
@@ -376,7 +376,7 @@ configure ではこの両者を同時に調べることができません。そのため、ターゲッ
 
 3、1、パッチをあてる
   noconfig というディレクトリに各種処理系用の差分ファイルと makefile が
-用意されています。MCPP のソースはデフォルトでは FreeBSD / GCC 3.4 用の設
+用意されています。XCPP のソースはデフォルトでは FreeBSD / GCC 3.4 用の設
 定になっています。差分ファイルはこれを別の処理系用に修正するものです。
 Makefile は各処理系に付属する make を使うように書かれています。
   src ディレクトリに入って次のようにします。以下の作業はすべて src ディ
@@ -394,7 +394,7 @@ Makefile は各処理系に付属する make を使うように書かれています。
 自分の環境に合わせて修正します。
   使う処理系が差分ファイルのものとはバージョンが違っている場合は、ヘッダ
 ファイル noconfig.H にさらに修正を加えます（noconfig.H そのものおよび
-mcpp-porting.html 3.1 を参照）。通常使う multi-byte character が日本語で
+xcpp-porting.html 3.1 を参照）。通常使う multi-byte character が日本語で
 はない場合も同様に、nocongig.H の MBCHAR というマクロの定義を書き換えま
 す。
   また、実行プログラムをインストールするディレクトリを Makefile の
@@ -428,13 +428,13 @@ noconfig.H / Part 1 をターゲット処理系の仕様に合わせ、Part 2 をコンパイ
 を使い、インストールするディレクトリをターゲット処理系用に変更します。
 
   しかし、Windows の処理系の多くはプリプロセッサがコンパイラ本体と一体に
-なっているので、MCPP をインストールしてもプリプロセッサを置換することが
-できません。そうした処理系で MCPP を使うためには、そのように makefile を
-書く必要があります。noconfig ディレクトリの各 makefile には、MCPP を使っ
-て MCPP をリコンパイルする設定が書いてあるので、それを参考にしてください。
+なっているので、XCPP をインストールしてもプリプロセッサを置換することが
+できません。そうした処理系で XCPP を使うためには、そのように makefile を
+書く必要があります。noconfig ディレクトリの各 makefile には、XCPP を使っ
+て XCPP をリコンパイルする設定が書いてあるので、それを参考にしてください。
   Visual C++ ではそうした makefile を使って、IDE で「メイクファイルプロ
 ジェクト」を作成すると、IDE のソースレベルデバッグ等の機能がすべて使えま
-す（mcpp-manual.html 2.10 参照）。
+す（xcpp-manual.html 2.10 参照）。
 
 3、5、テスト
   Windows では MinGW / GCC-specific-build および CygWIN 以外では include
@@ -444,23 +444,23 @@ directory は設定されないので、INCLUDE という環境変数で設定します（必要な
 ィレクトリにあるテスト用サンプルを直接、プリプロセスして確かめます。tool
 /cpp_test.c を使うと、一部のテストだけですが、自動的に実行できます（cpp-
 test.html 3.2.2 参照）。
-  compiler-specific-build では、MCPP 自身をプリプロセッサとして使って、
-MCPP の "pre-preprocess" という機能を使って MCPP をリコンパイルしてみる
+  compiler-specific-build では、XCPP 自身をプリプロセッサとして使って、
+XCPP の "pre-preprocess" という機能を使って XCPP をリコンパイルしてみる
 と、その処理系でとりあえず使えるようになったかどうかを確かめることができ
-ます（mcpp-porting.html 3.7 参照）。
+ます（xcpp-porting.html 3.7 参照）。
 
 4、移植のための情報をお寄せください
 
-  MCPP をまだ移植されてない処理系に移植するためには、多くの情報が必要で
+  XCPP をまだ移植されてない処理系に移植するためには、多くの情報が必要で
 す。みなさんの情報をお待ちしています。
   GCC 以外の処理系について configure のオプションで指定する値がおわかり
 のかたは教えてください。configure.ac に取り込んでゆきたいと思います。
 
 5、「検証セット」とは
 
-  MCPP には「検証セット」というものが付属しています。これは C/C++ プリプ
+  XCPP には「検証セット」というものが付属しています。これは C/C++ プリプ
 ロセッサについて 265 項目にわたる徹底的なテストと評価をするものです。
-MCPP だけでなく任意のプリプロセッサに適用することができます。その使い方
+XCPP だけでなく任意のプリプロセッサに適用することができます。その使い方
 については、cpp-test.html 3.1, 3.2 を参照してください。
 
 2008/11

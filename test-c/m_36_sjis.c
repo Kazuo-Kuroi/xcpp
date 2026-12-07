@@ -10,7 +10,7 @@ main( void)
 
 /* 36.1:    0x5c in multi-byte character is not an escape character */
 
-#pragma __setlocale( "sjis")                /* For MCPP     */
+#pragma __setlocale( "sjis")                /* For XCPP     */
 #pragma setlocale( "japanese")              /* For Visual C */
 
 #if     'Žš' == '\x8e\x9a' && '•\' != '\x95\x5c'

@@ -12,8 +12,8 @@ main( void)
 
 /* 33.1:    L'ch'.  */
 
-#pragma __setlocale( "utf8")                /* For MCPP     */
-#pragma setlocale( "utf8")                  /* For MCPP on VC   */
+#pragma __setlocale( "utf8")                /* For XCPP     */
+#pragma setlocale( "utf8")                  /* For XCPP on VC   */
 
 #if     L'字' == '\xe5' * BYTES_VAL * BYTES_VAL + '\xad' * BYTES_VAL + '\x97'
     ptr = "Wide character is encoded in UTF-8.";

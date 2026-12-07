@@ -10,7 +10,7 @@ main( void)
 
 /* 34.1:    */
 
-#pragma __setlocale( "ksc5601")             /* For MCPP     */
+#pragma __setlocale( "ksc5601")             /* For XCPP     */
 #pragma setlocale( "korean")                /* For Visual C */
 
 #if     'í®' == '\xed\xae'

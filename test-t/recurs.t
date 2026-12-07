@@ -15,7 +15,7 @@ G_0(42)
  * The Standard's wording seems to justify the (1).
  * GCC, Visual C++ and other major implementations, however, expand
  * this macro as (2).
- * MCPP V.2.4.1 or later of Standard mode expands this as (1) by default,
+ * XCPP V.2.4.1 or later of Standard mode expands this as (1) by default,
  * and expands as (2) when invoked with -@compat option.
  */
  

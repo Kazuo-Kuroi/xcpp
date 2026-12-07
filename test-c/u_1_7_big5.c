@@ -3,7 +3,7 @@
 
 #define str( a)     # a
 #pragma setlocale( "chinese-traditional")   /* For Visual C */
-#pragma __setlocale( "big5")                /* For MCPP     */
+#pragma __setlocale( "big5")                /* For XCPP     */
 
 main( void)
 {

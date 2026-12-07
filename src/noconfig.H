@@ -1,6 +1,6 @@
 /*
  * noconfig.H
- * Configurations for MCPP not using config.h.
+ * Configurations for XCPP not using config.h.
  *
  * WARNING: These are default settings.  To configure for your system, you
  *      must edit this file here and there.
@@ -29,7 +29,7 @@
 #define HOST_COMPILER       GNUC
 
 /* Version message.                 */
-/* "MCPP V.2.* (200y/mm) compiled by " precedes VERSION_MSG */
+/* "XCPP V.2.* (200y/mm) compiled by " precedes VERSION_MSG */
 #define VERSION_MSG         "GCC 3.4"
 #if     0
     "LCC-Win32 2006-03"
@@ -82,7 +82,7 @@
 /*
  * MBCHAR means multi-byte character encoding.
  * MBCHAR means the default encoding, and you can change the encoding by
- *      #pragma MCPP setlocale, -e <encoding> option or environment variable
+ *      #pragma XCPP setlocale, -e <encoding> option or environment variable
  *      LC_ALL, LC_CTYPE, LANG.
  * MBCHAR == 0 means not to recognize any multi-byte character encoding.
  */
@@ -324,7 +324,7 @@
     /* SYS_FREEBSD: "int", SYS_CYGWIN, SYS_MINGW: "short unsigned int"
             , others: "long int"  */
 #endif  /* GCC_MAJOR_VERSION < 3    */
-/* On GCC V.3.*, V.4.*, these macros are known by mcpp_g*_predef_*.h files. */
+/* On GCC V.3.*, V.4.*, these macros are known by xcpp_g*_predef_*.h files. */
 #endif  /* COMPILER_FAMILY == GNUC  */
 
 #if     COMPILER == INDEPENDENT
@@ -343,7 +343,7 @@
 /*
  * Each OS has some different target architectures.  The followings define
  * the target CPU.
- * MCPP defines some predefined macros based on the CPU macro, and possibly
+ * XCPP defines some predefined macros based on the CPU macro, and possibly
  * redefine them on an execution time by some options.
  */
 #if     defined (__x86_64__) || defined (__amd64__) || defined (_M_AMD64)    \

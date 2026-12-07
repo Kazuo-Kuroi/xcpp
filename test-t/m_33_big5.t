@@ -5,7 +5,7 @@
 
 /* 33.1:    L'ch'.  */
 
-#pragma __setlocale( "big5")                /* For MCPP     */
+#pragma __setlocale( "big5")                /* For XCPP     */
 #pragma setlocale( "chinese-traditional")   /* For Visual C */
 
 #if     L'¦r' == '\xa6' * BYTES_VAL + '\x72'

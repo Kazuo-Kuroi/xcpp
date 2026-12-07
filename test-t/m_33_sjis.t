@@ -5,7 +5,7 @@
 
 /* 33.1:    L'ch'.  */
 
-#pragma __setlocale( "sjis")                /* For MCPP     */
+#pragma __setlocale( "sjis")                /* For XCPP     */
 #pragma setlocale( "japanese")              /* For Visual C */
 
 #if     L'Žš' == '\x8e' * BYTES_VAL + '\x9a'

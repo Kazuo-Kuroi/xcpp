@@ -2,7 +2,7 @@
         character constant, header-name or comment).    */
 
 #define str( a)     # a
-#pragma __setlocale( "jis")                 /* For MCPP     */
+#pragma __setlocale( "jis")                 /* For XCPP     */
 
 main( void)
 {

@@ -21,7 +21,7 @@
 *** 30,36 ****
   
   /* Version message.                 */
-  /* "MCPP V.2.* (200y/mm) compiled by " precedes VERSION_MSG */
+  /* "XCPP V.2.* (200y/mm) compiled by " precedes VERSION_MSG */
 ! #define VERSION_MSG         "GCC 3.4"
   #if     0
       "LCC-Win32 2006-03"
@@ -29,7 +29,7 @@
 --- 30,36 ----
   
   /* Version message.                 */
-  /* "MCPP V.2.* (200y/mm) compiled by " precedes VERSION_MSG */
+  /* "XCPP V.2.* (200y/mm) compiled by " precedes VERSION_MSG */
 ! #define VERSION_MSG         "GCC 3.2"
   #if     0
       "LCC-Win32 2006-03"

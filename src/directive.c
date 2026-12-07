@@ -36,7 +36,7 @@
  */
 
 #if PREPROCESSED
-#include    "mcpp.H"
+#include    "xcpp.H"
 #else
 #include    "system.H"
 #include    "internal.H"
@@ -67,7 +67,7 @@ static void     dump_repl( const DEFBUF * dp, FILE * fp, int gcc2_va);
 
 /*
  * Generate (by hand-inspection) a set of unique values for each directive.
- * MCPP won't compile if there are hash conflicts.
+ * XCPP won't compile if there are hash conflicts.
  */
 #define L_if            ('i' ^ (EOS << 1))
 #define L_ifdef         ('i' ^ ('d' << 1))
@@ -114,7 +114,7 @@ void    directive( void)
 
     in_directive = TRUE;
     if (keep_comments) {
-        mcpp_fputc( '\n', OUT);     /* Possibly flush out comments  */
+        xcpp_fputc( '\n', OUT);     /* Possibly flush out comments  */
         newlines--;
     }
     c = skip_ws();
@@ -127,7 +127,7 @@ void    directive( void)
         /* In #asm block, ignore #anything other than #asm or #endasm       */
         goto  skip_line;
     if (token_type != NAM) {
-        if (mcpp_mode == OLD_PREP && token_type == NUM) {   /* # 123 [fname]*/
+        if (xcpp_mode == OLD_PREP && token_type == NUM) {   /* # 123 [fname]*/
             strcpy( identifier, "line");
         } else {
             if (compiling) {
@@ -242,11 +242,11 @@ void    directive( void)
         hash = L_if;
 ifdo:
         c = do_if( hash, tp);
-        if (mcpp_debug & IF) {
-            mcpp_fprintf( DBG
+        if (xcpp_debug & IF) {
+            xcpp_fprintf( DBG
                     , "#if (#elif, #ifdef, #ifndef) evaluate to %s.\n"
                     , compiling ? "TRUE" : "FALSE");
-            mcpp_fprintf( DBG, "line %ld: %s", src_line, infile->buffer);
+            xcpp_fprintf( DBG, "line %ld: %s", src_line, infile->buffer);
         }
         if (c == FALSE) {                   /* Error                */
             compiling = FALSE;              /* Skip this group      */
@@ -273,9 +273,9 @@ ifdo:
             else
                 compiling = TRUE;
         }
-        if ((mcpp_debug & MACRO_CALL) && (ifptr->stat & WAS_COMPILING)) {
+        if ((xcpp_debug & MACRO_CALL) && (ifptr->stat & WAS_COMPILING)) {
             sync_linenum();
-            mcpp_fprintf( OUT, "/*else %ld:%c*/\n", src_line
+            xcpp_fprintf( OUT, "/*else %ld:%c*/\n", src_line
                     , compiling ? 'T' : 'F');   /* Show that #else is seen  */
         }
         break;
@@ -292,9 +292,9 @@ ifdo:
         if (! compiling && (ifptr->stat & WAS_COMPILING))
             wrong_line = TRUE;
         compiling = (ifptr->stat & WAS_COMPILING);
-        if ((mcpp_debug & MACRO_CALL) && compiling) {
+        if ((xcpp_debug & MACRO_CALL) && compiling) {
             sync_linenum();
-            mcpp_fprintf( OUT, "/*endif %ld*/\n", src_line);
+            xcpp_fprintf( OUT, "/*endif %ld*/\n", src_line);
             /* Show that #if block has ended    */
         }
         --ifptr;
@@ -374,7 +374,7 @@ ifdo:
             break;          /* Already read over the line           */
         /* Else fall through    */
     default :               /* L_else, L_endif, L_undef, etc.       */
-        if (mcpp_mode == OLD_PREP) {
+        if (xcpp_mode == OLD_PREP) {
         /*
          * Ignore the rest of the #directive line so you can write
          *          #if     foo
@@ -438,14 +438,14 @@ static int  do_if( int hash, const char * directive_name)
         cerror( no_arg, NULL, 0L, NULL);
         return  FALSE;
     }
-    if (mcpp_debug & MACRO_CALL) {
+    if (xcpp_debug & MACRO_CALL) {
         sync_linenum();
-        mcpp_fprintf( OUT, "/*%s %ld*/", directive_name, src_line);
+        xcpp_fprintf( OUT, "/*%s %ld*/", directive_name, src_line);
     }
     if (hash == L_if) {                 /* #if or #elif             */
         unget_ch();
         found = (eval_if() != 0L);      /* Evaluate expression      */
-        if (mcpp_debug & MACRO_CALL)
+        if (xcpp_debug & MACRO_CALL)
             in_if = FALSE;      /* 'in_if' is dynamically set in eval_lex() */
         hash = L_ifdef;                 /* #if is now like #ifdef   */
     } else {                            /* #ifdef or #ifndef        */
@@ -454,9 +454,9 @@ static int  do_if( int hash, const char * directive_name)
             return  FALSE;      /* Next token is not an identifier  */
         }
         found = ((defp = look_id( identifier)) != NULL);    /* Look in table*/
-        if (mcpp_debug & MACRO_CALL) {
+        if (xcpp_debug & MACRO_CALL) {
             if (found)
-                mcpp_fprintf( OUT, "/*%s*/", defp->name);
+                xcpp_fprintf( OUT, "/*%s*/", defp->name);
         }
     }
     if (found == (hash == L_ifdef)) {
@@ -465,8 +465,8 @@ static int  do_if( int hash, const char * directive_name)
     } else {
         compiling = FALSE;
     }
-    if (mcpp_debug & MACRO_CALL) {
-        mcpp_fprintf( OUT, "/*i %c*/\n", compiling ? 'T' : 'F');
+    if (xcpp_debug & MACRO_CALL) {
+        xcpp_fprintf( OUT, "/*i %c*/\n", compiling ? 'T' : 'F');
         /* Report wheather the directive is evaluated TRUE or FALSE */
     }
     return  TRUE;
@@ -482,7 +482,7 @@ static void sync_linenum( void)
         sharp( NULL, 0);
     } else {
         while (newlines-- > 0)
-            mcpp_fputc('\n', OUT);
+            xcpp_fputc('\n', OUT);
     }
     newlines = -1;
 }
@@ -584,7 +584,7 @@ static long do_line( void)
             free( save);
             return  -1L;
         }
-    } else if (mcpp_mode == OLD_PREP) {
+    } else if (xcpp_mode == OLD_PREP) {
         skip_nl();
         unget_ch();
     } else if ((c = skip_ws()) == '\n') {
@@ -664,7 +664,7 @@ DEFBUF *    do_define(
  *
  * Also, we make sure that
  *      #define foo     foo
- * expands to "foo" but doesn't put MCPP into an infinite loop.
+ * expands to "foo" but doesn't put XCPP into an infinite loop.
  *
  * A warning is printed if you redefine a symbol with a non-identical
  * text.  I.e,
@@ -705,7 +705,7 @@ DEFBUF *    do_define(
     repl_base = repl_list;
     repl_end = & repl_list[ NMACWORK];
     c = skip_ws();
-    if ((mcpp_debug & MACRO_CALL) && src_line)      /* Start of definition  */
+    if ((xcpp_debug & MACRO_CALL) && src_line)      /* Start of definition  */
         def_start = infile->bptr - infile->buffer - 1;
     if (c == '\n') {
         cerror( no_ident, NULL, 0L, NULL);
@@ -769,7 +769,7 @@ DEFBUF *    do_define(
         in_define = FALSE;
         return  NULL;                       /* Syntax error         */
     }
-    if ((mcpp_debug & MACRO_CALL) && src_line) {
+    if ((xcpp_debug & MACRO_CALL) && src_line) {
                                     /* Remember location on source  */
         char *  cp;
         cp = infile->bptr - 1;              /* Before '\n'          */
@@ -782,7 +782,7 @@ DEFBUF *    do_define(
     in_define = FALSE;
     if (redefined) {
         if (dnargs != nargs || ! str_eq( defp->repl, repl_list)
-                || (mcpp_mode == STD && ! str_eq( defp->parmnames, work_buf))
+                || (xcpp_mode == STD && ! str_eq( defp->parmnames, work_buf))
                 ) {             /* Warn if differently redefined    */
             if (warn_level & 1) {
                 cwarn(
@@ -797,7 +797,7 @@ DEFBUF *    do_define(
     }                                   /* Else new or re-definition*/
     defp = install_macro( macroname, nargs, work_buf, repl_list, prevp, cmp
             , predefine);
-    if ((mcpp_debug & MACRO_CALL) && src_line) {
+    if ((xcpp_debug & MACRO_CALL) && src_line) {
                                     /* Get location on source file  */        
         LINE_COL    s_line_col, e_line_col;
         s_line_col.line = src_line;
@@ -808,12 +808,12 @@ DEFBUF *    do_define(
         e_line_col.col = def_end;
         get_src_location( & e_line_col);
         /* Putout the macro definition information embedded in comment  */
-        mcpp_fprintf( OUT, "/*m%s %ld:%d-%ld:%d*/\n", defp->name
+        xcpp_fprintf( OUT, "/*m%s %ld:%d-%ld:%d*/\n", defp->name
                 , s_line_col.line, s_line_col.col
                 , e_line_col.line, e_line_col.col);
         wrong_line = TRUE;                      /* Need #line later */
     }
-    if (mcpp_mode == STD && cplus_val && id_operator( macroname)
+    if (xcpp_mode == STD && cplus_val && id_operator( macroname)
             && (warn_level & 1))
         /* These are operators, not identifiers, in C++98   */
         cwarn( "\"%s\" is defined as macro", macroname      /* _W1_ */
@@ -911,7 +911,7 @@ static int  get_parm( void)
 #if COMPILER == GNUC
             /* Handle GCC2 variadic params like par...  */
             char *  tp = workp;
-            if (mcpp_mode == STD
+            if (xcpp_mode == STD
                     &&(token_type = scan_token( c, &workp, work_end)) == OPE
                     && openum == OP_ELL) {
                 if ((c = skip_ws()) != ')') {
@@ -954,7 +954,7 @@ static int  get_repl(
  * the magic numbers, and operators #, ## is converted to magic characters.
  *   Return TRUE if replacement list is legal, else return FALSE.
  *   Any token separator in the text is converted to a single space, no token
- * sepatator is inserted by MCPP.  Those are required by the Standard for
+ * sepatator is inserted by XCPP.  Those are required by the Standard for
  * stringizing of an argument by # operator.
  *   In POST_STD mode, inserts a space between any tokens in source (except a
  * macro name and the next '(' in macro definition), hence presence or absence
@@ -975,7 +975,7 @@ static int  get_repl(
 
     *repl_cur = EOS;
     token_p = NULL;
-    if (mcpp_mode == STD) {
+    if (xcpp_mode == STD) {
         c = get_ch();
         unget_ch();
         if (((char_type[ c] & SPA) == 0) && (nargs < 0) && (warn_level & 1))
@@ -1061,7 +1061,7 @@ static int  get_repl(
             } else {                        /* Parameter name       */
                 repl_cur = temp;
 #if COMPILER == GNUC
-                if (mcpp_mode == STD && (nargs & VA_ARGS)
+                if (xcpp_mode == STD && (nargs & VA_ARGS)
                         && *(repl_cur - 1) == (nargs & ~AVA_ARGS)) {
                     if (! str_eq( identifier, "__VA_ARGS__")
                             && (warn_level & 2))
@@ -1084,11 +1084,11 @@ static int  get_repl(
 
         case STR:                           /* String in mac. body  */
         case CHR:                           /* Character constant   */
-            if (mcpp_mode == OLD_PREP)
+            if (xcpp_mode == OLD_PREP)
                 repl_cur = str_parm_scan( repl_cur);
             break;
         case SEP:
-            if (mcpp_mode == OLD_PREP && c == COM_SEP)
+            if (xcpp_mode == OLD_PREP && c == COM_SEP)
                 repl_cur--;                 /* Skip comment now     */
             break;
         default:                            /* Any token as it is   */
@@ -1306,7 +1306,7 @@ static void do_undef( void)
 static DEFBUF *     symtab[ SBSIZE];
 static long         num_of_macro = 0;
 
-#if MCPP_LIB
+#if XCPP_LIB
 void    init_directive( void)
 /* Initialize static variables. */
 {
@@ -1414,7 +1414,7 @@ DEFBUF *    install_macro(
         cfatal( "Bug: Illegal macro installation of \"%s\"" /* _F_  */
                 , name, 0L, NULL);      /* Use "" instead of NULL   */
     s_name = strlen( name);
-    if (mcpp_mode == STD)
+    if (xcpp_mode == STD)
         s_parmnames = strlen( parmnames) + 1;
     else
         s_parmnames = 0;
@@ -1434,7 +1434,7 @@ DEFBUF *    install_macro(
         dp->push = 0;
         dp->parmnames = (char *)dp + sizeof (DEFBUF) + s_name;
         dp->repl = dp->parmnames + s_parmnames;
-        if (mcpp_mode == STD)
+        if (xcpp_mode == STD)
             memcpy( dp->parmnames, parmnames, s_parmnames);
     } else {
         dp->repl = (char *)dp + sizeof (DEFBUF) + s_name;
@@ -1473,9 +1473,9 @@ int undefine(
     if (standard && dp->push)
         return  FALSE;                  /* 'Pushed' macro           */
     *prevp = dp->link;          /* Link the previous and the next   */
-    if ((mcpp_debug & MACRO_CALL) && dp->mline) {
+    if ((xcpp_debug & MACRO_CALL) && dp->mline) {
         /* Notice this directive unless the macro is predefined     */
-        mcpp_fprintf( OUT, "/*undef %ld*//*%s*/\n", src_line, dp->name);
+        xcpp_fprintf( OUT, "/*undef %ld*//*%s*/\n", src_line, dp->name);
         wrong_line = TRUE;
     }
     free( dp);                          /* Delete the definition    */
@@ -1507,52 +1507,52 @@ static void dump_repl(
             if (standard) {
                 PARM    parm = parms[ c];
                 if ((numargs & VA_ARGS) && c == (numargs & ~AVA_ARGS) - 1) {
-                    mcpp_fputs( gcc2_va ? parm.name : "__VA_ARGS__"
+                    xcpp_fputs( gcc2_va ? parm.name : "__VA_ARGS__"
                             , FP2DEST( fp));
                     /* gcc2_va is possible only in STD mode */
                 } else {
-                    if (mcpp_mode == STD) {
+                    if (xcpp_mode == STD) {
                         for (i = 0, cp1 = parm.name; i < parm.len; i++)
-                            mcpp_fputc( *cp1++, FP2DEST( fp));
+                            xcpp_fputc( *cp1++, FP2DEST( fp));
                     } else {
-                        mcpp_fputc( 'a' + c % 26, FP2DEST( fp));
+                        xcpp_fputc( 'a' + c % 26, FP2DEST( fp));
                         if (c > 26)
-                            mcpp_fputc( '0' + c / 26, FP2DEST( fp));
+                            xcpp_fputc( '0' + c / 26, FP2DEST( fp));
                     }
                 }
             } else {
-                mcpp_fputc( 'a' + c % 26, FP2DEST( fp));
+                xcpp_fputc( 'a' + c % 26, FP2DEST( fp));
                 if (c > 26)
-                    mcpp_fputc( '0' + c / 26, FP2DEST( fp));
+                    xcpp_fputc( '0' + c / 26, FP2DEST( fp));
             }
             break;
         case DEF_MAGIC:
             if (! standard)
-                mcpp_fputc( c, FP2DEST( fp));
+                xcpp_fputc( c, FP2DEST( fp));
             /* Else skip    */
             break;
         case CAT:
             if (standard)
-                mcpp_fputs( "##", FP2DEST( fp));
+                xcpp_fputs( "##", FP2DEST( fp));
             else
-                mcpp_fputc( c, FP2DEST( fp));
+                xcpp_fputc( c, FP2DEST( fp));
             break;
         case ST_QUOTE:
             if (standard)
-                mcpp_fputs( "#", FP2DEST( fp));
+                xcpp_fputs( "#", FP2DEST( fp));
             else
-                mcpp_fputc( c, FP2DEST( fp));
+                xcpp_fputc( c, FP2DEST( fp));
             break;
         case COM_SEP:
             /*
              * Though TOK_SEP coincides to COM_SEP, this cannot appear in
              * Standard mode.
              */
-            if (mcpp_mode == OLD_PREP)
-                mcpp_fputs( "/**/", FP2DEST( fp));
+            if (xcpp_mode == OLD_PREP)
+                xcpp_fputs( "/**/", FP2DEST( fp));
             break;
         default:
-            mcpp_fputc( c, FP2DEST( fp));
+            xcpp_fputc( c, FP2DEST( fp));
             break;
         }
     }
@@ -1594,11 +1594,11 @@ void    dump_a_def(
     if (! comment && commented)             /* For -dM option       */
         return;
     if (why)
-        mcpp_fprintf( FP2DEST( fp), "%s \"%s\" defined as: ", why, dp->name);
-    mcpp_fprintf( FP2DEST( fp), "%s#define %s", commented ? "/* " : "",
+        xcpp_fprintf( FP2DEST( fp), "%s \"%s\" defined as: ", why, dp->name);
+    xcpp_fprintf( FP2DEST( fp), "%s#define %s", commented ? "/* " : "",
             dp->name);                      /* Macro name           */
     if (numargs >= 0) {                     /* Parameter list       */
-        if (mcpp_mode == STD) {
+        if (xcpp_mode == STD) {
             const char *    appendix = null;
             if (! newdef) {
                 /* Make parms[] for dump_repl() */
@@ -1618,37 +1618,37 @@ void    dump_a_def(
                 gcc2_va = TRUE;
             }
 #endif
-            mcpp_fprintf( FP2DEST( fp), "(%s%s)", dp->parmnames, appendix);
+            xcpp_fprintf( FP2DEST( fp), "(%s%s)", dp->parmnames, appendix);
         } else {
             if (newdef) {
-                mcpp_fprintf( FP2DEST( fp), "(%s)", parms[ 0].name);
+                xcpp_fprintf( FP2DEST( fp), "(%s)", parms[ 0].name);
             } else if (numargs == 0) {
-                mcpp_fputs( "()", FP2DEST( fp));
+                xcpp_fputs( "()", FP2DEST( fp));
             } else {
                 /* Print parameter list automatically made as:      */
                 /* a, b, c, ..., a0, b0, c0, ..., a1, b1, c1, ...   */
-                mcpp_fputc( '(', FP2DEST( fp));
+                xcpp_fputc( '(', FP2DEST( fp));
                 for (i = 0; i < numargs; i++) {     /* Make parameter list  */
-                    mcpp_fputc( 'a' + i % 26, FP2DEST( fp));
+                    xcpp_fputc( 'a' + i % 26, FP2DEST( fp));
                     if (i >= 26)
-                        mcpp_fputc( '0' + i / 26, FP2DEST( fp));
+                        xcpp_fputc( '0' + i / 26, FP2DEST( fp));
                     if (i + 1 < numargs)
-                        mcpp_fputc( ',', FP2DEST( fp));
+                        xcpp_fputc( ',', FP2DEST( fp));
                 }
-                mcpp_fputc( ')', FP2DEST( fp));
+                xcpp_fputc( ')', FP2DEST( fp));
             }
         }
     }
     if (*dp->repl) {
-        mcpp_fputc( ' ', FP2DEST( fp));
+        xcpp_fputc( ' ', FP2DEST( fp));
         dump_repl( dp, fp, gcc2_va);        /* Replacement text     */
     }
     if (commented)
             /* Standard predefined or one-pass-compiler-predefined  */
-        mcpp_fputs( " */", FP2DEST( fp));
+        xcpp_fputs( " */", FP2DEST( fp));
     if (comment)                            /* Not -dM option       */
-        mcpp_fprintf( FP2DEST( fp), " \t/* %s:%ld\t*/", dp->fname, dp->mline);
-    mcpp_fputc( '\n', FP2DEST( fp));
+        xcpp_fprintf( FP2DEST( fp), " \t/* %s:%ld\t*/", dp->fname, dp->mline);
+    xcpp_fputc( '\n', FP2DEST( fp));
 }
 
 void    dump_def(
@@ -1664,12 +1664,12 @@ void    dump_def(
 
     sharp( NULL, 0);    /* Report the current source file & line    */
     if (comment)
-        mcpp_fputs( "/* Currently defined macros. */\n", OUT);
+        xcpp_fputs( "/* Currently defined macros. */\n", OUT);
     for (symp = symtab; symp < &symtab[ SBSIZE]; symp++) {
         if ((dp = *symp) != NULL) {
             do {
                 if (K_opt)
-                    mcpp_fprintf( OUT, "/*m%s*/\n", dp->name);
+                    xcpp_fprintf( OUT, "/*m%s*/\n", dp->name);
                 else
                     dump_a_def( NULL, dp, FALSE, comment, fp_out);
             } while ((dp = dp->link) != NULL);
@@ -1678,7 +1678,7 @@ void    dump_def(
     wrong_line = TRUE;               /* Line number is out of sync  */
 }
 
-#if MCPP_LIB
+#if XCPP_LIB
 void    clear_symtable( void)
 /*
  * Free all the macro definitions.

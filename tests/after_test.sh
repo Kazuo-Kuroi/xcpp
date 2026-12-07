@@ -12,10 +12,10 @@ cpp_path=`echo $3 | sed "s,/$cpp_name,,"`
 
 echo "  cd $cpp_path"
 cd "$cpp_path"
-echo "  removing '-23j' options from mcpp invocation"
-for i in mcpp*.sh
+echo "  removing '-23j' options from xcpp invocation"
+for i in xcpp*.sh
 do
-    cat $i | sed 's/mcpp -23j/mcpp/' > tmp
+    cat $i | sed 's/xcpp -23j/xcpp/' > tmp
     mv -f tmp $i
     chmod a+x $i
 done

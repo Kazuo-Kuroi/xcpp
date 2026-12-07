@@ -1,5 +1,5 @@
 #! /bin/sh
-# script to set mcpp testsuite corresponding to the version of GCC 2 or 3, 4
+# script to set xcpp testsuite corresponding to the version of GCC 2 or 3, 4
 # ./set_test.sh $CC $gcc_path $gcc_testsuite_dir $gcc_maj_ver $LN_S $cpp_call
 #       $target_cc
 
@@ -29,10 +29,10 @@ done
 
 echo "  cd $cpp_path"
 cd "$cpp_path"
-echo "  appending '-23j' options to mcpp invocation"
-for i in mcpp*.sh
+echo "  appending '-23j' options to xcpp invocation"
+for i in xcpp*.sh
 do
-    cat $i | sed 's/mcpp/mcpp -23j/' > tmp
+    cat $i | sed 's/xcpp/xcpp -23j/' > tmp
     mv -f tmp $i
     chmod a+x $i
 done

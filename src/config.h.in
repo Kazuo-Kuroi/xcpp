@@ -144,7 +144,7 @@
 /* Define the host system. */
 #undef HOST_SYSTEM
 
-/* Define include directory to install mcpp_g*.h header files. */
+/* Define include directory to install xcpp_g*.h header files. */
 #undef INC_DIR
 
 /* Define if '0x5c' in ISO2022-JP multi-byte character is safe. */
@@ -156,8 +156,8 @@
 /* Define printf length modifier for the longest integer. */
 #undef LL_FORM
 
-/* Define if build libmcpp */
-#undef MCPP_LIB
+/* Define if build libxcpp */
+#undef XCPP_LIB
 
 /* Define /mingw directory. */
 #undef MINGW_DIRECTORY

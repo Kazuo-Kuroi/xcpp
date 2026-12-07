@@ -3,7 +3,7 @@
 
 #define str( a)     # a
 #pragma setlocale( "chinese-simplified")    /* For Visual C */
-#pragma __setlocale( "gb2312")              /* For MCPP     */
+#pragma __setlocale( "gb2312")              /* For XCPP     */
 
     str( "± ");   /* 0xb1a0   */
 

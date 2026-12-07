@@ -1,6 +1,6 @@
 #!/bin/sh
-# script to set MCPP to be called from gcc
-# ./set_mcpp.sh $gcc_path $gcc_maj_ver $gcc_min_ver $cpp_call $CC
+# script to set XCPP to be called from gcc
+# ./set_xcpp.sh $gcc_path $gcc_maj_ver $gcc_min_ver $cpp_call $CC
 #       $CXX x$CPPFLAGS x$EXEEXT $LN_S $inc_dir $host_system $cpu $target_cc
 
 gcc_maj_ver=$2
@@ -31,7 +31,7 @@ fi
 
 if test $host_system = SYS_MINGW && test ! -f cc1$EXEEXT; then
     ## cc1.exe has not yet compiled
-    echo "  first do 'make COMPILER=GNUC mcpp cc1'; then do 'make COMPILER=GNUC install'"
+    echo "  first do 'make COMPILER=GNUC xcpp cc1'; then do 'make COMPILER=GNUC install'"
     exit 1
 fi
 if test x$cpp_base = xcc1; then
@@ -104,36 +104,36 @@ arch_headers() {
     done
 }
 
-idir=mcpp-gcc
+idir=xcpp-gcc
 ar=
 arch_headers
 
 if test $host_system = SYS_CYGWIN; then
     ## CYGWIN has 'mingw' include directory for '-mno-cygwin' option
-    idir=mingw/mcpp-gcc
+    idir=mingw/xcpp-gcc
     ar="-mno-cygwin"
     arch_headers
 fi
 
 # write shell-script so that call of 'cpp0', 'cc1 -E' or so is replaced to
-# call of mcpp
+# call of xcpp
 echo "  cd $cpp_path"
 cd $cpp_path
 
 # other than MinGW
 if test $host_system != SYS_MINGW; then
-    echo '#!/bin/sh'                    >  mcpp.sh
+    echo '#!/bin/sh'                    >  xcpp.sh
     # for GCC V.3.3 and later
     if test x$cpp_base = xcc1; then
         for cpp in cc1 cc1plus
         do
             if test $cpp = cc1; then
-                shname=mcpp
+                shname=xcpp
             else
-                shname=mcpp_plus
+                shname=xcpp_plus
             fi
             if test $cpp = cc1plus; then
-                echo '#!/bin/sh'        >  mcpp_plus.sh
+                echo '#!/bin/sh'        >  xcpp_plus.sh
             fi
             cat >> $shname.sh <<_EOF
 for i in \$@
@@ -149,21 +149,21 @@ _EOF
     fi
     
     # for GCC V.2, V.3 and V.4
-    mcpp_name=mcpp
-    if test $host_system = SYS_MAC && test -f ${target}-mcpp; then
-        mcpp_name=${target}-mcpp    ## long name of Mac OS X cross-compiler
+    xcpp_name=xcpp
+    if test $host_system = SYS_MAC && test -f ${target}-xcpp; then
+        xcpp_name=${target}-xcpp    ## long name of Mac OS X cross-compiler
     fi
-    echo $cpp_path/$mcpp_name '"$@"'    >>  mcpp.sh
-    chmod a+x mcpp.sh
+    echo $cpp_path/$xcpp_name '"$@"'    >>  xcpp.sh
+    chmod a+x xcpp.sh
     if test x$cpp_base = xcc1; then
-        echo $cpp_path/$mcpp_name -+ '"$@"' >> mcpp_plus.sh
-        chmod a+x mcpp_plus.sh
+        echo $cpp_path/$xcpp_name -+ '"$@"' >> xcpp_plus.sh
+        chmod a+x xcpp_plus.sh
     fi
 fi
 
 # backup GCC / cpp or cc1, cc1plus
-mcpp_installed=`$cpp_call -v /dev/null 2>&1 | grep "MCPP"`
-if test "x$mcpp_installed" = x; then            # mcpp has not installed
+xcpp_installed=`$cpp_call -v /dev/null 2>&1 | grep "XCPP"`
+if test "x$xcpp_installed" = x; then            # xcpp has not installed
     sym_link=
     if test $host_system = SYS_MINGW; then
         if test -f cc1_gnuc$EXEEXT; then
@@ -190,14 +190,14 @@ if test -f $cpp_name; then
     fi
 fi
 
-# make symbolic link of mcpp.sh to 'cpp0' or 'cc1', 'cc1plus'
+# make symbolic link of xcpp.sh to 'cpp0' or 'cc1', 'cc1plus'
 if test $host_system = SYS_MINGW; then
     echo "  cp $cwd/cc1$EXEEXT"
     cp $cwd/cc1$EXEEXT .
     strip cc1$EXEEXT
 else
-    echo "  $LN_S mcpp.sh $cpp_name"
-    $LN_S mcpp.sh $cpp_name
+    echo "  $LN_S xcpp.sh $cpp_name"
+    $LN_S xcpp.sh $cpp_name
 fi
 
 if test x$cpp_base = xcc1; then
@@ -205,8 +205,8 @@ if test x$cpp_base = xcc1; then
         echo "  cp cc1$EXEEXT cc1plus$EXEEXT"
         cp cc1$EXEEXT cc1plus$EXEEXT
     else
-        echo "  $LN_S mcpp_plus.sh cc1plus$EXEEXT"
-        $LN_S mcpp_plus.sh cc1plus$EXEEXT
+        echo "  $LN_S xcpp_plus.sh cc1plus$EXEEXT"
+        $LN_S xcpp_plus.sh cc1plus$EXEEXT
     fi
 fi
 

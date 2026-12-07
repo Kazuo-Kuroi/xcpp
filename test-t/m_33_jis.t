@@ -5,8 +5,8 @@
 
 /* 33.1:    L'ch'.  */
 
-#pragma __setlocale( "jis")                 /* For MCPP     */
-#pragma setlocale( "jis")                   /* For MCPP on VC   */
+#pragma __setlocale( "jis")                 /* For XCPP     */
+#pragma setlocale( "jis")                   /* For XCPP on VC   */
 
 #if     L'字' == 0x3b * BYTES_VAL + 0x7a
     /* This line doesn't work unless "shift states" are processed.  */

@@ -10,8 +10,8 @@ main( void)
 
 /* 34.1:    */
 
-#pragma __setlocale( "jis")                 /* For MCPP     */
-#pragma setlocale( "jis")                   /* For MCPP on VC   */
+#pragma __setlocale( "jis")                 /* For XCPP     */
+#pragma setlocale( "jis")                   /* For XCPP on VC   */
 
 #if     '字' == '\x3b\x7a'
     /* This line doesn't work unless "shift states" are processed.  */

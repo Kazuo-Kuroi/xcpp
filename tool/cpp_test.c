@@ -164,13 +164,13 @@ void    usage( void)
     "  cpp_test compiler-name \"compile command\" \"cleaning command\"s\n"
     "  Compiler-name must be 8 bytes or less and must be without dot.\n"
     "  Number of \"cleaning command\"s can be any.\n"
-    "  Do this command in mcpp's test-c directory.\n"
+    "  Do this command in xcpp's test-c directory.\n"
     "Examples:\n"
 	"    cpp_test GCC332 \"gcc -std=iso9899:199409 -o%s %s.c\""
     " \"rm %s\" < n_i_.lst\n"
     "    cpp_test VC2005 \"cl -Za -D_CRT_SECURE_NO_DEPRECATE -Fe%s.exe %s.c\""
     " \"del %s.exe\" < n_i_.lst\n"
-    "    cpp_test MCPP26 \"gcc -Wp,-23 -std=iso9899:199409 -o%s %s.c\""
+    "    cpp_test XCPP26 \"gcc -Wp,-23 -std=iso9899:199409 -o%s %s.c\""
     " \"rm %s\" < n_i_.lst\n"
             , stderr);
     exit( 0);

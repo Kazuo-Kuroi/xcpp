@@ -35,7 +35,7 @@
  */
 
 #if PREPROCESSED
-#include    "mcpp.H"
+#include    "xcpp.H"
 #else
 #include    "system.H"
 #include    "internal.H"
@@ -298,7 +298,7 @@ static char *   expand_std(
     macro_line = src_line;                  /* Line number for diag */
     macro_name = defp->name;
     rescan_level = 0;
-    trace_macro = (mcpp_mode == STD) && (mcpp_debug & MACRO_CALL)
+    trace_macro = (xcpp_mode == STD) && (xcpp_debug & MACRO_CALL)
             && ! in_directive;
     if (trace_macro) {
         max_mac_num = INIT_MAC_INF;
@@ -332,7 +332,7 @@ static char *   expand_std(
     while ((c = *cp++) != EOS) {
         if (c == DEF_MAGIC)
             continue;                       /* Skip DEF_MAGIC       */
-        if (mcpp_mode == STD) {
+        if (xcpp_mode == STD) {
             if (c == IN_SRC) {              /* Skip IN_SRC          */
                 if (trace_macro)
                     cp += 2;    /* Skip also the number (coded in 2 bytes)  */
@@ -373,7 +373,7 @@ static char *   expand_std(
     macro_line = 0;
 exp_end:
     *out_p = EOS;
-    if (mcpp_debug & EXPAND)
+    if (xcpp_debug & EXPAND)
         dump_string( "expand_std exit", out);
     macro_name = NULL;
     clear_exp_mac();        /* Clear the information for diagnostic */
@@ -400,7 +400,7 @@ static int  print_macro_inf(
 )
 /*
  * Embed macro expansion information into comments.
- * Enabled by '#pragma MCPP debug macro_call' or -K option in STD mode.
+ * Enabled by '#pragma XCPP debug macro_call' or -K option in STD mode.
  */
 {
     MACRO_INF *     m_inf;
@@ -569,7 +569,7 @@ static char *   chk_magic_balance(
                                     * UCHARMAX;
                             mac_s_n += (to_be_edge[ 3] & UCHARMAX) - 1;
                             arg_s_n = (to_be_edge[ 4] & UCHARMAX) - 1;
-                            mcpp_fprintf( ERR,
+                            xcpp_fprintf( ERR,
                                 "Stray arg inf of macro: %d:%d at line:%d\n"
                                             , mac_s_n, arg_s_n, src_line);
                         }
@@ -595,7 +595,7 @@ static char *   chk_magic_balance(
                         arg_s_n += (arg_p[ 1] & UCHARMAX) - 1;
                         arg_e_n = ((buf_p[ 0] & UCHARMAX) - 1) * UCHARMAX;
                         arg_e_n += (buf_p[ 1] & UCHARMAX) - 1;
-                        mcpp_fprintf( ERR,
+                        xcpp_fprintf( ERR,
                 "Asymmetry of arg inf found: start %d, end %d at line:%d\n"
                                 , arg_s_n, arg_e_n, src_line);
                     }
@@ -616,7 +616,7 @@ static char *   chk_magic_balance(
                     mac_s_n += (mac_p[ 1] & UCHARMAX) - 1;
                     mac_e_n = ((buf_p[ 0] & UCHARMAX) - 1) * UCHARMAX;
                     mac_e_n += (buf_p[ 1] & UCHARMAX) - 1;
-                    mcpp_fprintf( ERR,
+                    xcpp_fprintf( ERR,
                 "Asymmetry of macro inf found: start %d, end %d at line:%d\n"
                             , mac_s_n, mac_e_n, src_line);
                 }
@@ -633,8 +633,8 @@ static char *   chk_magic_balance(
             cwarn( mesg, "Lacking", (long) mac, "macro");
         if (arg > 0)
             cwarn( mesg, "Lacking", (long) arg, "argument");
-        if ((mac || arg) && (mcpp_debug & EXPAND))
-            mcpp_fputs(
+        if ((mac || arg) && (xcpp_debug & EXPAND))
+            xcpp_fputs(
 "Imbalance of magics occurred (perhaps a moved magic), see <expand_std exit> and diagnostics.\n"
                     , DBG);
     }
@@ -669,12 +669,12 @@ static char *   replace(
     int     m_num = 0;              /* 'mac_num' of current macro   */
     MACRO_INF *     m_inf;          /* Pointer into mac_inf[]       */
 
-    if (mcpp_debug & EXPAND) {
+    if (xcpp_debug & EXPAND) {
         dump_a_def( "replace entry", defp, FALSE, TRUE, fp_debug);
         dump_unget( "replace entry");
     }
-    if ((mcpp_debug & MACRO_CALL) && in_if)
-        mcpp_fprintf( OUT, "/*%s*/", defp->name);
+    if ((xcpp_debug & MACRO_CALL) && in_if)
+        xcpp_fprintf( OUT, "/*%s*/", defp->name);
 
     enable_trace_macro = trace_macro && defp->nargs != DEF_PRAGMA;
     if (enable_trace_macro) {
@@ -724,7 +724,7 @@ static char *   replace(
 
     if (nargs < DEF_NOARGS_DYNAMIC) {       /* __FILE__, __LINE__   */
         defp = def_special( defp);      /* These are redefined dynamically  */
-        if (mcpp_mode == STD) {
+        if (xcpp_mode == STD) {
         /* Wrap repl-text with token separators to prevent token merging    */
             *cur_out++ = TOK_SEP;     
             cur_out = stpcpy( cur_out, defp->repl);
@@ -759,11 +759,11 @@ static char *   replace(
             m_inf->args = arglist[ 0];
             m_inf->num_args = num_args;     /* Number of actual args*/
         }
-        if (mcpp_mode == STD && outer && rt_file != infile) {
+        if (xcpp_mode == STD && outer && rt_file != infile) {
                                  /* Has read over replacement-text  */
             if (compat_mode) {
                 enable_repl( outer, FALSE); /* Enable re-expansion  */
-                if (mcpp_debug & EXPAND)
+                if (xcpp_debug & EXPAND)
                     dump_string( "enabled re-expansion"
                             , outer ? outer->name : "<arg>");
             } else {
@@ -773,8 +773,8 @@ static char *   replace(
     }
 
     catbuf = xmalloc( (size_t) (NMACWORK + IDMAX));
-    if (mcpp_debug & EXPAND) {
-        mcpp_fprintf( DBG, "(%s)", defp->name);
+    if (xcpp_debug & EXPAND) {
+        xcpp_fprintf( DBG, "(%s)", defp->name);
         dump_string( "prescan entry", defp->repl);
     }
     if (prescan( defp, (const char **) arglist, catbuf, catbuf + NMACWORK)
@@ -792,15 +792,15 @@ static char *   replace(
     }
     catbuf = xrealloc( catbuf, strlen( catbuf) + 1);
                                             /* Use memory sparingly */
-    if (mcpp_debug & EXPAND) {
-        mcpp_fprintf( DBG, "(%s)", defp->name);
+    if (xcpp_debug & EXPAND) {
+        xcpp_fprintf( DBG, "(%s)", defp->name);
         dump_string( "prescan exit", catbuf);
     }
 
     if (nargs > 0) {    /* Function-like macro with any argument    */
         expbuf = xmalloc( (size_t) (NMACWORK + IDMAX));
-        if (mcpp_debug & EXPAND) {
-            mcpp_fprintf( DBG, "(%s)", defp->name);
+        if (xcpp_debug & EXPAND) {
+            xcpp_fprintf( DBG, "(%s)", defp->name);
             dump_string( "substitute entry", catbuf);
         }
         out_p = substitute( defp, (const char **) arglist, catbuf, expbuf
@@ -811,8 +811,8 @@ static char *   replace(
         free( catbuf);
         expbuf = xrealloc( expbuf, strlen( expbuf) + 1);
                                             /* Use memory sparingly */
-        if (mcpp_debug & EXPAND) {
-            mcpp_fprintf( DBG, "(%s)", defp->name);
+        if (xcpp_debug & EXPAND) {
+            xcpp_fprintf( DBG, "(%s)", defp->name);
             dump_string( "substitute exit", expbuf);
         }
     } else {                                /* Object-like macro or */
@@ -827,11 +827,11 @@ static char *   replace(
         out_p = rescan( defp, expbuf, cur_out, out_end);
     if (out_p && defp->nargs == DEF_PRAGMA)
         has_pragma = TRUE;
-                    /* Inform mcpp_main() that _Pragma() was found  */
+                    /* Inform xcpp_main() that _Pragma() was found  */
     free( expbuf);
     if (enable_trace_macro && out_p)
         out_p = close_macro_inf( out_p, m_num, in_src_n);
-    if (mcpp_debug & EXPAND)
+    if (xcpp_debug & EXPAND)
         dump_string( "replace exit", out);
 
     if (trace_macro && defp->nargs == DEF_PRAGMA) {
@@ -991,7 +991,7 @@ static int  prescan(
      * inserted here and there.
      */
 
-    if (mcpp_mode == POST_STD) {
+    if (xcpp_mode == POST_STD) {
         file = unget_string( defp->repl, defp->name);
     } else {
         *out++ = TOK_SEP;                   /* Wrap replacement     */
@@ -1099,11 +1099,11 @@ static char *   catenate(
         out = prev_token;                   /* To overwrite         */
         if (trace_macro)
             argp = remove_magics( argp, TRUE);  /* Remove pair of magics    */
-        if ((mcpp_mode == POST_STD && *argp == EOS)
-                || (mcpp_mode == STD && *argp == RT_END)) {
+        if ((xcpp_mode == POST_STD && *argp == EOS)
+                || (xcpp_mode == STD && *argp == RT_END)) {
             *out = EOS;                     /* An empty argument    */
         } else {
-            if (mcpp_mode == POST_STD) {
+            if (xcpp_mode == POST_STD) {
                 file = unget_string( argp, NULL);
                 while (c = get_ch(), file == infile) {
                     prev_token = out;   /* Remember the last token  */
@@ -1126,7 +1126,7 @@ static char *   catenate(
                 }
             }
             if (*prev_token == DEF_MAGIC 
-                    || (mcpp_mode == STD && *prev_token == IN_SRC)) {
+                    || (xcpp_mode == STD && *prev_token == IN_SRC)) {
                 size_t  len = 1;
                 if (trace_macro && *prev_token == IN_SRC)
                     len = IN_SRC_LEN;
@@ -1151,8 +1151,8 @@ static char *   catenate(
         argp = arglist[ c];                 /* Actual argument      */
         if (trace_macro)
             argp = remove_magics( argp, FALSE); /* Remove pair of magics    */
-        if ((mcpp_mode == POST_STD && *argp == EOS)
-                || (mcpp_mode == STD && *argp == RT_END)) {
+        if ((xcpp_mode == POST_STD && *argp == EOS)
+                || (xcpp_mode == STD && *argp == RT_END)) {
             *out = EOS;                     /* An empty argument    */
         } else {
             unget_string( argp, NULL);
@@ -1191,7 +1191,7 @@ static char *   catenate(
         unget_string( prev_token, NULL);    /* Scan once more       */
         c = get_ch();  /* This line should be before the next line. */
         infile->fp = (FILE *)-1;            /* To check token length*/
-        if (mcpp_debug & EXPAND)
+        if (xcpp_debug & EXPAND)
             dump_string( "checking generated token", infile->buffer);
         scan_token( c, (workp = work_buf, &workp), work_end);
         infile->fp = NULL;
@@ -1210,12 +1210,12 @@ static char *   catenate(
         unget_ch();
     }
 
-    if (mcpp_mode == STD && ! option_flags.lang_asm) {
+    if (xcpp_mode == STD && ! option_flags.lang_asm) {
         *out++ = TOK_SEP;                   /* Prevent token merging*/
         *out = EOS;
     }
     if (in_arg) {       /* There are more tokens after the generated one    */
-        if (mcpp_mode == POST_STD) {
+        if (xcpp_mode == POST_STD) {
             file = infile;
             while (c = get_ch(), file == infile) {
                 prev_token = out;       /* Remember the last token  */
@@ -1542,11 +1542,11 @@ static void     chk_symmetry(
     if (len >= 3) {
         arg_s_n = (start_id[ 3] & UCHARMAX) - 1;
         arg_e_n = (end_id[ 3] & UCHARMAX) - 1;
-        mcpp_fprintf( ERR,
+        xcpp_fprintf( ERR,
 "Asymmetry of arg inf found removing magics: start %d:%d, end: %d:%d at line:%d\n"
                 , s_id, arg_s_n, e_id, arg_e_n, src_line);
     } else {
-        mcpp_fprintf( ERR,
+        xcpp_fprintf( ERR,
 "Asymmetry of macro inf found removing magics: start %d, end: %d at line:%d\n"
                 , s_id, e_id, src_line);
     }
@@ -1644,8 +1644,8 @@ static char *   stringize(
     }
     *out_p++ = '"';                         /* Starting quote       */
 
-    while ((c = get_ch()), ((mcpp_mode == POST_STD && file == infile)
-            || (mcpp_mode == STD && c != RT_END))) {
+    while ((c = get_ch()), ((xcpp_mode == POST_STD && file == infile)
+            || (xcpp_mode == STD && c != RT_END))) {
         if (c == ' ' || c == '\t') {
             *out_p++ = c;
             continue;
@@ -1700,7 +1700,7 @@ static char *   stringize(
                     *out_p++ = '\\';        /* Insert '\\'          */
                 } else if (c == '\\') {
 #if OK_UCN
-                    if (raw || mcpp_mode == POST_STD || ! stdc3
+                    if (raw || xcpp_mode == POST_STD || ! stdc3
                             || (*workp != 'u' && *workp != 'U'))
                                             /* Not UCN              */
 #endif
@@ -1720,7 +1720,7 @@ static char *   stringize(
         }
     }
 
-    if (mcpp_mode == POST_STD)
+    if (xcpp_mode == POST_STD)
         unget_ch();
     *out_p++ = '"';                         /* Closing quote        */
     if (trace_macro) {
@@ -1736,7 +1736,7 @@ static char *   stringize(
     if (stray_bsl) {    /* '\\' outside of quotation has been found */
         int     invalid = FALSE;
         unget_string( out, defp->name);
-        if (mcpp_debug & EXPAND)
+        if (xcpp_debug & EXPAND)
             dump_string( "checking generated token", infile->buffer);
         scan_quote( get_ch(), work_buf, work_end, TRUE);
             /* Unterminated or too long string will be diagnosed    */
@@ -1782,8 +1782,8 @@ static char *   substitute(
     while ((c = *in++) != EOS) {
         if (c == MAC_PARM) {                /* Formal parameter     */
             c = *in++ & UCHARMAX;           /* Parameter number     */
-            if (mcpp_debug & EXPAND) {
-                mcpp_fprintf( DBG, " (expanding arg[%d])", c);
+            if (xcpp_debug & EXPAND) {
+                xcpp_fprintf( DBG, " (expanding arg[%d])", c);
                 dump_string( NULL, arglist[ c - 1]);
             }
 #if COMPILER == GNUC || COMPILER == MSC
@@ -1806,7 +1806,7 @@ static char *   substitute(
                  */
 #else
             if ((defp->nargs & VA_ARGS) && c == (defp->nargs & ~VA_ARGS)
-                    && *arg == RT_END && mcpp_mode == STD) {
+                    && *arg == RT_END && xcpp_mode == STD) {
                 /* Visual C 2005 also removes ',' immediately preceding     */
                 /* absent variable arguments.  It does not use '##' though. */
 #endif
@@ -1870,14 +1870,14 @@ static char *   rescan(
     int     within_defined_arg_depth = 0;
 #endif
 
-    if (mcpp_debug & EXPAND) {
-        mcpp_fprintf( DBG, "rescan_level--%d (%s) "
+    if (xcpp_debug & EXPAND) {
+        xcpp_fprintf( DBG, "rescan_level--%d (%s) "
                 , rescan_level + 1, outer ? outer->name : "<arg>");
         dump_string( "rescan entry", in);
     }
     if (! disable_repl( outer)) /* Don't re-replace replacing macro */
         return  NULL;               /* Too deeply nested macro call */
-    if (mcpp_mode == STD) {
+    if (xcpp_mode == STD) {
         get_ch();                   /* Clear empty "file"s          */
         unget_ch();                 /*      for diagnostic          */
         cur_cp = infile->bptr;      /* Remember current location    */
@@ -1927,7 +1927,7 @@ static char *   rescan(
         }
         token_type = scan_token( c, (tp = out_p, &out_p), out_end);
 #if COMPILER == GNUC
-        if (mcpp_mode == STD) {
+        if (xcpp_mode == STD) {
             /* Pass stuff within defined() as they are, if in_directive */
             if ((within_defined || within_defined_arg_depth)) {
                 if (c == '(') {
@@ -1945,7 +1945,7 @@ static char *   rescan(
             }
         } 
 #endif
-        if (mcpp_mode == STD && c == IN_SRC)
+        if (xcpp_mode == STD && c == IN_SRC)
             len = trace_macro ? IN_SRC_LEN : 1;
         if (token_type == NAM && c != DEF_MAGIC 
                 && (inner = look_id( tp + len)) != NULL) {  /* A macro name */
@@ -1957,8 +1957,8 @@ static char *   rescan(
                 memset( &mgc_seq, 0, sizeof (MAGIC_SEQ));
             if (is_macro_call( inner, &out_p, &endf
                         , trace_macro ? &mgc_seq : NULL)
-                    && ((mcpp_mode == POST_STD && is_able_repl( inner))
-                        || (mcpp_mode == STD
+                    && ((xcpp_mode == POST_STD && is_able_repl( inner))
+                        || (xcpp_mode == STD
                             && (((is_able = is_able_repl( inner)) == YES)
                                 || (is_able == READ_OVER 
                                     && (c == IN_SRC || compat_mode)))))) {
@@ -2017,9 +2017,9 @@ static char *   rescan(
                     *out_p = EOS;
                 }
                 if ((is_able = is_able_repl( inner)) == NO
-                        || (mcpp_mode == STD && is_able == READ_OVER
+                        || (xcpp_mode == STD && is_able == READ_OVER
                                 && c != IN_SRC && ! compat_mode)) {
-                    if (mcpp_mode == POST_STD || c != IN_SRC)
+                    if (xcpp_mode == POST_STD || c != IN_SRC)
                         memmove( tp + 1, tp, (size_t) (out_p++ - tp));
                     *tp = DEF_MAGIC;        /* Mark not to replace  */
                 }                           /* Else not a macro call*/
@@ -2036,7 +2036,7 @@ static char *   rescan(
 
     if (out_p) {
         *out_p = EOS;
-        if (mcpp_mode == STD) {
+        if (xcpp_mode == STD) {
             if  (c != RT_END) {
                 unget_ch();
                 if (outer != NULL) {    /* outer isn't a macro in argument  */
@@ -2057,8 +2057,8 @@ static char *   rescan(
         }
     }
     enable_repl( outer, TRUE);      /* Enable macro for later text  */
-    if (mcpp_debug & EXPAND) {
-        mcpp_fprintf( DBG, "rescan_level--%d (%s) "
+    if (xcpp_debug & EXPAND) {
+        xcpp_fprintf( DBG, "rescan_level--%d (%s) "
                 , rescan_level + 1, outer ? outer->name : "<arg>");
         dump_string( "rescan exit", out);
     }
@@ -2215,7 +2215,7 @@ static char *   expand_prestd(
         case SEP:                           /* Special character    */
             switch( *mp) {
             case COM_SEP:
-                if (mcpp_mode == OLD_PREP)
+                if (xcpp_mode == OLD_PREP)
                     break;  /* Zero-length comment is removed now   */
                 /* Else fall through    */
             default:                        /* Who knows ?          */
@@ -2234,7 +2234,7 @@ static char *   expand_prestd(
             cerror( macbuf_overflow, macro_name, 0L, macrobuf);
             longjmp( jump, 1);
         }
-        if (mcpp_debug & GETC) {
+        if (xcpp_debug & GETC) {
             *mp = EOS;
             dump_string( "macrobuf", macrobuf);
         }
@@ -2252,7 +2252,7 @@ exp_end:
     }
 err_end:
     out_p = stpcpy( out, macrobuf);
-    if (mcpp_debug & EXPAND) {
+    if (xcpp_debug & EXPAND) {
         dump_string( "expand_prestd exit", out);
     }
     macro_name = NULL;
@@ -2308,7 +2308,7 @@ static int  replace_pre(
     int         arg_len;
     int         c;
 
-    if (mcpp_debug & EXPAND) {
+    if (xcpp_debug & EXPAND) {
         dump_a_def( "replace_pre entry", defp, FALSE, TRUE, fp_debug);
         dump_unget( "replace_pre entry");
     }
@@ -2351,7 +2351,7 @@ static int  replace_pre(
     else
         unget_string( defp->repl, defp->name);
 
-    if (mcpp_debug & EXPAND)
+    if (xcpp_debug & EXPAND)
         dump_unget( "replace_pre exit");
     if (defp->nargs >= 0)
         free( arglist_pre[ 0]);
@@ -2396,7 +2396,7 @@ static void substitute_pre(
     *out_p = EOS;
     file->buffer = xrealloc( file->buffer, strlen( file->buffer) + 1);
     file->bptr = file->buffer;              /* Truncate buffer      */
-    if (mcpp_debug & EXPAND)
+    if (xcpp_debug & EXPAND)
         dump_string( "substitute_pre macroline", file->buffer);
     return;
 
@@ -2449,7 +2449,7 @@ static int  collect_args(
     MAGIC_SEQ   mgc_prefix;     /* MAC_INF seqs and spaces preceding an arg */
     int     c;
 
-    if (mcpp_debug & EXPAND)
+    if (xcpp_debug & EXPAND)
         dump_unget( "collect_args entry");
     args = (defp->nargs == DEF_PRAGMA) ? 1 : (defp->nargs & ~AVA_ARGS);
     if (args == 0)                      /* Need no argument         */
@@ -2460,14 +2460,14 @@ static int  collect_args(
     seq_end = seq + NMACWORK/2;
     seq = stpcpy( seq, name);
     *seq++ = '(';
-    if (mcpp_mode == STD) {
+    if (xcpp_mode == STD) {
         /*
          * in_getarg is set TRUE while getting macro arguments, for the sake
          * of diagnostic's convenience.  in_getarg is used only in STD mode.
          */
         in_getarg = TRUE;
         if (trace_macro && m_num) {
-            /* #pragma MCPP debug macro_call, and the macro is on source    */
+            /* #pragma XCPP debug macro_call, and the macro is on source    */
             mac_inf[ m_num].loc_args = loc = locs
                     = (LOCATION *) xmalloc( (sizeof (LOCATION)) * UCHARMAX);
             memset( loc, 0, (sizeof (LOCATION)) * UCHARMAX);
@@ -2503,7 +2503,7 @@ static int  collect_args(
                 c = get_an_arg( c, &argp, arg_end, &seq, 1, nargs, &loc
                         , m_num, (trace_macro && m_num) ? &mgc_prefix : NULL);
             } else {
-                if (mcpp_mode == STD)
+                if (xcpp_mode == STD)
                     *argp++ = RT_END;
                 *argp++ = EOS;
             }
@@ -2554,10 +2554,10 @@ static int  collect_args(
         if (warn_level & 2)
             diag_macro( CWARN, empty_arg, sequence, 0L, NULL, defp, NULL);
     } else if (nargs != args) {         /* Wrong number of arguments*/
-        if (mcpp_mode != OLD_PREP || (warn_level & 1)) {
+        if (xcpp_mode != OLD_PREP || (warn_level & 1)) {
             if ((standard && var_arg && (nargs == args - 1))
                                 /* Absence of variable arguments    */
-                        || (mcpp_mode == OLD_PREP)) {
+                        || (xcpp_mode == OLD_PREP)) {
                 if (warn_level & 1)
                     diag_macro( CWARN, narg_error, nargs < args ? "Less"
                             : "More", (long) args, sequence, defp, NULL);
@@ -2571,7 +2571,7 @@ static int  collect_args(
         argp = valid_argp;              /* Truncate excess arguments*/
     } else {
         for (c = nargs; c < args; c++) {
-            if (mcpp_mode == STD)
+            if (xcpp_mode == STD)
                 *argp++ = RT_END;       /* For rescan()             */
             *argp++ = EOS;              /* Missing arguments        */
         }
@@ -2588,7 +2588,7 @@ static int  collect_args(
                 = (LOCATION *) xrealloc( (char *) locs
                         , (loc - locs) * sizeof (LOCATION));
 
-    if (mcpp_debug & EXPAND) {
+    if (xcpp_debug & EXPAND) {
         if (nargs > 0) {
             if (nargs > args)
                 nargs = args;
@@ -2597,7 +2597,7 @@ static int  collect_args(
         dump_unget( "collect_args exit");
     }
 arg_ret:
-    if (mcpp_mode == STD)
+    if (xcpp_mode == STD)
         in_getarg = FALSE;
     /* Return number of found arguments for function-like macro at most */
     /* defp->nargs, or return defp->nargs for object-like macro.        */
@@ -2619,7 +2619,7 @@ static int  get_an_arg(
  * Get an argument of macro into '*argpp', return the next punctuator.
  * Variable arguments are read as a merged argument.
  * Note: nargs, locp and m_num are used only in macro trace mode of
- * '#pragma MCPP debug macro_call' or -K option.
+ * '#pragma XCPP debug macro_call' or -K option.
  */
 {
     struct {
@@ -2729,7 +2729,7 @@ static int  get_an_arg(
         case CHAR_EOF   :                   /* Unexpected EOF       */
             return  0;
         default :                           /* Any token            */
-            if (mcpp_mode == STD && token_type == NAM
+            if (xcpp_mode == STD && token_type == NAM
                     && c != IN_SRC && c != DEF_MAGIC && infile->fp) {
                 len = trace_arg ? IN_SRC_LEN : 1;
                 memmove( prevp + len, prevp, (size_t) (argp - prevp));
@@ -2795,7 +2795,7 @@ static int  get_an_arg(
     argp--;                                 /* Remove the punctuator*/
     if (mgc_seq.space)
         --argp;                     /* Remove trailing space        */
-    if (mcpp_mode == STD) {
+    if (xcpp_mode == STD) {
         if (trace_macro && m_num) {
             if (trace_arg) {        /* Location of end of an arg    */
                 get_src_location( & e_line_col);
@@ -2850,8 +2850,8 @@ static int  squeeze_ws(
     int     end_of_file = (out && endf) ? FALSE : TRUE;
 
     while (((char_type[ c = get_ch()] & SPA) && (! standard 
-                || (mcpp_mode == POST_STD && file == infile)
-                || (mcpp_mode == STD
+                || (xcpp_mode == POST_STD && file == infile)
+                || (xcpp_mode == STD
                     && ((macro_line != 0 && macro_line != MACRO_ERROR)
                         || file == infile))))
             || c == MAC_INF) {
@@ -2867,7 +2867,7 @@ static int  squeeze_ws(
             wrong_line = TRUE;
             break;
         case TOK_SEP:
-            if (mcpp_mode == STD)
+            if (xcpp_mode == STD)
                 tsep++;
             continue;           /* Skip COM_SEP in OLD_PREP mode    */
         case MAC_INF    :       /* Copy magics as they are, or skip */
@@ -2932,10 +2932,10 @@ static int  squeeze_ws(
             *(*out)++ = TOK_SEP;
         **out = EOS;
     }
-    if (mcpp_mode == POST_STD && file != infile) {
+    if (xcpp_mode == POST_STD && file != infile) {
         unget_ch();             /* Arguments cannot cross "file"s   */
         c = fp ? CHAR_EOF : RT_END; /* EOF is diagnosed by at_eof() */
-    } else if (mcpp_mode == STD && macro_line == MACRO_ERROR
+    } else if (xcpp_mode == STD && macro_line == MACRO_ERROR
             && file != infile) {            /* EOF                  */
         unget_ch();             /*   diagnosed by at_eof() or only  */
         c = CHAR_EOF;           /*   name of a function-like macro. */
@@ -2995,9 +2995,9 @@ static void dump_args(
 {
     int     i;
 
-    mcpp_fprintf( DBG, "dump of %d actual arguments %s\n", nargs, why);
+    xcpp_fprintf( DBG, "dump of %d actual arguments %s\n", nargs, why);
     for (i = 0; i < nargs; i++) {
-        mcpp_fprintf( DBG, "arg[%d]", i + 1);
+        xcpp_fprintf( DBG, "arg[%d]", i + 1);
         dump_string( NULL, arglist[ i]);
     }
 }

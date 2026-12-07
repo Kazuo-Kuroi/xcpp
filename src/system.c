@@ -32,12 +32,12 @@
  *          S y s t e m   D e p e n d e n t   R o u t i n e s
  *
  * Routines dependent on O.S., compiler or compiler-driver.
- * To port MCPP for the systems not yet ported, you must
+ * To port XCPP for the systems not yet ported, you must
  *      1. specify the constants in "configed.H" or "noconfig.H",
  *      2. append the system-dependent routines in this file.
  */
 #if PREPROCESSED
-#include    "mcpp.H"
+#include    "xcpp.H"
 #else
 #include    "system.H"
 #include    "internal.H"
@@ -107,10 +107,10 @@
 static void     version( void);
                 /* Print version message            */
 static void     usage( int opt);
-                /* Putout usage of MCPP             */
+                /* Putout usage of XCPP             */
 static void     set_opt_list( char * optlist);
                 /* Set list of legal option chars   */
-static int      parse_warn_level( const char * mcpp_optarg, int opt);
+static int      parse_warn_level( const char * xcpp_optarg, int opt);
                 /* Parse warning level option       */
 static void     def_a_macro( int opt, char * def);
                 /* Do a -D option                   */
@@ -218,19 +218,19 @@ static int      do_prestd_directive( void);
 static void     do_preprocessed( void);
                 /* Process preprocessed file        */
 static int      do_debug( int set);
-                /* #pragma MCPP debug, #debug       */
+                /* #pragma XCPP debug, #debug       */
 static void     dump_path( void);
                 /* Print include search path        */
 static void     do_asm( int asm_start);
                 /* Process #asm, #endasm            */
-static int      mcpp_getopt( int argc, char * const * argv, const char * opts);
+static int      xcpp_getopt( int argc, char * const * argv, const char * opts);
                 /* getopt() to prevent linking of glibc getopt  */
 
-/* for mcpp_getopt()    */
-static int      mcpp_optind = 1;
-static int      mcpp_opterr = 1;
-static int      mcpp_optopt;
-static char *   mcpp_optarg;
+/* for xcpp_getopt()    */
+static int      xcpp_optind = 1;
+static int      xcpp_opterr = 1;
+static int      xcpp_optopt;
+static char *   xcpp_optarg;
 
 static int      mb_changed = FALSE;     /* Flag of -e option        */
 static char     cur_work_dir[ PATHMAX + 1];     /* Current working directory*/
@@ -363,7 +363,7 @@ static int      in_import;          /* #import rather than #include */
 static int      no_dir;
 #endif
 
-#if MCPP_LIB
+#if XCPP_LIB
 void    init_system( void)
 /* Initialize static variables  */
 {
@@ -378,7 +378,7 @@ void    init_system( void)
     mkdep_target = mkdep_mf = mkdep_md = mkdep_mq = mkdep_mt = NULL;
     std_val = -1L;
     def_cnt = undef_cnt = 0;
-    mcpp_optind = mcpp_opterr = 1;
+    xcpp_optind = xcpp_opterr = 1;
 #if COMPILER == GNUC
     sys_dirp = NULL;
     sysroot = NULL;
@@ -414,7 +414,7 @@ void    do_options(
     char **     out_pp                      /* Output file name     */
 )
 /*
- * Process command line arguments, called only at MCPP startup.
+ * Process command line arguments, called only at XCPP startup.
  */
 {
     char        optlist[ OPTLISTLEN];       /* List of option letter*/
@@ -428,7 +428,7 @@ void    do_options(
     VAL_SIGN *  valp;
     int         sflag;                      /* -S option or similar */
     int         trad;                       /* -traditional         */
-    int         old_mode;                   /* backup of 'mcpp_mode'*/
+    int         old_mode;                   /* backup of 'xcpp_mode'*/
     int         gval, sse;
     char *      cp;
     int         i;
@@ -472,8 +472,8 @@ void    do_options(
     set_opt_list( optlist);
 
 opt_search: ;
-    while (mcpp_optind < argc
-            && (opt = mcpp_getopt( argc, argv, optlist)) != EOF) {
+    while (xcpp_optind < argc
+            && (opt = xcpp_getopt( argc, argv, optlist)) != EOF) {
 
         switch (opt) {          /* Command line option character    */
 
@@ -488,18 +488,18 @@ opt_search: ;
 plus:
 #endif
             if (cplus_val || sflag) {
-                mcpp_fputs( "warning: -+ option is ignored\n", ERR);
+                xcpp_fputs( "warning: -+ option is ignored\n", ERR);
                 break;
             }
             cplus_val = CPLUS;
             break;
 #if COMPILER == GNUC
         case '-':
-            if (memcmp( mcpp_optarg, "sysroot", 7) == 0) {
-                if (mcpp_optarg[ 7] == '=')             /* --sysroot=DIR    */
-                    sysroot = mcpp_optarg + 8;
-                else if (mcpp_optarg[ 7] == EOS)        /* --sysroot DIR    */
-                    sysroot = argv[ mcpp_optind++];
+            if (memcmp( xcpp_optarg, "sysroot", 7) == 0) {
+                if (xcpp_optarg[ 7] == '=')             /* --sysroot=DIR    */
+                    sysroot = xcpp_optarg + 8;
+                else if (xcpp_optarg[ 7] == EOS)        /* --sysroot DIR    */
+                    sysroot = argv[ xcpp_optind++];
                 else
                     usage( opt);
                 break;
@@ -515,43 +515,43 @@ plus:
             break;
 
         case '@':                   /* Special preprocessing mode   */
-            old_mode = mcpp_mode;
-            if (str_eq( mcpp_optarg, "post")
-                    || str_eq( mcpp_optarg, "poststd"))
-                mcpp_mode = POST_STD;   /* 'post-Standard' mode     */
-            else if (str_eq( mcpp_optarg, "old")
-                    || str_eq( mcpp_optarg, "oldprep"))
-                mcpp_mode = OLD_PREP;   /* 'old-Preprocessor' mode  */
-            else if (str_eq( mcpp_optarg, "kr"))
-                mcpp_mode = KR;         /* 'K&R 1st' mode           */
-            else if (str_eq( mcpp_optarg, "std"))
-                mcpp_mode = STD;        /* 'Standard' mode (default)*/
-            else if (str_eq( mcpp_optarg, "compat")) {
+            old_mode = xcpp_mode;
+            if (str_eq( xcpp_optarg, "post")
+                    || str_eq( xcpp_optarg, "poststd"))
+                xcpp_mode = POST_STD;   /* 'post-Standard' mode     */
+            else if (str_eq( xcpp_optarg, "old")
+                    || str_eq( xcpp_optarg, "oldprep"))
+                xcpp_mode = OLD_PREP;   /* 'old-Preprocessor' mode  */
+            else if (str_eq( xcpp_optarg, "kr"))
+                xcpp_mode = KR;         /* 'K&R 1st' mode           */
+            else if (str_eq( xcpp_optarg, "std"))
+                xcpp_mode = STD;        /* 'Standard' mode (default)*/
+            else if (str_eq( xcpp_optarg, "compat")) {
                 compat_mode = TRUE;     /* 'compatible' mode        */
-                mcpp_mode = STD;
+                xcpp_mode = STD;
             }
             else 
                 usage( opt);
-            standard = (mcpp_mode == STD || mcpp_mode == POST_STD);
-            if (old_mode != STD && old_mode != mcpp_mode)
-                mcpp_fprintf( ERR, "Mode is redefined to: %s\n", mcpp_optarg);
+            standard = (xcpp_mode == STD || xcpp_mode == POST_STD);
+            if (old_mode != STD && old_mode != xcpp_mode)
+                xcpp_fprintf( ERR, "Mode is redefined to: %s\n", xcpp_optarg);
             break;
 
 #if COMPILER == GNUC
         case 'A':       /* Ignore -A system(gnu), -A cpu(vax) or so */
             break;
         case 'a':
-            if (str_eq( mcpp_optarg, "nsi")) {      /* -ansi                */
+            if (str_eq( xcpp_optarg, "nsi")) {      /* -ansi                */
                 look_and_install( "__STRICT_ANSI__", DEF_NOARGS_PREDEF, null
                         , "1");
                 ansi = TRUE;
                 break;
-            } else if (memcmp( mcpp_optarg, "uxbase", 6) == 0) {
-                mcpp_optind++;
+            } else if (memcmp( xcpp_optarg, "uxbase", 6) == 0) {
+                xcpp_optind++;
                 break;  /* Ignore '-auxbase some' or such nonsence  */
 #if SYSTEM == SYS_MAC
-            } else if (str_eq( mcpp_optarg, "rch")) {   /* -arch    */
-                strcpy( arch, argv[ mcpp_optind++]);
+            } else if (str_eq( xcpp_optarg, "rch")) {   /* -arch    */
+                strcpy( arch, argv[ xcpp_optind++]);
                 if (str_eq( arch, "ppc") || str_eq( arch, "ppc7400")
                         || str_eq( arch, "ppc64")
                         || str_eq( arch, "i386") || str_eq( arch, "i686")
@@ -569,12 +569,12 @@ plus:
             usage( opt);
 #elif   COMPILER == MSC
         case 'a':
-            if (memcmp( mcpp_optarg, "rch", 3) == 0) {
-                if (str_eq( mcpp_optarg + 3, ":SSE")        /* -arch:SSE    */
-                        || str_eq( mcpp_optarg + 3, ":sse"))
+            if (memcmp( xcpp_optarg, "rch", 3) == 0) {
+                if (str_eq( xcpp_optarg + 3, ":SSE")        /* -arch:SSE    */
+                        || str_eq( xcpp_optarg + 3, ":sse"))
                     sse = 1;
-                else if (str_eq( mcpp_optarg + 3, ":SSE2")  /* -arch:SSE2   */
-                        || str_eq( mcpp_optarg + 3, ":sse2"))
+                else if (str_eq( xcpp_optarg + 3, ":SSE2")  /* -arch:SSE2   */
+                        || str_eq( xcpp_optarg + 3, ":sse2"))
                     sse = 2;
                 /* Else ignore  */
             } else {
@@ -607,14 +607,14 @@ plus:
                 usage( opt);
             break;                  /* Else ignore this option      */
         case 'd':
-            if (str_eq( mcpp_optarg, "M")) {                /* -dM          */
+            if (str_eq( xcpp_optarg, "M")) {                /* -dM          */
                 dMflag = TRUE;
                 no_output++;
-            } else if (str_eq( mcpp_optarg, "D")) {         /* -dD          */
+            } else if (str_eq( xcpp_optarg, "D")) {         /* -dD          */
                 dDflag = TRUE;
-            } else if (str_eq( mcpp_optarg, "igraphs")) {   /* -digraphs    */
+            } else if (str_eq( xcpp_optarg, "igraphs")) {   /* -digraphs    */
                 option_flags.dig = TRUE;
-            } else if (str_eq( mcpp_optarg, "umpbase")) {   /* -dumpbase    */
+            } else if (str_eq( xcpp_optarg, "umpbase")) {   /* -dumpbase    */
                 ;                                           /* Ignore       */
             } else {
                 usage( opt);
@@ -624,15 +624,15 @@ plus:
 
         case 'D':                           /* Define symbol        */
             if (def_cnt >= MAX_DEF) {
-                mcpp_fputs( "Too many -D options.\n", ERR);
+                xcpp_fputs( "Too many -D options.\n", ERR);
                 longjmp( error_exit, -1);
             }
-            def_list[ def_cnt++] = mcpp_optarg;
+            def_list[ def_cnt++] = xcpp_optarg;
             break;
 
         case 'e':
             /* Change the default MBCHAR encoding   */
-            if (set_encoding( mcpp_optarg, FALSE, 0) == NULL)
+            if (set_encoding( xcpp_optarg, FALSE, 0) == NULL)
                 usage( opt);
             mb_changed = TRUE;
             break;
@@ -643,33 +643,33 @@ plus:
                 usage( opt);
             break;                          /* Ignore this option   */
         case 'f':
-            if (memcmp( mcpp_optarg, "input-charset=", 14) == 0) {
+            if (memcmp( xcpp_optarg, "input-charset=", 14) == 0) {
                 /* Treat -finput-charset= as the same option as -e  */
-                if (set_encoding( mcpp_optarg + 14, FALSE, 0) == NULL)
+                if (set_encoding( xcpp_optarg + 14, FALSE, 0) == NULL)
                     usage( opt);
                 mb_changed = TRUE;
-            } else if (str_eq( mcpp_optarg, "working-directory")) {
+            } else if (str_eq( xcpp_optarg, "working-directory")) {
                 gcc_work_dir = TRUE;
-            } else if (str_eq( mcpp_optarg, "no-working-directory")) {
+            } else if (str_eq( xcpp_optarg, "no-working-directory")) {
                 gcc_work_dir = FALSE;
-            } else if (str_eq( mcpp_optarg, "stack-protector")) {
+            } else if (str_eq( xcpp_optarg, "stack-protector")) {
                 look_and_install( "__SSP__", DEF_NOARGS_PREDEF, null, "1");
-            } else if (str_eq( mcpp_optarg, "stack-protector-all")) {
+            } else if (str_eq( xcpp_optarg, "stack-protector-all")) {
                 look_and_install( "__SSP_ALL__", DEF_NOARGS_PREDEF, null, "2");
-            } else if (str_eq( mcpp_optarg, "exceptions")) {
+            } else if (str_eq( xcpp_optarg, "exceptions")) {
                 look_and_install( "__EXCEPTIONS", DEF_NOARGS_PREDEF, null
                         , "1");
-            } else if (str_eq( mcpp_optarg, "no-exceptions")) {
+            } else if (str_eq( xcpp_optarg, "no-exceptions")) {
                 undef_list[ undef_cnt++] = "__EXCEPTIONS";
-            } else if (str_eq( mcpp_optarg, "PIC")
-                    || str_eq( mcpp_optarg, "pic")
-                    || str_eq( mcpp_optarg, "PIE")
-                    || str_eq( mcpp_optarg, "pie")) {
+            } else if (str_eq( xcpp_optarg, "PIC")
+                    || str_eq( xcpp_optarg, "pic")
+                    || str_eq( xcpp_optarg, "PIE")
+                    || str_eq( xcpp_optarg, "pie")) {
                 look_and_install( "__PIC__", DEF_NOARGS_PREDEF, null, "1");
                 look_and_install( "__pic__", DEF_NOARGS_PREDEF, null, "1");
-            } else if (str_eq( mcpp_optarg, "no-dollars-in-identifiers")) {
+            } else if (str_eq( xcpp_optarg, "no-dollars-in-identifiers")) {
                 option_flags.dollar_in_name = FALSE;
-            } else if (str_eq( mcpp_optarg, "no-show-column")) {
+            } else if (str_eq( xcpp_optarg, "no-show-column")) {
                 ;                           /* Ignore this option   */
             } else if (! integrated_cpp) {
                 usage( opt);
@@ -677,26 +677,26 @@ plus:
             break;
 
         case 'g':
-            if (!isdigit( *mcpp_optarg)
-                    && str_eq( argv[ mcpp_optind - 2], "-g"))
+            if (!isdigit( *xcpp_optarg)
+                    && str_eq( argv[ xcpp_optind - 2], "-g"))
                 /* Neither '-g 0' nor '-ggdb' -- No argument    */
-                mcpp_optind--;
+                xcpp_optind--;
             break;                          /* Ignore the option    */
 #elif COMPILER == LCC
         case 'g':               /* Define __LCCDEBUGLEVEL as <n>    */
-            if (*(mcpp_optarg + 1) == EOS && isdigit( *mcpp_optarg)) {
+            if (*(xcpp_optarg + 1) == EOS && isdigit( *xcpp_optarg)) {
                 defp = look_id( debug_name);
-                strcpy( defp->repl, mcpp_optarg);
+                strcpy( defp->repl, xcpp_optarg);
             } else {
                 usage( opt);
             }
             break;
 #elif COMPILER == MSC
         case 'G':
-            if (*(mcpp_optarg + 1) == EOS) {    /* -Gx              */
-                switch (*mcpp_optarg) {
+            if (*(xcpp_optarg + 1) == EOS) {    /* -Gx              */
+                switch (*xcpp_optarg) {
                 case '3':   case '4':   case '5':   case '6':
-                    gval = *mcpp_optarg;
+                    gval = *xcpp_optarg;
                     break;
                 case 'B':                   /* -GB                  */
                     gval = '6';
@@ -714,7 +714,7 @@ plus:
                             , DEF_NOARGS_PREDEF, null, "1");
                     break;
                 default :
-                    mcpp_fprintf( ERR, warning, opt, mcpp_optarg);
+                    xcpp_fprintf( ERR, warning, opt, xcpp_optarg);
                 }
             } else {
                 usage( opt);
@@ -724,15 +724,15 @@ plus:
 
 #if SYSTEM == SYS_MAC
         case 'F':
-            framework[ num_framework++] = mcpp_optarg;
+            framework[ num_framework++] = xcpp_optarg;
             break;
 #endif
 
         case 'h':
-            if (*(mcpp_optarg + 1) == EOS && isdigit( *mcpp_optarg))
+            if (*(xcpp_optarg + 1) == EOS && isdigit( *xcpp_optarg))
                 /* a digit  */
                 look_and_install( "__STDC_HOSTED__", DEF_NOARGS_PREDEF, null
-                        , mcpp_optarg);
+                        , xcpp_optarg);
             else
                 usage( opt);
             break;
@@ -743,7 +743,7 @@ plus:
                 break;
 #endif
         case 'I':                           /* Include directory    */
-            if (str_eq( mcpp_optarg, "-")) {        /* -I-                  */
+            if (str_eq( xcpp_optarg, "-")) {        /* -I-                  */
 #if COMPILER == GNUC
                 sys_dirp = incend;  /* Split include directories    */
                 i_split = TRUE;
@@ -751,23 +751,23 @@ plus:
                 unset_sys_dirs = TRUE;
                         /* Unset pre-specified include directories  */
 #endif
-            } else if (*(mcpp_optarg + 1) == EOS && isdigit( *mcpp_optarg)
-                    && (i = *mcpp_optarg - '0') != 0
+            } else if (*(xcpp_optarg + 1) == EOS && isdigit( *xcpp_optarg)
+                    && (i = *xcpp_optarg - '0') != 0
                     && (i & ~(CURRENT | SOURCE)) == 0) {
                 search_rule = i;            /* -I1, -I2 or -I3      */
             } else {                        /* Not '-' nor a digit  */
-                set_a_dir( mcpp_optarg);    /* User-defined dir     */
+                set_a_dir( xcpp_optarg);    /* User-defined dir     */
             }
             break;
 
 #if COMPILER == MSC
         case 'F':
-            if (str_eq( mcpp_optarg, "l")) {        /* -Fl          */
+            if (str_eq( xcpp_optarg, "l")) {        /* -Fl          */
                 if (preinc_end >= &preinclude[ NPREINCLUDE]) {
-                    mcpp_fputs( "Too many -Fl options.\n", ERR);
+                    xcpp_fputs( "Too many -Fl options.\n", ERR);
                     longjmp( error_exit, -1);
                 }
-                *preinc_end++ = argv[ mcpp_optind++];
+                *preinc_end++ = argv[ xcpp_optind++];
             } else {
                 usage( opt);
             }
@@ -776,40 +776,40 @@ plus:
 
 #if COMPILER == GNUC
         case 'i':
-            if (str_eq( mcpp_optarg, "nclude")) {   /* -include     */
+            if (str_eq( xcpp_optarg, "nclude")) {   /* -include     */
                 if (preinc_end >= &preinclude[ NPREINCLUDE]) {
-                    mcpp_fputs( "Too many -include options.\n", ERR);
+                    xcpp_fputs( "Too many -include options.\n", ERR);
                     longjmp( error_exit, -1);
                 }
-                *preinc_end++ = argv[ mcpp_optind++];
-            } else if (str_eq( mcpp_optarg, "system")) {    /* -isystem     */
+                *preinc_end++ = argv[ xcpp_optind++];
+            } else if (str_eq( xcpp_optarg, "system")) {    /* -isystem     */
                 if (sysdir_end >= &sysdir[ NSYSDIR]) {
-                    mcpp_fputs( "Too many -isystem options.\n", ERR);
+                    xcpp_fputs( "Too many -isystem options.\n", ERR);
                     longjmp( error_exit, -1);
                 }
-                *sysdir_end++ = argv[ mcpp_optind++];
+                *sysdir_end++ = argv[ xcpp_optind++];
                 /* Add the directory before system include directory*/
-            } else if (str_eq( mcpp_optarg, "quote")) {     /* -iquote      */
+            } else if (str_eq( xcpp_optarg, "quote")) {     /* -iquote      */
                 if (quote_dir_end >= &quote_dir[ N_QUOTE_DIR]) {
-                    mcpp_fputs( "Too many -iquote options.\n", ERR);
+                    xcpp_fputs( "Too many -iquote options.\n", ERR);
                     longjmp( error_exit, -1);
                 }
-                *quote_dir_end++ = argv[ mcpp_optind++];
+                *quote_dir_end++ = argv[ xcpp_optind++];
                 /* Add the directory for #include "header"          */
-            } else if (memcmp( mcpp_optarg, "sysroot", 7) == 0) {
-                if (mcpp_optarg[ 7] == '=')     /* -isysroot=DIR    */
-                    sysroot = mcpp_optarg + 8;
-                else if (mcpp_optarg[ 7] == EOS)        /* -isysroot DIR    */
-                    sysroot = argv[ mcpp_optind++];
+            } else if (memcmp( xcpp_optarg, "sysroot", 7) == 0) {
+                if (xcpp_optarg[ 7] == '=')     /* -isysroot=DIR    */
+                    sysroot = xcpp_optarg + 8;
+                else if (xcpp_optarg[ 7] == EOS)        /* -isysroot DIR    */
+                    sysroot = argv[ xcpp_optind++];
                 else
                     usage( opt);
-            } else if (str_eq( mcpp_optarg, "prefix")       /* -iprefix     */
-                    || str_eq( mcpp_optarg, "withprefix")   /* -iwithprefix */
-                    || str_eq( mcpp_optarg, "withprefixbefore")
+            } else if (str_eq( xcpp_optarg, "prefix")       /* -iprefix     */
+                    || str_eq( xcpp_optarg, "withprefix")   /* -iwithprefix */
+                    || str_eq( xcpp_optarg, "withprefixbefore")
                                             /* -iwithprefixbefore   */
-                    || str_eq( mcpp_optarg, "dirafter")     /* -idirafter   */
-                    || str_eq( mcpp_optarg, "multilib")) {  /* -imultilib   */
-                mcpp_optind++;              /* Skip the argument    */
+                    || str_eq( xcpp_optarg, "dirafter")     /* -idirafter   */
+                    || str_eq( xcpp_optarg, "multilib")) {  /* -imultilib   */
+                xcpp_optind++;              /* Skip the argument    */
                 /* Ignore these options */
             } else {
                 usage( opt);
@@ -828,10 +828,10 @@ plus:
 #endif
 
         case 'K':
-            mcpp_debug |= MACRO_CALL;
+            xcpp_debug |= MACRO_CALL;
             /*
              * Putout macro expansion informations embedded in comments.
-             * Same with '#pragma MCPP debug macro_call'.
+             * Same with '#pragma XCPP debug macro_call'.
              */
             /* Enable white spaces preservation, too    */
             /* Fall through */
@@ -842,25 +842,25 @@ plus:
 
 #if COMPILER == GNUC
         case 'l':
-            if (memcmp( mcpp_optarg, "ang-", 4) != 0) {
+            if (memcmp( xcpp_optarg, "ang-", 4) != 0) {
                 usage( opt);
-            } else if (str_eq( mcpp_optarg + 4, "c")) {     /* -lang-c  */
+            } else if (str_eq( xcpp_optarg + 4, "c")) {     /* -lang-c  */
                 ;                           /* Ignore this option   */
-            } else if (str_eq( mcpp_optarg + 4, "c99")      /* -lang-c99*/
-                        || str_eq( mcpp_optarg + 4, "c9x")) {   /* -lang-c9x*/
+            } else if (str_eq( xcpp_optarg + 4, "c99")      /* -lang-c99*/
+                        || str_eq( xcpp_optarg + 4, "c9x")) {   /* -lang-c9x*/
                 if (! sflag) {
                     stdc_val = 1;           /* Define __STDC__ to 1 */
                     std_val = 199901L;
                     sflag = TRUE;
                 }
-            } else if (str_eq( mcpp_optarg + 4, "c89")) {   /* -lang-c89*/
+            } else if (str_eq( xcpp_optarg + 4, "c89")) {   /* -lang-c89*/
                 if (! sflag) {
                     stdc_val = 1;           /* Define __STDC__ to 1 */
                     sflag = TRUE;
                 }
-            } else if (str_eq( mcpp_optarg + 4, "c++")) {   /* -lang-c++*/
+            } else if (str_eq( xcpp_optarg + 4, "c++")) {   /* -lang-c++*/
                 goto  plus;
-            } else if (str_eq( mcpp_optarg + 4, "asm")) {   /* -lang-asm*/
+            } else if (str_eq( xcpp_optarg + 4, "asm")) {   /* -lang-asm*/
                 option_flags.lang_asm = TRUE;
             } else {
                 usage( opt);
@@ -869,62 +869,62 @@ plus:
 #endif  /* COMPILER == GNUC */
 
         case 'M':           /* Output source file dependency line   */
-            if (str_eq( mcpp_optarg, "M")) {                /* -MM  */
+            if (str_eq( xcpp_optarg, "M")) {                /* -MM  */
                 ;
-            } else if (str_eq( mcpp_optarg, "D")) {         /* -MD  */
+            } else if (str_eq( xcpp_optarg, "D")) {         /* -MD  */
                 mkdep |= (MD_SYSHEADER | MD_FILE);
-            } else if (str_eq( mcpp_optarg, "MD")) {         /* -MMD */
+            } else if (str_eq( xcpp_optarg, "MD")) {         /* -MMD */
                 mkdep |= MD_FILE;
-            } else if (str_eq( mcpp_optarg, "P")) {          /* -MP  */
+            } else if (str_eq( xcpp_optarg, "P")) {          /* -MP  */
                 mkdep |= MD_PHONY;
-            } else if (str_eq( mcpp_optarg, "Q")) {  /* -MQ target   */
+            } else if (str_eq( xcpp_optarg, "Q")) {  /* -MQ target   */
                 mkdep |= MD_QUOTE;
-                mkdep_mq = argv[ mcpp_optind++];
-            } else if (str_eq( mcpp_optarg, "T")) {  /* -MT target   */
-                mkdep_mt = argv[ mcpp_optind++];
-            } else if (str_eq( mcpp_optarg, "F")) {  /* -MF file     */
-                mkdep_mf = argv[ mcpp_optind++];
-            } else if (argv[ mcpp_optind - 1] == mcpp_optarg) {     /* -M   */
+                mkdep_mq = argv[ xcpp_optind++];
+            } else if (str_eq( xcpp_optarg, "T")) {  /* -MT target   */
+                mkdep_mt = argv[ xcpp_optind++];
+            } else if (str_eq( xcpp_optarg, "F")) {  /* -MF file     */
+                mkdep_mf = argv[ xcpp_optind++];
+            } else if (argv[ xcpp_optind - 1] == xcpp_optarg) {     /* -M   */
                 mkdep |= MD_SYSHEADER;
-                mcpp_optind--;
+                xcpp_optind--;
             } else {
                 usage( opt);
             }
-            if (str_eq( mcpp_optarg, "D") || str_eq( mcpp_optarg, "MD")) {
-                cp = argv[ mcpp_optind];
+            if (str_eq( xcpp_optarg, "D") || str_eq( xcpp_optarg, "MD")) {
+                cp = argv[ xcpp_optind];
                 if (cp && *cp != '-')           /* -MD (-MMD) file  */
-                    mkdep_md = argv[ mcpp_optind++];
+                    mkdep_md = argv[ xcpp_optind++];
             }
             mkdep |= MD_MKDEP;
             break;
 
 #if SYS_FAMILY == SYS_UNIX
         case 'm':
-            if (str_eq( mcpp_optarg, "64")) {               /* -m64 */
+            if (str_eq( xcpp_optarg, "64")) {               /* -m64 */
                 if (str_eq( CPU, "i386"))
                     strcpy( arch, "x86_64");
                 else if (str_eq( CPU, "ppc"))
                     strcpy( arch, "ppc64");
                 /* Else ignore  */
                 break;
-            } else if (str_eq( mcpp_optarg, "32")) {        /* -m32 */
+            } else if (str_eq( xcpp_optarg, "32")) {        /* -m32 */
                 if (str_eq( CPU, "x86_64"))
                     strcpy( arch, "i386");
                 else if (str_eq( CPU, "ppc64"))
                     strcpy( arch, "ppc");
                 /* Else ignore  */
                 break;
-            } else if (str_eq( mcpp_optarg, "mmx")) {   /* -mmmx    */
+            } else if (str_eq( xcpp_optarg, "mmx")) {   /* -mmmx    */
                 look_and_install( "__MMX__", DEF_NOARGS_PREDEF, null, "1");
                 break;
-            } else if (str_eq( mcpp_optarg, "no-mmx")) {    /* -mno-mmx     */
+            } else if (str_eq( xcpp_optarg, "no-mmx")) {    /* -mno-mmx     */
                 undef_list[ undef_cnt++] = "__MMX__";
                 break;
             }
 #endif  /* SYS_FAMILY == UNIX   */
 #if COMPILER == GNUC
 #if SYSTEM == SYS_CYGWIN
-            if (str_eq( mcpp_optarg, "no-cygwin")) {    /* -mno-cygwin      */
+            if (str_eq( xcpp_optarg, "no-cygwin")) {    /* -mno-cygwin      */
                 no_cygwin = TRUE;
                 break;
             }
@@ -934,7 +934,7 @@ plus:
             break;
 
         case 'u':
-            if (! str_eq( mcpp_optarg, "ndef"))     /* -undef       */
+            if (! str_eq( xcpp_optarg, "ndef"))     /* -undef       */
                 usage( opt);                /* Else fall through    */
 #endif  /* COMPILER == GNUC */
 
@@ -949,17 +949,17 @@ plus:
 #if COMPILER == GNUC || NO_DIR
         case 'n':
 #if NO_DIR
-            if (str_eq( mcpp_optarg, "odir")) {     /* -nodir       */
+            if (str_eq( xcpp_optarg, "odir")) {     /* -nodir       */
                 no_dir = TRUE;
             }
 #endif
 #if COMPILER == GNUC
-            if (str_eq( mcpp_optarg, "ostdinc")) {  /* -nostdinc    */
+            if (str_eq( xcpp_optarg, "ostdinc")) {  /* -nostdinc    */
                 unset_sys_dirs = TRUE;  /* Unset pre-specified directories  */
-            } else if (str_eq( mcpp_optarg, "ostdinc++")) { /* -nostdinc++  */
+            } else if (str_eq( xcpp_optarg, "ostdinc++")) { /* -nostdinc++  */
                 set_cplus_dir = FALSE;  /* Unset C++-specific directories   */
-            } else if (str_eq( mcpp_optarg, "oprecomp")) {  /* -noprecomp   */
-                mcpp_fprintf( ERR, warning, opt, mcpp_optarg);
+            } else if (str_eq( xcpp_optarg, "oprecomp")) {  /* -noprecomp   */
+                xcpp_fprintf( ERR, warning, opt, xcpp_optarg);
                 break;
             }
 #endif
@@ -972,14 +972,14 @@ plus:
 #if COMPILER == GNUC
         case 'O':
             if (integrated_cpp) {
-                if (*mcpp_optarg == '-')            /* No argument  */
-                    mcpp_optind--;
-                else if ((isdigit( *mcpp_optarg) && *mcpp_optarg != '0')
-                        || *mcpp_optarg == 's' || *mcpp_optarg == 'z')
+                if (*xcpp_optarg == '-')            /* No argument  */
+                    xcpp_optind--;
+                else if ((isdigit( *xcpp_optarg) && *xcpp_optarg != '0')
+                        || *xcpp_optarg == 's' || *xcpp_optarg == 'z')
                                             /* -O1, -O2 -Os, -Oz    */
                     look_and_install( "__OPTIMIZE__", DEF_NOARGS_PREDEF, null
                             , "1");
-                else if (! isdigit( *mcpp_optarg))
+                else if (! isdigit( *xcpp_optarg))
                     usage( opt);
                 /* Else -O0: ignore */
             } else {
@@ -994,7 +994,7 @@ plus:
 #endif
 
         case 'o':
-            *out_pp = mcpp_optarg;          /* Output file name     */
+            *out_pp = xcpp_optarg;          /* Output file name     */
             break;
 
         case 'P':                           /* No #line output      */
@@ -1003,8 +1003,8 @@ plus:
 
 #if COMPILER == GNUC
         case 'p':
-            if (str_eq( mcpp_optarg, "edantic")     /* -pedantic    */
-                    || str_eq( mcpp_optarg, "edantic-errors")) {
+            if (str_eq( xcpp_optarg, "edantic")     /* -pedantic    */
+                    || str_eq( xcpp_optarg, "edantic-errors")) {
                                             /* -pedantic-errors     */
                 /* This option does not imply -ansi */
                 if (warn_level == -1)
@@ -1019,7 +1019,7 @@ plus:
             }
             break;
         case 'q':
-            if (str_eq( mcpp_optarg, "uiet"))
+            if (str_eq( xcpp_optarg, "uiet"))
                 /* -quiet: GCC's undocumented, yet frequently specified opt */
                 break;                      /* Ignore the option    */
             else
@@ -1033,8 +1033,8 @@ plus:
 
 #if COMPILER == MSC
         case 'R':               /* -RTC1, -RTCc, -RTCs, -RTCu, etc. */
-            if (memcmp( mcpp_optarg, "TC", 2) == 0
-                    && *(mcpp_optarg + 2) != EOS)
+            if (memcmp( xcpp_optarg, "TC", 2) == 0
+                    && *(xcpp_optarg + 2) != EOS)
                 look_and_install( "__MSVC_RUNTIME_CHECKS", DEF_NOARGS_PREDEF
                         , null, "1");
             else
@@ -1044,11 +1044,11 @@ plus:
 
         case 'S':
             if (cplus_val || sflag) {   /* C++ or the second time   */
-                mcpp_fprintf( ERR, warning, opt, mcpp_optarg);
+                xcpp_fprintf( ERR, warning, opt, xcpp_optarg);
                 break;
             }
-            i = *mcpp_optarg;
-            if (! isdigit( i) || *(mcpp_optarg + 1) != EOS)
+            i = *xcpp_optarg;
+            if (! isdigit( i) || *(xcpp_optarg + 1) != EOS)
                 usage( opt);
             stdc_val = i - '0';
             sflag = TRUE;
@@ -1056,17 +1056,17 @@ plus:
 
 #if COMPILER == GNUC
         case 'r':
-            if (str_eq( mcpp_optarg, "emap"))
-                mcpp_fprintf( ERR, warning, opt, mcpp_optarg);
+            if (str_eq( xcpp_optarg, "emap"))
+                xcpp_fprintf( ERR, warning, opt, xcpp_optarg);
                                             /* Ignore -remap option */
             else
                 usage( opt);
             break;
 
         case 's':
-            if (memcmp( mcpp_optarg, "td=", 3) == 0
-                    && strlen( mcpp_optarg) > 3) {  /* -std=STANDARD*/
-                cp = mcpp_optarg + 3;
+            if (memcmp( xcpp_optarg, "td=", 3) == 0
+                    && strlen( xcpp_optarg) > 3) {  /* -std=STANDARD*/
+                cp = xcpp_optarg + 3;
                 if (str_eq( cp, "c89")              /* std=c89      */
                         || str_eq( cp, "c90")       /* std=c90      */
                         || str_eq( cp, "gnu89")     /* std=gnu89    */
@@ -1095,7 +1095,7 @@ plus:
                     cplus_val = std_val = 201103L;
                 } else if (memcmp( cp, "iso9899:", 8) == 0
                         && strlen( cp) >= 14) { /* std=iso9899:199409, etc. */
-                    mcpp_optarg = cp + 8;
+                    xcpp_optarg = cp + 8;
                     look_and_install( "__STRICT_ANSI__", DEF_NOARGS_PREDEF
                             , null, "1");
                     ansi = TRUE;
@@ -1106,7 +1106,7 @@ plus:
                     if (cp && *cp == ':' && strlen( cp) >= 7) {
                                     /* std=iso14882:199711, etc.    */
                         cplus_val = CPLUS;
-                        mcpp_optarg = cp + 1;
+                        xcpp_optarg = cp + 1;
                         goto Version;
                     } else {
                         goto plus;
@@ -1128,12 +1128,12 @@ plus:
             break;
 
         case 't':
-            if (str_eq( mcpp_optarg, "raditional")
-                    || str_eq( mcpp_optarg, "raditional-cpp")) {
+            if (str_eq( xcpp_optarg, "raditional")
+                    || str_eq( xcpp_optarg, "raditional-cpp")) {
                                 /* -traditional, -traditional-cpp   */
                 trad = TRUE;
-                mcpp_mode = OLD_PREP;
-            } else if (str_eq( mcpp_optarg, "rigraphs")) {
+                xcpp_mode = OLD_PREP;
+            } else if (str_eq( xcpp_optarg, "rigraphs")) {
                 option_flags.trig = TRUE;           /* -trigraphs   */
             } else {
                 usage( opt);
@@ -1143,9 +1143,9 @@ plus:
 
 #if COMPILER == MSC
         case 'T':
-            if (strlen( mcpp_optarg) > 1)
+            if (strlen( xcpp_optarg) > 1)
                 usage( opt);
-            i = tolower( *mcpp_optarg);             /* Fold case    */
+            i = tolower( *xcpp_optarg);             /* Fold case    */
             if (i == 'c') {
                 ;                           /* Ignore this option   */
             } else if (i == 'p') {
@@ -1158,17 +1158,17 @@ plus:
 
         case 'U':                           /* Undefine macro       */
             if (undef_cnt >= MAX_UNDEF) {
-                mcpp_fputs( "Too many -U options.\n", ERR);
+                xcpp_fputs( "Too many -U options.\n", ERR);
                 longjmp( error_exit, -1);
             }
-            undef_list[ undef_cnt++] = mcpp_optarg;
+            undef_list[ undef_cnt++] = xcpp_optarg;
             break;
 
         case 'V':
 #if COMPILER == GNUC
 Version:
 #endif
-            valp = eval_num( mcpp_optarg);
+            valp = eval_num( xcpp_optarg);
             if (valp->sign == VAL_ERROR)
                 usage( opt);
             std_val = (long) valp->val;
@@ -1183,35 +1183,35 @@ Version:
             if (warn_level == -1)           /* Have to initialize   */
                 warn_level = 0;
 #if COMPILER == GNUC
-            if (argv[ mcpp_optind - 1] == mcpp_optarg) {    /* No argument  */
+            if (argv[ xcpp_optind - 1] == xcpp_optarg) {    /* No argument  */
                 /*
                  * Note: -W without argument is not officially supported.
                  *  It may cause an error.
                  */
                 warn_level |= (1 | 2 | 4 | 16);
-                mcpp_optind--;
-            } else if (str_eq( mcpp_optarg, "comment")
-                        || str_eq( mcpp_optarg, "comments")
-                        || str_eq( mcpp_optarg, "sign-compare")) {
+                xcpp_optind--;
+            } else if (str_eq( xcpp_optarg, "comment")
+                        || str_eq( xcpp_optarg, "comments")
+                        || str_eq( xcpp_optarg, "sign-compare")) {
                 warn_level |= 1;
-            } else if (str_eq( mcpp_optarg, "undef")) {
+            } else if (str_eq( xcpp_optarg, "undef")) {
                 warn_level |= 4;
-            } else if (str_eq( mcpp_optarg, "all")) {
+            } else if (str_eq( xcpp_optarg, "all")) {
                 warn_level |= (1 | 16);     /* Convert -Wall to -W17*/
-            } else if (str_eq( mcpp_optarg, "trigraphs")) {
+            } else if (str_eq( xcpp_optarg, "trigraphs")) {
                 warn_level |= 16;
             }
 #endif  /* COMPILER == GNUC */
 #if COMPILER == MSC
-            if (str_eq( mcpp_optarg, "all")) {
+            if (str_eq( xcpp_optarg, "all")) {
                 warn_level |= (1 | 16);     /* Convert -Wall to -W17*/
-            } else if (str_eq( mcpp_optarg, "L")) {
+            } else if (str_eq( xcpp_optarg, "L")) {
                 option_flags.no_source_line = TRUE;
                                         /* Single-line diagnostic   */
             }
 #endif
-            if (isdigit( *mcpp_optarg)) {
-                warn_level |= parse_warn_level( mcpp_optarg, opt);
+            if (isdigit( *xcpp_optarg)) {
+                warn_level |= parse_warn_level( xcpp_optarg, opt);
                 if (warn_level > 31 || warn_level < 0)
                     usage( opt);
             }
@@ -1228,11 +1228,11 @@ Version:
 
 #if COMPILER == GNUC
         case 'x':
-            if (str_eq( mcpp_optarg, "c")) {
+            if (str_eq( xcpp_optarg, "c")) {
                 break;                      /* -x c -- ignore this  */
-            } else if (str_eq( mcpp_optarg, "c++")) {
+            } else if (str_eq( xcpp_optarg, "c++")) {
                 goto plus;
-            } else if (str_eq( mcpp_optarg, "assembler-with-cpp")) {
+            } else if (str_eq( xcpp_optarg, "assembler-with-cpp")) {
                 option_flags.lang_asm = TRUE;
                 break;
             } else {
@@ -1243,26 +1243,26 @@ Version:
 
 #if COMPILER == MSC
         case 'Z':
-            if (str_eq( mcpp_optarg, "c:wchar_t")) {        /* -Zc:wchar_t  */
+            if (str_eq( xcpp_optarg, "c:wchar_t")) {        /* -Zc:wchar_t  */
                 look_and_install( "_NATIVE_WCHAR_T_DEFINED", DEF_NOARGS_PREDEF
                         , null, "1");
                 look_and_install( "_WCHAR_T_DEFINED", DEF_NOARGS_PREDEF, null
                         , "1");
                 wchar_t_modified = TRUE;
-            } else if (str_eq( mcpp_optarg, "c:wchar_t-")) {/* -Zc:wchar_t- */
+            } else if (str_eq( xcpp_optarg, "c:wchar_t-")) {/* -Zc:wchar_t- */
                 wchar_t_modified = TRUE;        /* Do not define the macros */
-            } else if (str_eq( mcpp_optarg, "l")) {
+            } else if (str_eq( xcpp_optarg, "l")) {
                 look_and_install( "_VC_NODEFAULTLIB", DEF_NOARGS_PREDEF, null
                         , "1");
-            } else if (str_eq( mcpp_optarg, "a")) {         /* -Za  */
+            } else if (str_eq( xcpp_optarg, "a")) {         /* -Za  */
                 undefine( "_MSC_EXTENSIONS");
                 option_flags.dollar_in_name = FALSE;
-            } else if (str_eq( mcpp_optarg, "e")) {
+            } else if (str_eq( xcpp_optarg, "e")) {
                 /* Ignore -Ze silently  */
                 break;
-            } else if (*(mcpp_optarg + 1) == EOS) {
+            } else if (*(xcpp_optarg + 1) == EOS) {
                 /* -Z followed by one char  */
-                mcpp_fprintf( ERR, warning, opt, mcpp_optarg);
+                xcpp_fprintf( ERR, warning, opt, xcpp_optarg);
                 /* Ignore the option with warning   */
             } else {
                 usage( opt);
@@ -1281,7 +1281,7 @@ Version:
 
     }                                   /* For all arguments        */
 
-    if (mcpp_optind < argc && set_files( argc, argv, in_pp, out_pp) != NULL)
+    if (xcpp_optind < argc && set_files( argc, argv, in_pp, out_pp) != NULL)
         goto  opt_search;       /* More options after the filename  */
 
     /* Check consistency of specified options, set some variables   */
@@ -1304,7 +1304,7 @@ Version:
                 && (! str_eq( arch, "i386") && ! str_eq( arch, "x86_64")))
             || ((str_eq( CPU, "ppc") || str_eq( CPU, "ppc64"))
                 && (! str_eq( arch, "ppc") && ! str_eq( arch, "ppc64")))) {
-            mcpp_fprintf( ERR, "Wrong argument of -arch option: %s\n", arch);
+            xcpp_fprintf( ERR, "Wrong argument of -arch option: %s\n", arch);
             longjmp( error_exit, -1);
         }
     }
@@ -1357,9 +1357,9 @@ Version:
         char *  tmp = norm_path( null, *in_pp, FALSE, FALSE);
         if (tmp)                        /* The file exists          */
             *in_pp = tmp;
-            /* Else mcpp_main() will diagnose *in_pp and exit   */
+            /* Else xcpp_main() will diagnose *in_pp and exit   */
     }
-    if (! (mcpp_debug & MACRO_CALL)) {
+    if (! (xcpp_debug & MACRO_CALL)) {
         /* -K option alters behavior of -v option   */
         if (option_flags.v)
             version();
@@ -1378,14 +1378,14 @@ static void version( void)
 {
     const char *    mes[] = {
 
-#if     MCPP_LIB
+#if     XCPP_LIB
 /* Write messages here, for example, "MySomeTool with ".    */
 #endif
 
 #ifdef  VERSION_MSG
-        "MCPP V.2.7.2-ned (2017/02) "
+        "XCPP V.2.7.2-ned (2017/02) "
 #else
-        "MCPP V.", VERSION, "-ned (", DATE, ") "
+        "XCPP V.", VERSION, "-ned (", DATE, ") "
 #endif
 #if     COMPILER == INDEPENDENT
             , "compiler-independent-build "
@@ -1411,7 +1411,7 @@ static void version( void)
 
     const char **   mpp = mes;
     while (*mpp)
-        mcpp_fputs( *mpp++, ERR);
+        xcpp_fputs( *mpp++, ERR);
 }
 
 static void usage(
@@ -1424,7 +1424,7 @@ static void usage(
     const char *     mes[] = {
 
 "Usage:  ",
-"mcpp",
+"xcpp",
 " [-<opts> [-<opts>]] [<infile> [-<opts>] [<outfile>] [-<opts>]]\n",
 "    <infile> defaults to stdin and <outfile> defaults to stdout.\n",
 
@@ -1498,7 +1498,7 @@ static void usage(
 
 "-o <file>   Output to <file>.\n",
 "-P          Don't output #line lines.\n",
-"-Q          Output diagnostics to \"mcpp.err\" (default:stderr).\n",
+"-Q          Output diagnostics to \"xcpp.err\" (default:stderr).\n",
 #if COMPILER == MSC
 "-RTC*       Define the macro __MSVC_RUNTIME_CHECKS as 1.\n",
 #endif
@@ -1514,7 +1514,7 @@ static void usage(
 "-u          Same as -N.\n",
 #endif
 
-"-v          Show version and include directories of mcpp.\n",
+"-v          Show version and include directories of xcpp.\n",
 "-W <level>  Set warning level to <level> (OR of {0,1,2,4,8,16}, default:1).\n",
 
 #if COMPILER == MSC
@@ -1600,7 +1600,7 @@ static void usage(
 
 "-k          Keep white spaces of input lines as they are.\n",
 
-"\nFor further details see mcpp-manual.html.\n",
+"\nFor further details see xcpp-manual.html.\n",
         NULL,
     };
 
@@ -1608,13 +1608,13 @@ static void usage(
     const char * const *    mpp = mes;
 
     if (opt != '?')
-        mcpp_fprintf( ERR, illegopt, opt, mcpp_optarg ? mcpp_optarg : null);
+        xcpp_fprintf( ERR, illegopt, opt, xcpp_optarg ? xcpp_optarg : null);
     version();
-#if MCPP_LIB
+#if XCPP_LIB
     mes[ 1] = argv0;
 #endif
     while (*mpp)
-        mcpp_fputs( *mpp++, ERR);
+        xcpp_fputs( *mpp++, ERR);
     longjmp( error_exit, -1);
 }
 
@@ -1664,7 +1664,7 @@ static void set_opt_list(
 }
 
 static int  parse_warn_level(
-    const char *    mcpp_optarg,
+    const char *    xcpp_optarg,
     int     opt
 )
 /*
@@ -1673,7 +1673,7 @@ static int  parse_warn_level(
  * Even spaces are allowed as ' 1 | 2|16 '.
  */
 {
-    const char *    cp = mcpp_optarg;
+    const char *    cp = xcpp_optarg;
     int             w, i;
 
     w = i = 0;
@@ -1695,8 +1695,8 @@ static int  parse_warn_level(
         }
     }
     if (*cp != EOS) {               /* Not ending with digit        */
-        mcpp_fprintf( ERR, "Illegal warning level option \"%s\"\n"
-                , mcpp_optarg);
+        xcpp_fprintf( ERR, "Illegal warning level option \"%s\"\n"
+                , xcpp_optarg);
         usage( opt);
     }
     w |= i;                                 /* Take the last arg    */
@@ -1718,9 +1718,9 @@ static void def_a_macro(
     int         i;
 
     /* Convert trigraphs for the environment which need trigraphs   */
-    if (mcpp_mode == STD && option_flags.trig)
+    if (xcpp_mode == STD && option_flags.trig)
         cnv_trigraph( def);
-    if (mcpp_mode == POST_STD && option_flags.dig)
+    if (xcpp_mode == POST_STD && option_flags.dig)
         cnv_digraph( def);  /* Convert prior to installing macro    */
     definition = xmalloc( strlen( def) + 4);
     strcpy( definition, def);
@@ -1759,12 +1759,12 @@ static void     chk_opts(
 )
 /*
  * Check consistency between the specified options.
- * Set default value of some variables for each 'mcpp_mode'.
+ * Set default value of some variables for each 'xcpp_mode'.
  */
 {
     int     incompat = FALSE;
 
-    switch (mcpp_mode) {
+    switch (xcpp_mode) {
     case STD    :
     case POST_STD   :
         if (trad)
@@ -1789,37 +1789,37 @@ static void     chk_opts(
         break;
     }
 
-    if (mcpp_mode == POST_STD
+    if (xcpp_mode == POST_STD
             && (option_flags.lang_asm || compat_mode || option_flags.k))
         incompat = TRUE;
-    if (mcpp_mode != STD && option_flags.trig) {
+    if (xcpp_mode != STD && option_flags.trig) {
         if (option_flags.trig != TRIGRAPHS_INIT)
             incompat = TRUE;
         else
             option_flags.trig = FALSE;
     }
-    if (mcpp_mode != STD && (mcpp_debug & MACRO_CALL))
+    if (xcpp_mode != STD && (xcpp_debug & MACRO_CALL))
         incompat = TRUE;
-    if ((mcpp_debug & MACRO_CALL)
+    if ((xcpp_debug & MACRO_CALL)
                 && (option_flags.lang_asm || option_flags.c)) {
-            mcpp_fputs( "Disabled -K option.\n", ERR);
-            mcpp_debug &= ~MACRO_CALL;
+            xcpp_fputs( "Disabled -K option.\n", ERR);
+            xcpp_debug &= ~MACRO_CALL;
             /* -a and -C options do not co-exist with -K    */
     }
     if (incompat) {
-        mcpp_fputs( "Incompatible options are specified.\n", ERR);
+        xcpp_fputs( "Incompatible options are specified.\n", ERR);
         usage( '?');
     }
 
-    standard = (mcpp_mode == STD || mcpp_mode == POST_STD);
+    standard = (xcpp_mode == STD || xcpp_mode == POST_STD);
     /* Modify magic characters in character type table. */
     if (! standard)
         char_type[ DEF_MAGIC] = 0;
-    if (mcpp_mode != STD)
+    if (xcpp_mode != STD)
         char_type[ IN_SRC] = 0;
-    if (mcpp_mode == POST_STD || mcpp_mode == KR)
+    if (xcpp_mode == POST_STD || xcpp_mode == KR)
         char_type[ TOK_SEP] = 0;    /* TOK_SEP equals to COM_SEP    */
-    if (mcpp_mode != STD)
+    if (xcpp_mode != STD)
         char_type[ MAC_INF] = 0;
 
     expand_init( compat_mode, ansi);
@@ -2069,7 +2069,7 @@ void    init_sys_macro( void)
     init_msc_macro();
 #endif
     undef_macros();             /* Undefine macros specified by -U  */
-    if (mcpp_debug & MACRO_CALL)
+    if (xcpp_debug & MACRO_CALL)
         dump_def( FALSE, TRUE);     /* Finally putout current macro names   */
 }
 
@@ -2133,16 +2133,16 @@ static void put_info(
     sharp_file->line--;
 #if COMPILER == GNUC
     if (gcc_work_dir)
-        mcpp_fprintf( OUT, "%s%ld \"%s%c\"\n"
+        xcpp_fprintf( OUT, "%s%ld \"%s%c\"\n"
                 , std_line_prefix ? "#line " : LINE_PREFIX
                 , 1, cur_work_dir, '/');
         /* Putout the current directory as a #line line as: */
         /* '# 1 "/abs-path/cur_dir//"'.                     */
-    mcpp_fprintf( OUT, "%s%ld \"<built-in>\"\n"
+    xcpp_fprintf( OUT, "%s%ld \"<built-in>\"\n"
                 , std_line_prefix ? "#line " : LINE_PREFIX , 1);
-    mcpp_fprintf( OUT, "%s%ld \"<command line>\"\n"
+    xcpp_fprintf( OUT, "%s%ld \"<command line>\"\n"
                 , std_line_prefix ? "#line " : LINE_PREFIX , 1);
-    mcpp_fprintf( OUT, "%s%ld \"%s\"%s\n"
+    xcpp_fprintf( OUT, "%s%ld \"%s\"%s\n"
             , std_line_prefix ? "#line " : LINE_PREFIX, 1, cur_fullname
             , ! str_eq( cur_fullname, sharp_file->full_fname) ? " 1" : null);
             /* Suffix " 1" for the file specified by -include   */
@@ -2162,25 +2162,25 @@ static char *   set_files(
     char *      cp;
 
     if (*in_pp == NULL) {                           /* Input file   */
-        cp = argv[ mcpp_optind++];
+        cp = argv[ xcpp_optind++];
 #if SYS_FAMILY == SYS_WIN
         cp = bsl2sl( cp);
 #endif
         *in_pp = cp;
     }
-    if (mcpp_optind < argc && argv[ mcpp_optind][ 0] != '-'
+    if (xcpp_optind < argc && argv[ xcpp_optind][ 0] != '-'
             && *out_pp == NULL) {
-        cp = argv[ mcpp_optind++];
+        cp = argv[ xcpp_optind++];
 #if SYS_FAMILY == SYS_WIN
         cp = bsl2sl( cp);
 #endif
         *out_pp = cp;                               /* Output file  */
     }
-    if (mcpp_optind >= argc)
+    if (xcpp_optind >= argc)
         return  NULL;           /* Exhausted command line arguments */
-    if (argv[ mcpp_optind][ 0] == '-')
-        return  argv[ mcpp_optind];                 /* More options */
-    cfatal( "Excessive file argument \"%s\"", argv[ mcpp_optind], 0L , NULL);
+    if (argv[ xcpp_optind][ 0] == '-')
+        return  argv[ xcpp_optind];                 /* More options */
+    cfatal( "Excessive file argument \"%s\"", argv[ xcpp_optind], 0L , NULL);
     return  NULL;
 }
 
@@ -2329,8 +2329,8 @@ static void set_a_dir(
         return;
     for (ip = incdir; ip < incend; ip++) {
         if (str_case_eq( *ip, norm_name)) {
-            if (option_flags.v && ! (mcpp_debug & MACRO_CALL))
-                mcpp_fprintf( ERR, "Duplicate directory \"%s\" is ignored\n"
+            if (option_flags.v && ! (xcpp_debug & MACRO_CALL))
+                xcpp_fprintf( ERR, "Duplicate directory \"%s\" is ignored\n"
                         , norm_name);
             free( norm_name);               /* Already registered   */
             return;
@@ -2408,15 +2408,15 @@ static char *   norm_dir(
         /* "header map" file (not an include directory) */
         norm_name = norm_path( null, dirname, FALSE, TRUE);
         if (! norm_name && option_flags.v)
-            mcpp_fprintf( ERR, "Invalid header map file \"%s\" is ignored\n"
+            xcpp_fprintf( ERR, "Invalid header map file \"%s\" is ignored\n"
                     , dirname);
     } else 
 #endif
     {
         norm_name = norm_path( dirname, NULL, FALSE, FALSE);
                             /* Normalize the pathname to compare    */
-        if (! norm_name && option_flags.v && ! (mcpp_debug & MACRO_CALL))
-            mcpp_fprintf( ERR, "Non-existent directory \"%s\" is ignored\n"
+        if (! norm_name && option_flags.v && ! (xcpp_debug & MACRO_CALL))
+            xcpp_fprintf( ERR, "Non-existent directory \"%s\" is ignored\n"
                     , dirname);
     }
 #if COMPILER == GNUC
@@ -2431,7 +2431,7 @@ static char *   norm_path(
     const char *    dir,        /* Include directory (maybe "", never NULL) */
     const char *    fname,
         /* Filename (possibly has directory part, or maybe NULL)    */
-    int     inf,    /* If TRUE, output some infs when (mcpp_debug & PATH)   */
+    int     inf,    /* If TRUE, output some infs when (xcpp_debug & PATH)   */
     int     hmap            /* "header map" file of Apple-GCC       */
 )
 /*
@@ -2478,7 +2478,7 @@ static char *   norm_path(
     if (! dir || (*dir && is_full_path( fname)))
         cfatal( "Bug: Wrong argument to norm_path()"        /* _F_  */
                 , NULL, 0L, NULL);
-    inf = inf && (mcpp_debug & PATH);       /* Output information   */
+    inf = inf && (xcpp_debug & PATH);       /* Output information   */
 
     strcpy( slbuf1, dir);                   /* Include directory    */
     len = strlen( slbuf1);
@@ -2539,7 +2539,7 @@ static char *   norm_path(
     }
     if (inf) {
         if (slbuf2[ 0])
-            mcpp_fprintf( DBG, "Dereferenced \"%s%s\" to \"%s\"\n"
+            xcpp_fprintf( DBG, "Dereferenced \"%s%s\" to \"%s\"\n"
                     , dir, fname ? fname : null, slbuf1);
     }
 #endif
@@ -2679,7 +2679,7 @@ static char *   norm_path(
         bsl2sl( debug_buf);
 #endif
         if (! str_eq( debug_buf, norm_name))
-            mcpp_fprintf( DBG, "Normalized the path \"%s\" to \"%s\"\n"
+            xcpp_fprintf( DBG, "Normalized the path \"%s\" to \"%s\"\n"
                     , debug_buf, norm_name);
     }
 
@@ -2747,16 +2747,16 @@ static void init_gcc_macro( void)
     if (nflag)                                  /* -undef option    */
         goto  undef_special;
 
-    tmp = xmalloc( strlen( INC_DIR) + strlen( "/mingw/mcpp-gcc-")
+    tmp = xmalloc( strlen( INC_DIR) + strlen( "/mingw/xcpp-gcc-")
             + strlen( arch) + 1);
 #if SYSTEM == SYS_CYGWIN
     if (no_cygwin) {
-        sprintf( tmp, "%s/mingw/mcpp-gcc-%s", INC_DIR, arch);
+        sprintf( tmp, "%s/mingw/xcpp-gcc-%s", INC_DIR, arch);
     } else {
-        sprintf( tmp, "%s/mcpp-gcc-%s", INC_DIR, arch);
+        sprintf( tmp, "%s/xcpp-gcc-%s", INC_DIR, arch);
     }
 #else
-    sprintf( tmp, "%s/mcpp-gcc-%s", INC_DIR, arch);
+    sprintf( tmp, "%s/xcpp-gcc-%s", INC_DIR, arch);
 #endif
     include_dir = norm_path( tmp, NULL, TRUE, FALSE);
     free( tmp);
@@ -2764,7 +2764,7 @@ static void init_gcc_macro( void)
     for (i = 0; i <= 1; i++) {
         int         nargs;
 
-        if ((mcpp_mode == POST_STD || ansi) && i == 0)
+        if ((xcpp_mode == POST_STD || ansi) && i == 0)
             continue;   /* POST_STD or __STRICT_ANSI__ does not     */
                         /*      predefine non-conforming macros     */
         /* The predefined macro file    */
@@ -2774,7 +2774,7 @@ static void init_gcc_macro( void)
                 , gcc_maj_ver, gcc_min_ver, cp);
             /* Note that norm_path() append a PATH_DELIM.   */
         if ((fp = fopen( fname, "r")) == NULL) {
-            mcpp_fprintf( ERR, "The mode for %s has not been installed.\n"
+            xcpp_fprintf( ERR, "The mode for %s has not been installed.\n"
                     , arch);
             longjmp( error_exit, -1);
         }
@@ -2878,7 +2878,7 @@ static void     undef_macros( void)
         if (look_id( name) != NULL)
             undefine( name);
         else if (warn_level & 8)
-            mcpp_fprintf( ERR, "\"%s\" wasn't defined\n", name);
+            xcpp_fprintf( ERR, "\"%s\" wasn't defined\n", name);
     }
 }
 
@@ -2906,7 +2906,7 @@ void    put_depend(
     size_t          fnamlen;                /* Length of filename   */
 
     if (fp == NULL) {   /* Main source file.  Have to initialize.   */
-#if MCPP_LIB
+#if XCPP_LIB
         if (output != NULL) {
             free( output);
             free( pos);
@@ -2917,7 +2917,7 @@ void    put_depend(
         out_p = md_init( filename, output);
         fp = mkdep_fp;
         llen = strlen( output);
-        pos_num = 0;            /* Initialize for MCPP_LIB build    */
+        pos_num = 0;            /* Initialize for XCPP_LIB build    */
     } else if (filename == NULL) {              /* End of input     */
         out_p = stpcpy( out_p, "\n\n");
         if (mkdep & MD_PHONY) {
@@ -2929,7 +2929,7 @@ void    put_depend(
                 cerror( "Too long dependency line"          /* _E_  */
                         , NULL, 0L, NULL);
                 if (fp == fp_out)
-                    mcpp_fputs( output, OUT);
+                    xcpp_fputs( output, OUT);
                 else
                     fputs( output, fp);
                 return;
@@ -2958,12 +2958,12 @@ void    put_depend(
             }
         }
         if (fp == fp_out) { /* To the same path with normal preprocessing   */
-            mcpp_fputs( output, OUT);
+            xcpp_fputs( output, OUT);
         } else {        /* To the file specified by -MF, -MD, -MMD options  */
             fputs( output, fp);
             fclose( fp);
         }
-        fp = NULL;      /* Clear for the next call in MCPP_LIB build        */
+        fp = NULL;      /* Clear for the next call in XCPP_LIB build        */
         return;
     }
 
@@ -3170,7 +3170,7 @@ found_name:
             cerror( excess_token, infile->bptr-1, 0L, NULL);
             skip_nl();
             goto  error;
-        } else if (mcpp_mode == OLD_PREP) {
+        } else if (xcpp_mode == OLD_PREP) {
             skip_nl();
         } else {
             if (warn_level & 1)
@@ -3239,8 +3239,8 @@ static int  open_include(
         has_dir = has_dir_src || has_dir_fname
                 || (**(infile->dirp) != EOS);
     }
-    if (mcpp_debug & PATH)
-        mcpp_fprintf( DBG, "filename: %s\n", filename);
+    if (xcpp_debug & PATH)
+        xcpp_fprintf( DBG, "filename: %s\n", filename);
 
 #if COMPILER == GNUC
     if (! full_path) {
@@ -3430,8 +3430,8 @@ static int  open_file(
     } else
 #endif
     {
-        if (mcpp_debug & PATH)
-            mcpp_fprintf( DBG, "Searching %s%s%s\n", *dirp
+        if (xcpp_debug & PATH)
+            xcpp_fprintf( DBG, "Searching %s%s%s\n", *dirp
                     , src_dir ? src_dir : null, filename);
     }
     /* src_dir is usually NULL.  This is specified to   */
@@ -3455,13 +3455,13 @@ search:
                             /* Exceed the known limit of open files */
             || ((fp = fopen( fullname, "r")) == NULL && errno == EMFILE)) {
                             /* Reached the limit for the first time */
-        if (mcpp_debug & PATH) {
+        if (xcpp_debug & PATH) {
 #if HOST_COMPILER == BORLANDC
             if (include_nest == FOPEN_MAX - 5)
 #else
             if (max_open == 0)
 #endif
-                mcpp_fprintf( DBG,
+                xcpp_fprintf( DBG,
     "#include nest reached at the maximum of system: %d, returned errno: %d\n"
                     , include_nest, errno);
         }
@@ -3517,7 +3517,7 @@ search:
     if (option_flags.z) {
         no_output++;        /* Don't output the included file       */
         if (include_nest == 2)
-            mcpp_fprintf( OUT, "#include \"%s\"\n", fullname);
+            xcpp_fprintf( OUT, "#include \"%s\"\n", fullname);
             /* Output #include line instead, if it is in main source file   */
     } else if (! include_opt) {     /* Do not sharp() on -include   */
         src_line = 1;                   /* Working on line 1 now    */
@@ -3544,7 +3544,7 @@ void    add_file(
 )
 /*
  * Initialize tables for this open file.  This is called from open_file()
- * (for #include files), and from the entry to MCPP to open the main input
+ * (for #include files), and from the entry to XCPP to open the main input
  * file.  It calls a common routine get_file() to build the FILEINFO
  * structure which is used to read characters.
  */
@@ -3725,7 +3725,7 @@ static void     init_framework( void)
         framework[ num_framework++] = framework_dir;
 #endif
     if (num_framework >= MAX_FRAMEWORK) {
-        mcpp_fputs( "Too many Framework directories.", ERR);
+        xcpp_fputs( "Too many Framework directories.", ERR);
         longjmp( error_exit, -1);
     }
 }
@@ -3934,13 +3934,13 @@ void    sharp(
     sh_file = file;
     sh_line = line;
     if (keep_comments)
-        mcpp_fputc( '\n', OUT);         /* Ensure to be on line top */
+        xcpp_fputc( '\n', OUT);         /* Ensure to be on line top */
     if (std_line_prefix)
-        mcpp_fprintf( OUT, "#line %ld", line);
+        xcpp_fprintf( OUT, "#line %ld", line);
     else
-        mcpp_fprintf( OUT, "%s%ld", LINE_PREFIX, line);
+        xcpp_fprintf( OUT, "%s%ld", LINE_PREFIX, line);
     cur_file( file, sharp_file, flag);
-    mcpp_fputc( '\n', OUT);
+    xcpp_fputc( '\n', OUT);
 sharp_exit:
     wrong_line = FALSE;
 }
@@ -3957,7 +3957,7 @@ static void cur_file(
 {
     const char *    name;
 
-    if (mcpp_debug & MACRO_CALL) {  /* In macro notification mode   */
+    if (xcpp_debug & MACRO_CALL) {  /* In macro notification mode   */
         if (sharp_file)                         /* Main input file  */
             name = file->filename;
         else                /* Output full-path-list, normalized    */
@@ -3977,15 +3977,15 @@ static void cur_file(
             free( sharp_filename);
         sharp_filename = save_string( name);
     }
-    mcpp_fprintf( OUT, " \"%s\"", name);
+    xcpp_fprintf( OUT, " \"%s\"", name);
 #if COMPILER == GNUC
     if (! std_line_prefix) {
         if (flag) {
-            mcpp_fputc( ' ', OUT);
-            mcpp_fputc( '0' + flag, OUT);
+            xcpp_fputc( ' ', OUT);
+            xcpp_fputc( '0' + flag, OUT);
         }
         if (file->sys_header)
-            mcpp_fputs( " 3", OUT);
+            xcpp_fputs( " 3", OUT);
     }
 #endif
 }
@@ -4067,14 +4067,14 @@ static int  is_junk( void)
 void    do_pragma( void)
 /*
  * Process the #pragma lines.
- * 1. Process the sub-directive for MCPP.
+ * 1. Process the sub-directive for XCPP.
  * 2. Pass the line to the compiler-proper.
- *      #pragma MCPP put_defines, #pragma MCPP preprocess,
- *      #pragma MCPP preprocessed and #pragma once are, however, not put
+ *      #pragma XCPP put_defines, #pragma XCPP preprocess,
+ *      #pragma XCPP preprocessed and #pragma once are, however, not put
  *      out so as not to duplicate output when re-preprocessed.
  * When EXPAND_PRAGMA == TRUE and (__STDC_VERSION__ >= 199901L or
  * __cplusplus >= 199901L), the line is subject to macro expansion unless
- * the next to 'pragma' token is one of 'STDC', 'GCC' or 'MCPP'.
+ * the next to 'pragma' token is one of 'STDC', 'GCC' or 'XCPP'.
  */
 {
     int         c;
@@ -4097,10 +4097,10 @@ void    do_pragma( void)
 #if EXPAND_PRAGMA
 #if COMPILER == MSC
     if (token_type == NAM
-            && !str_eq( identifier, "STDC") && !str_eq( identifier, "MCPP")) {
+            && !str_eq( identifier, "STDC") && !str_eq( identifier, "XCPP")) {
 #else
     if (stdc3 && token_type == NAM
-            && !str_eq( identifier, "STDC") && !str_eq( identifier, "MCPP")) {
+            && !str_eq( identifier, "STDC") && !str_eq( identifier, "XCPP")) {
 #endif
         DEFBUF *        defp;
         char *          mp;
@@ -4144,35 +4144,35 @@ void    do_pragma( void)
             do_once( file->full_fname);
             goto  skip_nl;
         }
-    } else if (str_eq( identifier, "MCPP")) {
+    } else if (str_eq( identifier, "XCPP")) {
         if (scan_token( skip_ws(), (tp = work_buf, &tp), work_end) != NAM) {
             if (warn_level & 1)
                 cwarn( not_ident, work_buf, 0L, NULL);
         }
         if (str_eq( identifier, "put_defines")) {
             if (! is_junk())
-                dump_def( TRUE, FALSE); /* #pragma MCPP put_defines */
+                dump_def( TRUE, FALSE); /* #pragma XCPP put_defines */
         } else if (str_eq( identifier, "preprocess")) {
-            if (! is_junk())            /* #pragma MCPP preprocess  */
-                mcpp_fputs( "#pragma MCPP preprocessed\n", OUT);
+            if (! is_junk())            /* #pragma XCPP preprocess  */
+                xcpp_fputs( "#pragma XCPP preprocessed\n", OUT);
                     /* Just putout the directive    */
         } else if (str_eq( identifier, "preprocessed")) {
-            if (! is_junk()) {          /* #pragma MCPP preprocessed*/
+            if (! is_junk()) {          /* #pragma XCPP preprocessed*/
                 skip_nl();
                 do_preprocessed();
                 return;
             }
         } else if (str_eq( identifier, "warning")) {
-                                        /* #pragma MCPP warning     */
+                                        /* #pragma XCPP warning     */
             cwarn( infile->buffer, NULL, 0L, NULL);
         } else if (str_eq( identifier, "push_macro")) {
-            push_or_pop( PUSH);         /* #pragma MCPP push_macro  */
+            push_or_pop( PUSH);         /* #pragma XCPP push_macro  */
         } else if (str_eq( identifier, "pop_macro")) {
-            push_or_pop( POP);          /* #pragma MCPP pop_macro   */
+            push_or_pop( POP);          /* #pragma XCPP pop_macro   */
         } else if (str_eq( identifier, "debug")) {
-            do_debug( TRUE);            /* #pragma MCPP debug       */
+            do_debug( TRUE);            /* #pragma XCPP debug       */
         } else if (str_eq( identifier, "end_debug")) {
-            do_debug( FALSE);           /* #pragma MCPP end_debug   */
+            do_debug( FALSE);           /* #pragma XCPP end_debug   */
         } else {
             warn = TRUE;
         }
@@ -4263,8 +4263,8 @@ void    do_pragma( void)
 
     sharp( NULL, 0);    /* Synchronize line number before output    */
     if (! no_output) {
-        mcpp_fputs( "#pragma ", OUT);
-        mcpp_fputs( bp, OUT);           /* Line is put out          */
+        xcpp_fputs( "#pragma ", OUT);
+        xcpp_fputs( bp, OUT);           /* Line is put out          */
     }
 skip_nl: /* Don't use skip_nl() which skips to the newline in source file */
     while (get_ch() != '\n')
@@ -4312,8 +4312,8 @@ static int  included(
     for (inc = once_list; inc < once_end; inc++) {
         if (inc->len == fnamelen && str_case_eq( inc->name, fullname)) {
             /* Already included */
-            if (mcpp_debug & PATH)
-                mcpp_fprintf( DBG, "Once included \"%s\"\n", fullname);
+            if (xcpp_debug & PATH)
+                xcpp_fprintf( DBG, "Once included \"%s\"\n", fullname);
             return  TRUE;
         }
     }
@@ -4323,8 +4323,8 @@ static int  included(
 static void push_or_pop(
     int     direction
 )
-/* Process #pragma MCPP push_macro( "MACRO"),
- * #pragma MCPP pop_macro( "MACRO") for other compilers than Visual C,
+/* Process #pragma XCPP push_macro( "MACRO"),
+ * #pragma XCPP pop_macro( "MACRO") for other compilers than Visual C,
  * and #pragma push_macro( "MACRO"), #pragma pop_macro( "MACRO") for Visual C.
  * Note:1. "push" count is set in defp->push.
  *      2. pushed definitions are inserted immediatly after the current
@@ -4362,7 +4362,7 @@ static void push_or_pop(
                 /* Else the current definition exists.  Push it     */
                 s_def = sizeof (DEFBUF) + 3 + s_name
                         + strlen( defp->repl) + strlen( defp->fname);
-                if (mcpp_mode == STD)
+                if (xcpp_mode == STD)
                     s_def += strlen( defp->parmnames);
                 dp = (DEFBUF *) xmalloc( s_def);
                 memcpy( dp, defp, s_def);   /* Copy the definition  */
@@ -4487,7 +4487,7 @@ void    do_old( void)
                                             /* #using or #import    */
         if (! compiling)
             return;
-        mcpp_fputs( infile->buffer, OUT);   /* Putout the line as is*/
+        xcpp_fputs( infile->buffer, OUT);   /* Putout the line as is*/
         skip_nl();
         unget_ch();
         return;
@@ -4516,7 +4516,7 @@ void    do_old( void)
         if (option_flags.lang_asm) {        /* "Assembler" source   */
             if (warn_level & 1)
                 cwarn( unknown, identifier, 0L, NULL);
-            mcpp_fputs( infile->buffer, OUT);   /* Putout the line  */
+            xcpp_fputs( infile->buffer, OUT);   /* Putout the line  */
         } else {
             cerror( unknown, identifier, 0L, NULL);
         }
@@ -4549,7 +4549,7 @@ static int  do_prestd_directive( void)
     if (str_eq( identifier, "put_defines")) {
         if (! compiling)                    /* Only validity check  */
             return  TRUE;
-        if (mcpp_mode != OLD_PREP && ! is_junk())
+        if (xcpp_mode != OLD_PREP && ! is_junk())
             dump_def( TRUE, FALSE);         /* #put_defines         */
         skip_nl();
         unget_ch();
@@ -4557,16 +4557,16 @@ static int  do_prestd_directive( void)
     } else if (str_eq( identifier, "preprocess")) {
         if (! compiling)                    /* Only validity check  */
             return  TRUE;
-        if (mcpp_mode != OLD_PREP && ! is_junk())
+        if (xcpp_mode != OLD_PREP && ! is_junk())
         /* Just putout the directive for the succeding preprocessor */
-            mcpp_fputs( "#preprocessed\n", OUT);
+            xcpp_fputs( "#preprocessed\n", OUT);
         skip_nl();
         unget_ch();
         return  TRUE;
     } else if (str_eq( identifier, "preprocessed")) {
         if (! compiling)                    /* Only validity check  */
             return  TRUE;
-        if (mcpp_mode != OLD_PREP && ! is_junk()) {
+        if (xcpp_mode != OLD_PREP && ! is_junk()) {
             skip_nl();
             do_preprocessed();              /* #preprocessed        */
             return  TRUE;
@@ -4638,11 +4638,11 @@ static void do_preprocessed( void)
 #if STD_LINE_PREFIX == FALSE
         if (memcmp( lbuf, "#line ", 6) == 0) {
             strcpy( arg, lbuf + 6);
-            mcpp_fputs( conv, OUT);
+            xcpp_fputs( conv, OUT);
         } else
 #endif
         {
-            mcpp_fputs( lbuf, OUT);
+            xcpp_fputs( lbuf, OUT);
         }
     }
     if (! str_eq( lbuf, "/* Currently defined macros. */\n"))
@@ -4698,7 +4698,7 @@ static int  do_debug(
     int     set                         /* TRUE to set debugging    */
 )
 /*
- * #pragma MCPP debug, #pragma MCPP end_debug, #debug, #end_debug
+ * #pragma XCPP debug, #pragma XCPP end_debug, #debug, #end_debug
  * Return TRUE when diagnostic is issued else return FALSE.
  */
 {
@@ -4729,7 +4729,7 @@ static int  do_debug(
                 cwarn( "No argument", NULL, 0L, NULL);      /* _W1_ */
             return TRUE;
         } else {
-            mcpp_debug = 0;                 /* Clear all the flags  */
+            xcpp_debug = 0;                 /* Clear all the flags  */
             return FALSE;
         }
     }
@@ -4747,7 +4747,7 @@ static int  do_debug(
         } else {
             num = argp->arg_num;
             if (set) {
-                mcpp_debug |= num;
+                xcpp_debug |= num;
                 if (num == PATH)
                     dump_path();
                 else if (num == MEMORY)
@@ -4755,18 +4755,18 @@ static int  do_debug(
                 else if (num == MACRO_CALL)
                     option_flags.k = TRUE;  /* This pragma needs this mode  */
             } else {
-                mcpp_debug &= ~num;
+                xcpp_debug &= ~num;
             }
         }
         c = skip_ws();
     }
-    if ((mcpp_mode != STD && (mcpp_debug & MACRO_CALL)) || c != '\n') {
+    if ((xcpp_mode != STD && (xcpp_debug & MACRO_CALL)) || c != '\n') {
         if (warn_level & 1) {
             if (c != '\n') {
                 cwarn( not_ident, work_buf, 0L, NULL);
             } else {
                 cwarn( unknown_arg, work_buf, 0L, NULL);
-                mcpp_debug &= ~num;                     /* Disable  */
+                xcpp_debug &= ~num;                     /* Disable  */
             }
         }
         skip_nl();
@@ -4785,8 +4785,8 @@ void    put_asm( void)
  */
 {
 #if 0
-    mcpp_fputs( "#2\n", OUT);
-    mcpp_fputs( infile->buffer, OUT);
+    xcpp_fputs( "#2\n", OUT);
+    xcpp_fputs( infile->buffer, OUT);
     skip_nl();
 #endif
 }
@@ -4801,38 +4801,38 @@ static void dump_path( void)
     const char *    dir = "./";
     int             i;
 
-    mcpp_fputs( "Include paths are as follows --\n", DBG);
+    xcpp_fputs( "Include paths are as follows --\n", DBG);
     for (incptr = incdir; incptr < incend; incptr++) {
         inc_dir = *incptr;
         if (*inc_dir == '\0')
             inc_dir = dir;
-        mcpp_fprintf( DBG, "    %s\n", inc_dir);
+        xcpp_fprintf( DBG, "    %s\n", inc_dir);
     }
-    mcpp_fputs( "End of include path list.\n", DBG);
+    xcpp_fputs( "End of include path list.\n", DBG);
 #if SYSTEM == SYS_MAC
-    mcpp_fputs( "Framework paths are as follows --\n", DBG);
+    xcpp_fputs( "Framework paths are as follows --\n", DBG);
     for (i = 0; i < num_framework; i++ )
-        mcpp_fprintf( DBG, "    %s\n", framework[ i]);
-    mcpp_fputs( "End of framework path list.\n", DBG);
+        xcpp_fprintf( DBG, "    %s\n", framework[ i]);
+    xcpp_fputs( "End of framework path list.\n", DBG);
 #endif
 }
 
 /*
  * Note: The getopt() of glibc should not be used since the specification
  *  differs from the standard one.
- *  Use this mcpp_getopt() for mcpp.
+ *  Use this xcpp_getopt() for xcpp.
  */
 
 /* Based on the public-domain-software released by AT&T in 1985.    */
 
-#define OPTERR( s, c)   if (mcpp_opterr) {  \
-    mcpp_fputs( argv[0], ERR);  \
-    mcpp_fputs( s, ERR);        \
-    mcpp_fputc( c, ERR);        \
-    mcpp_fputc( '\n', ERR);     \
+#define OPTERR( s, c)   if (xcpp_opterr) {  \
+    xcpp_fputs( argv[0], ERR);  \
+    xcpp_fputs( s, ERR);        \
+    xcpp_fputc( c, ERR);        \
+    xcpp_fputc( '\n', ERR);     \
     }
 
-static int  mcpp_getopt(
+static int  xcpp_getopt(
     int         argc,
     char * const *  argv,
     const char *    opts
@@ -4848,42 +4848,42 @@ static int  mcpp_getopt(
     const char *    cp;
 
     if (sp == 1) {
-        if (argc <= mcpp_optind ||
-                argv[ mcpp_optind][ 0] != '-'
-                    || argv[ mcpp_optind][ 1] == '\0') {
+        if (argc <= xcpp_optind ||
+                argv[ xcpp_optind][ 0] != '-'
+                    || argv[ xcpp_optind][ 1] == '\0') {
             return  EOF;
-        } else if (strcmp( argv[ mcpp_optind], "--") == 0) {
-            mcpp_optind++;
+        } else if (strcmp( argv[ xcpp_optind], "--") == 0) {
+            xcpp_optind++;
             return  EOF;
         }
     }
-/*  mcpp_optopt = c = (unsigned char) argv[ mcpp_optind][ sp];  */
-    mcpp_optopt = c = argv[ mcpp_optind][ sp] & UCHARMAX;
+/*  xcpp_optopt = c = (unsigned char) argv[ xcpp_optind][ sp];  */
+    xcpp_optopt = c = argv[ xcpp_optind][ sp] & UCHARMAX;
     if (c == ':' || (cp = strchr( opts, c)) == NULL) {
         OPTERR( error2, c)
-        if (argv[ mcpp_optind][ ++sp] == '\0') {
-            mcpp_optind++;
+        if (argv[ xcpp_optind][ ++sp] == '\0') {
+            xcpp_optind++;
             sp = 1;
         }
         return  '?';
     }
     if (*++cp == ':') {
-        if (argv[ mcpp_optind][ sp+1] != '\0') {
-            mcpp_optarg = &argv[ mcpp_optind++][ sp+1];
-        } else if (argc <= ++mcpp_optind) {
+        if (argv[ xcpp_optind][ sp+1] != '\0') {
+            xcpp_optarg = &argv[ xcpp_optind++][ sp+1];
+        } else if (argc <= ++xcpp_optind) {
             OPTERR( error1, c)
             sp = 1;
             return  '?';
         } else {
-            mcpp_optarg = argv[ mcpp_optind++];
+            xcpp_optarg = argv[ xcpp_optind++];
         }
         sp = 1;
     } else {
-        if (argv[ mcpp_optind][ ++sp] == '\0') {
+        if (argv[ xcpp_optind][ ++sp] == '\0') {
             sp = 1;
-            mcpp_optind++;
+            xcpp_optind++;
         }
-        mcpp_optarg = NULL;
+        xcpp_optarg = NULL;
     }
     return  c;
 }
@@ -4940,7 +4940,7 @@ void    at_end( void)
 #endif
 }
 
-#if MCPP_LIB
+#if XCPP_LIB
 void    clear_filelist( void)
 /*
  * Free malloced memory for filename-list and directory-list.

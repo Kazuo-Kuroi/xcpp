@@ -3,7 +3,7 @@
 
 #define str( a)     # a
 #pragma setlocale( "japanese")              /* For Visual C */
-#pragma __setlocale( "sjis")                /* For MCPP     */
+#pragma __setlocale( "sjis")                /* For XCPP     */
 
 main( void)
 {

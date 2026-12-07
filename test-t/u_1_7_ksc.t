@@ -3,7 +3,7 @@
 
 #define str( a)     # a
 #pragma setlocale( "korean")                /* For Visual C */
-#pragma __setlocale( "ksc5601")             /* For MCPP     */
+#pragma __setlocale( "ksc5601")             /* For XCPP     */
 
     str( "± ");   /* 0xb1a0   */
 

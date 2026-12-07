@@ -61,7 +61,7 @@ Kiyoshi Matsui (kmatsui@t3.rim.or.jp)</h4>
 <dd><dl><dt><a name="toc.3.2.3" href="#3.2.3">3.2.3. Automatic Testing by GCC / testsuite</a>
 <dd><a name="toc.3.2.3.1" href="#3.2.3.1">3.2.3.1. TestSuite</a>
 <dd><a name="toc.3.2.3.2" href="#3.2.3.2">3.2.3.2. Installation to TestSuite and Testing</a>
-<dd><a name="toc.3.2.3.3" href="#3.2.3.3">3.2.3.3. <b>mcpp</b> Automatic Testing</a>
+<dd><a name="toc.3.2.3.3" href="#3.2.3.3">3.2.3.3. <b>xcpp</b> Automatic Testing</a>
 <dd><a name="toc.3.2.3.4" href="#3.2.3.4">3.2.3.4. TestSuite and Validation Suite</a></dl></dl>
 <dd><a name="toc.3.3" href="#3.3">3.3. Violation of syntax rules or Constraints and Diagnostic Messages</a>
 <dd><dl><dt><a name="toc.3.4" href="#3.4">3.4. Details</a>
@@ -134,6 +134,7 @@ Kiyoshi Matsui (kmatsui@t3.rim.or.jp)</h4>
 
 <h1><a name="1" href="#toc.1">1.  Standard C and Validation Suite</a></h1>
 <p>I completely rewrote DECUS cpp by Martin Minow to create a portable C preprocessor called <b>mcpp</b> V.2.  <b>mcpp</b> stands for 'Matsui cpp'.  This preprocessor is provided as source code and can be ported for various compiler systems by modifying some macros in header files on compilation.  In addition, execution programs has various behavioral modes such as Standard C (ISO/ANSI/JIS C) and others.  Among those modes, the Standard C mode literally implements strict Standard C preprocessing.</p>
+<p lang="en">xcpp (Xenon C Preprocessor) continues development as a fork of mcpp. This document was adapted from the upstream documentation.</p>
 <p>While implementing this preprocessor, I also created a testing tool called "Validation Suite for Standard C Conformance of Preprocessing".  This suite also covers C++.  This document explains the Validation Suite.  The Validation Suite is open to the public as an open-source-software along with this documentation under the BSD-style-license.</p>
 <br>
 
@@ -142,25 +143,25 @@ Kiyoshi Matsui (kmatsui@t3.rim.or.jp)</h4>
 <p>V.1.1 supports the C99 draft in August 1997 and is an update to V.1.0.  V.1.1 was also made public on NIFTY SERVE/FC/LIB 2 and vector/software pack in September, 1998.</p>
 <p>V.1.2 supports the official C++ Standard release and is a small update to V.1.1.  It also became available on NIFTY SERVE/FC/LIB 2 and vector/software pack in November 1998.</p>
 <p>V.1.3 supports the official C99 release and is an update to V.1.2.  In addition, behavioral test samples were rewritten so that they can be used by the GCC / testsuite.</p>
-<p>V.1.3, while it was under development, was adopted as the year 2002's "Exploratory Software Project" at the Information-technology Promotion Agency, Japan (IPA) by Yutaka Niibe Project Manager.  From July 2002 to February 2003, the development continued under the grants-in-aid from IPA and Niibe PM's advice.  The English version of the document was created under my supervision with the translation work outsourced to HighWell, Inc.  In February 2003, <b>mcpp</b> V.2.3 and Validation Suite V.1.3 were released on m17n.org.</p>
-<p>In addition, <b>mcpp</b> and Validation Suite were adopted as the year 2003's "Exploratory Software Project" by Hiroshi Ichiji Project Manager.  This allowed an update to V.2.4 and V.1.4. *1</p>
-<p><b>mcpp</b> and Validation Suite have been kept on updating after the project.  V.2.5 and V.1.5 were released in March 2005.  Validation Suite V.1.5 changed allocation of points and some other matters.  In July 2006, <b>mcpp</b> V.2.6 and Validation Suite V.1.5.1 are released.  Validation Suite V.1.5.1 updated the test result of the preprocessors.  In November 2006, <b>mcpp</b> V.2.6.2 and Validation Suite V.1.5.2 were released.  In April 2007, <b>mcpp</b> V.2.6.3 and Validation Suite V.1.5.3 were released.  V.1.5.2 and V.1.5.3 of Validation Suite have no substantial change.  They have only small updates of this document.
-In May 2007, <b>mcpp</b> V.2.6.4 was released, and in March 2008, <b>mcpp</b> V.2.7 and Validation Suite V.1.5.4 were released.  Validation Suite V.1.5.4 updated a few testcases and added test data on Visual C++ 2008.
-In May 2008, <b>mcpp</b> V.2.7.1 was released, and in November 2008, <b>mcpp</b> V.2.7.2 and Validation Suite V.1.5.5 were released. Validation Suite V.1.5.5 added test data on Wave V.2.0.</p>
+<p>V.1.3, while it was under development, was adopted as the year 2002's "Exploratory Software Project" at the Information-technology Promotion Agency, Japan (IPA) by Yutaka Niibe Project Manager.  From July 2002 to February 2003, the development continued under the grants-in-aid from IPA and Niibe PM's advice.  The English version of the document was created under my supervision with the translation work outsourced to HighWell, Inc.  In February 2003, <b>xcpp</b> V.2.3 and Validation Suite V.1.3 were released on m17n.org.</p>
+<p>In addition, <b>xcpp</b> and Validation Suite were adopted as the year 2003's "Exploratory Software Project" by Hiroshi Ichiji Project Manager.  This allowed an update to V.2.4 and V.1.4. *1</p>
+<p><b>xcpp</b> and Validation Suite have been kept on updating after the project.  V.2.5 and V.1.5 were released in March 2005.  Validation Suite V.1.5 changed allocation of points and some other matters.  In July 2006, <b>xcpp</b> V.2.6 and Validation Suite V.1.5.1 are released.  Validation Suite V.1.5.1 updated the test result of the preprocessors.  In November 2006, <b>xcpp</b> V.2.6.2 and Validation Suite V.1.5.2 were released.  In April 2007, <b>xcpp</b> V.2.6.3 and Validation Suite V.1.5.3 were released.  V.1.5.2 and V.1.5.3 of Validation Suite have no substantial change.  They have only small updates of this document.
+In May 2007, <b>xcpp</b> V.2.6.4 was released, and in March 2008, <b>xcpp</b> V.2.7 and Validation Suite V.1.5.4 were released.  Validation Suite V.1.5.4 updated a few testcases and added test data on Visual C++ 2008.
+In May 2008, <b>xcpp</b> V.2.7.1 was released, and in November 2008, <b>xcpp</b> V.2.7.2 and Validation Suite V.1.5.5 were released. Validation Suite V.1.5.5 added test data on Wave V.2.0.</p>
 <p>Note:</p>
 <p>*1 The overview of the Exploratory Software Project can be found below (in Japanese only).</p>
 <blockquote>
 <p><a href="http://www.ipa.go.jp/jinzai/esp/">http://www.ipa.go.jp/jinzai/esp/</a></p>
 </blockquote>
-<p><b>mcpp</b> from V.2.3 through V.2.5 had been located at:</p>
+<p><b>xcpp</b> from V.2.3 through V.2.5 had been located at:</p>
 <blockquote>
 <p>http://www.m17n.org/mcpp/</p>
 </blockquote>
-<p>In April 2006, <b>mcpp</b> project moved to:</p>
+<p>In April 2006, <b>xcpp</b> project moved to:</p>
 <blockquote>
 <p><a href="http://mcpp.sourceforge.net/">http://mcpp.sourceforge.net/</a></p>
 </blockquote>
-<p><b>mcpp</b> V.2.2 and Validation Suite V.1.2 are located in the following Vector's web site.  They are in the directory called dos/prog/c, but they are not for MS-DOS exclusively.  Sources are for UNIX, WIN32, MS-DOS.  The documents are Japanese only.</p>
+<p><b>xcpp</b> V.2.2 and Validation Suite V.1.2 are located in the following Vector's web site.  They are in the directory called dos/prog/c, but they are not for MS-DOS exclusively.  Sources are for UNIX, WIN32, MS-DOS.  The documents are Japanese only.</p>
 <blockquote>
 <a href="http://www.vector.co.jp/soft/dos/prog/se081188.html">http://www.vector.co.jp/soft/dos/prog/se081188.html</a><br>
 <a href="http://www.vector.co.jp/soft/dos/prog/se081189.html">http://www.vector.co.jp/soft/dos/prog/se081189.html</a><br>
@@ -386,7 +387,7 @@ pp-number .<br>
 <li>The size of long/unsigned long in C90 or the maximum integer type in C99 must not go below that of the target implementation in cross implementations.<br>
 </ol>
 <p>2 and 3 above are necessary only if they are implemented for existing implementations.  I expect that 2 will be standardized in the #line 123 "filename" format same as a source file.  3 is not necessary (logically, leaving convenience aside) for Standard C preprocessing.  4 can be written in the form such that special implementations are not required depending the source code (though implementations are easier for a basic character set if a table is used in the source code.)  5 will not be a problem since the integer type size for a host implementation is seldom smaller than that of target one in reality.</p>
-<p>Needless to say, <b>mcpp</b> was also created with a motive that these Standard C preprocessing specifications are independent of compiler proper (though there are many #if sections in order to assure the portability since this <b>mcpp</b> is intended to be ported to many compiler systems.)</p>
+<p>Needless to say, <b>xcpp</b> was also created with a motive that these Standard C preprocessing specifications are independent of compiler proper (though there are many #if sections in order to assure the portability since this <b>xcpp</b> is intended to be ported to many compiler systems.)</p>
 <br>
 
 <h2><a name="2.6" href="#toc.2.6">2.6. Function-like Macro Expansion</a></h2>
@@ -465,7 +466,7 @@ pp-number .<br>
 <p>In the Standard C preprocessing specification, the syntax is token-based while the semantics specification of # operators is suddenly character-based, losing logical consistency.</p>
 <p>Moreover, this example of the Standard assumes the specification, which is not necessarily clear from the Standard text.  It is an inappropriate example and should be deleted.</p>
 <p>Note:</p>
-<p>*1 <b>mcpp</b> was compelled to be implemented in the same way.</p>
+<p>*1 <b>xcpp</b> was compelled to be implemented in the same way.</p>
 
 <h3><a name="2.7.3" href="#toc.2.7.3">2.7.3. White Space Handling at Macro Re-definition</a></h3>
 <p>There is a similar specification to white space handling in operand of # operators with regards macro re-definition.  It is defined; "A macro re-definition must be equivalent to the original macro.  In order to be equivalent, the number and name of parameters must be the same and the replacement list must have the same spellings.  However, in the case of white spaces in the replacement list, their existence must be the same though the number can be different."</p>
@@ -746,7 +747,7 @@ fprintf(stderr, "X = %d\n", x);
 <p>C99 mentions an extension operator called _Pragma which is converted into #pragma foo bar if written as _Pragma( "foo bar").  In C90, the argument for the #pragma line does not get macro-expanded and the line similar to a #pragma directive as a result of macro expansion is not handled as a directive and cannot write #pragma in the replacement list of macro definition.  On the other hand, the _Pragma expression can be written in the macro replacement list and #pragma which came from its result is handled as a directive.  The extension by _Pragma tries to improve the portability of cumbersome #pragma.</p>
 <p>It is simpler to make a modification that the argument of #pragma is subject to macro expansion, without this type of irregular extension.  It will largely achieve the intention of portability improvement.  However, in that case, there still remains a constraint that #pragma cannot be written in a macro and there will be an issue that the argument of #pragma which must not be macro-expanded has to have its name changed to start with __ in order to separate from the user name space.  Though _Pragma() operator is irregular, its implementation is not so troublesome and it is a reasonable specification.</p>
 <p>There are too many issues on the introduction of Unicode.  First of all, implementations must prepare a huge table for multi-byte characters and Unicode conversion, causing large overheads.  It is virtually impossible to implement it on the systems with 16 bits and less.  There are systems that do not handle Unicode.  In addition, there are many cases that a Unicode and a multi-byte character do not have a one-on-one mapping.  It seems too aggressive to place Unicode in a C language standard in the name of programming language internationalization.</p>
-<p>In C99, UCN handling drastically reduced compared with the draft in November, 1997 and C++ Standard.  The preprocessing load became small relatively.  Therefore, a certain implementation became possible in <b>mcpp</b> as well. *1</p>
+<p>In C99, UCN handling drastically reduced compared with the draft in November, 1997 and C++ Standard.  The preprocessing load became small relatively.  Therefore, a certain implementation became possible in <b>xcpp</b> as well. *1</p>
 <p>However, there are still some large loads on compiler proper.  Also, since these are unreadable expressions, I expect that they will end up not being used much as trigraphs. *2</p>
 <p>Note:</p>
 <p>*1 In the draft in November, 1997, almost same as C++ Standard, it was supposed to be that the extended characters which are not in the basic source character set are all converted into UCN in translation phase 1 and converted again into the execution character set at phase 5.</p>
@@ -778,7 +779,7 @@ fprintf(stderr, "X = %d\n", x);
 <li>Trigraphs should be abolished as they are not used in Europe.<br>
 </ol>
 <p>These are all intended to reorganize irregular rules and make preprocessing specifications simple and clear.  There is no doubt that these will make preprocessing easier to understand.  On the contrary, there should be little annoyance.</p>
-<p>I believe that <b>mcpp</b> V.2 implemented all preprocessing specifications in Standard C in the Standard mode including the parts I do not think highly of.  In the 'post-Standard' mode, preprocessing with modifications above is implemented (also excluding UCN, the use of multi-byte characters in an identifier.)</p>
+<p>I believe that <b>xcpp</b> V.2 implemented all preprocessing specifications in Standard C in the Standard mode including the parts I do not think highly of.  In the 'post-Standard' mode, preprocessing with modifications above is implemented (also excluding UCN, the use of multi-byte characters in an identifier.)</p>
 <p>Amendment 1 and Corrigendum 1 in C90 took the direction of increasing the irregularity of preprocessing rather than cleaning it up.</p>
 <p>C99 added various new features, but did not clean up the confusion of logic above either, unfortunately. *1</p>
 <p>Regarding the specifications added in C99, I have the following request.</p>
@@ -815,7 +816,7 @@ fprintf(stderr, "X = %d\n", x);
 <p>Files with a number succeeding n_, i_, m_ or e_ are samples that test preprocessing in C90 and common preprocessing specifications in C90 and C99.  Among header files, pragmas.h, ifdef15.h, ifdef31.h, ifdef63.h, long4095.h and nest9.h to nest15.h are samples to test C99 preprocessing specifications and others are for common specifications in C90 and C99.</p>
 <p>Files with alphabetics other than std or post after n_, i_, e_, or u_, are samples for C99 and C++.  n_dslcom.t, n_ucn1.t, e_ucn.t and u_concat.t are samples to test preprocessing specifications common in C99 and C++98, n_bool.t, n_cnvucn.t, n_cplus.t, e_operat.t and u_cplus.t for C++, and the rest for C99.</p>
 <p>The file named ?_std.t combines pieces of files in C90 together.<br>
-?_std99.t is an equivalent for C99.  ?_post.t and ?_post99.t files are bonus files and used for testing <b>mcpp</b> in the 'post-Standard ' mode.</p>
+?_std99.t is an equivalent for C99.  ?_post.t and ?_post99.t files are bonus files and used for testing <b>xcpp</b> in the 'post-Standard ' mode.</p>
 <p>The files named u_*.t are bonus files and the pieces of files to test undefined behaviors.  undefs.t combines those as one file.  unbal?.h is a header file used in those.  unspcs.t tests unspecified behaviors and warns.t does not belong to any of the above, but is the file describing texts for which warnings are desirable.  unspcs.t and warns.t are also bonus.  Files named m_*.t are samples for several encodings as multi-byte character and wide character sets.  It is desirable to process many encodings properly.  m_*.t belong to quality test items like u_*.t.</p>
 <p>misc.t, recurs.t and trad.t are real bonuses.  misc.t is a collection of what is in Standards and other documentation, tests with different results depending on the internal representation of the integer type, tests related to translation phase 5 or 6, tests for enhanced functions, and others.  recurs.t is a special case of recursive macro, and trad.t is a sample for the old "Reiser model cpp".</p>
 
@@ -905,12 +906,12 @@ paste -d'\0' side_cpp *.sum &gt; cpp_test.sum
 
 <h4><a name="3.2.3.1" href="#toc.3.2.3.1">3.2.3.1. TestSuite</a></h4>
 <p>GCC source contains something called testsuite.  Do 'make check' after compiling the GCC source files, testcases of this testsuite are checked one after another and the results are reported.</p>
-<p>My Validation Suite, since V.1.3, was appended the edition which is rewritten so that it could be used as testsuite of GCC.  Putting this in testsuite allows automatic checking by 'make check'.  While the cpp_test tool in <a href=#3.2.2>3.2.2</a> can test only samples with n_* or i_* as a name, testsuite allows samples which require diagnostic messages such as e_*, w_*, and u_* to be tested automatically.  This set of testcases is applicable to cpp0 (cc1, cc1plus) of GCC 2.9x and later and <b>mcpp</b>.</p>
+<p>My Validation Suite, since V.1.3, was appended the edition which is rewritten so that it could be used as testsuite of GCC.  Putting this in testsuite allows automatic checking by 'make check'.  While the cpp_test tool in <a href=#3.2.2>3.2.2</a> can test only samples with n_* or i_* as a name, testsuite allows samples which require diagnostic messages such as e_*, w_*, and u_* to be tested automatically.  This set of testcases is applicable to cpp0 (cc1, cc1plus) of GCC 2.9x and later and <b>xcpp</b>.</p>
 <p>Here, I will explain how to use the Validation Suite in GCC / testsuite.</p>
 <p>The cpp-test directory of the Validation Suite is the edition for GCC / testsuite created by rewriting the test-t and test-l directories and cpp-test contains each directory of test-t and test-l.</p>
 <p>GCC / testsuite, however, cannot change the execution environment.  The files named m_* or u_1_7_* are the testcases for several multi-byte character encodings.  Since those testcases need different environments each other for at least GCC 3.3 or former, those are excluded from this testsuite edition. *1</p>
-<p>GCC and testsuite specifications have been changed many times thus far and are expected to be changed in the future as well.  It may require a partial fix to the Validation Suite accordingly, especially in case of addition or change of diagnostics.  However, no extensive fix seems to be necessary so far unless the version of GCC is extremely old.  The testcases in cpp-test have been verified in each cpp0 (cc1, cc1plus) of GCC 2.95.3, 3.2, 3.3.2, 3.4.3, 4.0.2 and 4.1.1, and <b>mcpp</b>.</p>
-<p>Runtime options cannot be changed in the testsuite depending on the target implementation.  As a matter of fact, multiple standards coexist and it is necessary to specify a version of the standard using the 'std=' option.  However, this option does not exist in older versions of GCC.  Therefore, my testsuite applies to GCC 2.9x and later and <b>mcpp</b> V.2.3 and later.</p>
+<p>GCC and testsuite specifications have been changed many times thus far and are expected to be changed in the future as well.  It may require a partial fix to the Validation Suite accordingly, especially in case of addition or change of diagnostics.  However, no extensive fix seems to be necessary so far unless the version of GCC is extremely old.  The testcases in cpp-test have been verified in each cpp0 (cc1, cc1plus) of GCC 2.95.3, 3.2, 3.3.2, 3.4.3, 4.0.2 and 4.1.1, and <b>xcpp</b>.</p>
+<p>Runtime options cannot be changed in the testsuite depending on the target implementation.  As a matter of fact, multiple standards coexist and it is necessary to specify a version of the standard using the 'std=' option.  However, this option does not exist in older versions of GCC.  Therefore, my testsuite applies to GCC 2.9x and later and <b>xcpp</b> V.2.3 and later.</p>
 <p>Testsuite is executed by interpreting the comments in the following format written in the testcase.  This is a comment which does not affect tests in other compiler systems.</p>
 <pre style="color:navy">
 /* { dg-do preprocess } */
@@ -961,18 +962,18 @@ runtest --tool gcc --srcdir /usr/local/gcc-3.4.3-src/gcc/testsuite cpp-test.exp
 <p>The argument 'gcc' of "runtest --tool gcc" should be exactly 'gcc'.  If the name of the compiler to be tested is not 'gcc', for example 'cc' or 'gcc-3.4.3', you should make symbolic link so that the compiler is invoked by the name of 'gcc'.</p>
 <p>Also, cpp-test contains the testcases for warnings in the cases where it is thought to be desirable for a preprocessor to issue a warning.  The GCC preprocessor passes less than a half of those cases, however, not passing does not mean that the behavior is wrong or that the preprocessor was not compiled properly.  This is not the issue of being right or wrong, but rather of the "quality" of the preprocessor.</p>
 
-<h4><a name="3.2.3.3" href="#toc.3.2.3.3">3.2.3.3. <b>mcpp</b> Automatic Testing</a></h4>
-<p>This cpp-test can test <b>mcpp</b> also.  Therefore, substituting the GCC preprocessing with <b>mcpp</b> and calling</p>
+<h4><a name="3.2.3.3" href="#toc.3.2.3.3">3.2.3.3. <b>xcpp</b> Automatic Testing</a></h4>
+<p>This cpp-test can test <b>xcpp</b> also.  Therefore, substituting the GCC preprocessing with <b>xcpp</b> and calling</p>
 <pre style="color:navy">
 make check-gcc RUNTESTFLAGS=cpp-test.exp
 </pre>
-<p>in the gcc directory checks <b>mcpp</b> of Standard mode automatically.  Tests can be done also using runtest command in any directory.</p>
+<p>in the gcc directory checks <b>xcpp</b> of Standard mode automatically.  Tests can be done also using runtest command in any directory.</p>
 <pre style="color:navy">
 runtest --tool gcc --srcdir /usr/local/gcc-3.4.3-src/gcc/testsuite cpp-test.exp
 </pre>
-<p>If <b>mcpp</b> is executed in GCC 3 or 4, all testcases for cpp-test except one should pass.  There is another testcase which does not pass when executed in GCC 2.  However, it is because gcc calls <b>mcpp</b> with the -D__cplusplus=1 option and not <b>mcpp</b>'s fault.</p>
-<p>Please refer to <a href="mcpp-manual.html#3.9.5">mcpp-manual.html#3.9.5</a> and <a href="mcpp-manual.html#3.9.7">mcpp-manual.html#3.9.7</a> for how to substitute the preprocessing with <b>mcpp</b>.  To apply the testsuite, <b>mcpp</b> startup needs the -23j options to be set.  -2 is an option to enable digraph and -3 is one to enable trigraphs.  -j is an option for not adding information such as source lines to diagnostic message output.  Do not use other options.  Additionally, testsuite can test <b>mcpp</b> in standard mode only, no other.</p>
-<p>The method above is done after the make with GCC, however, automatic testing can be done by 'configure' and 'make' of <b>mcpp</b> itself as long as GCC / testsuite is installed and is ready to execute.  This case is the easiest as 'make check' automatically performs necessary settings.  See the INSTALL in <b>mcpp</b> for this method.</p>
+<p>If <b>xcpp</b> is executed in GCC 3 or 4, all testcases for cpp-test except one should pass.  There is another testcase which does not pass when executed in GCC 2.  However, it is because gcc calls <b>xcpp</b> with the -D__cplusplus=1 option and not <b>xcpp</b>'s fault.</p>
+<p>Please refer to <a href="xcpp-manual.html#3.9.5">xcpp-manual.html#3.9.5</a> and <a href="xcpp-manual.html#3.9.7">xcpp-manual.html#3.9.7</a> for how to substitute the preprocessing with <b>xcpp</b>.  To apply the testsuite, <b>xcpp</b> startup needs the -23j options to be set.  -2 is an option to enable digraph and -3 is one to enable trigraphs.  -j is an option for not adding information such as source lines to diagnostic message output.  Do not use other options.  Additionally, testsuite can test <b>xcpp</b> in standard mode only, no other.</p>
+<p>The method above is done after the make with GCC, however, automatic testing can be done by 'configure' and 'make' of <b>xcpp</b> itself as long as GCC / testsuite is installed and is ready to execute.  This case is the easiest as 'make check' automatically performs necessary settings.  See the INSTALL in <b>xcpp</b> for this method.</p>
 
 <h4><a name="3.2.3.4" href="#toc.3.2.3.4">3.2.3.4. TestSuite and Validation Suite</a></h4>
 <p>GCC has had testsuite for a long time, but very few samples about preprocessing up to V.2.9x.  You can see how little attention preprocessing was paid to.  The number of testcases for preprocessing increased quite a lot in V.3.x.  You can tell preprocessing was given more importance as it was completely changed with up-to-date preprocessor source and documents.</p>
@@ -985,9 +986,9 @@ runtest --tool gcc --srcdir /usr/local/gcc-3.4.3-src/gcc/testsuite cpp-test.exp
 <p>In addition, most of these testcases are valid only in GCC and cannot be used in other compiler systems.  Also, testcases for GCC 3 contain many testcases which cannot be applied to even GCC 2 / cpp.  The reason is the differences in preprocessing output spacing and diagnostic messages.</p>
 <p>On the other hand, my Validation Suite was originally written by myself only in order to debug my preprocessor and rewritten so that the entire preprocessing specifications are tested.  Many samples are organized systematically on the whole.</p>
 <p>It will have considerable meaning to add these systematic testcases to GCC / testsuite.</p>
-<p>Also, my testsuite edition of Validation Suite is written so that it can test three preprocessors, GCC 2.9x / cpp, GCC 3.x, 4.x / cc1 (cc1plus), and <b>mcpp</b>.  In other words, the use of the regular expression facility in DejaGnu and Tcl can absorb the implementation differences in preprocessing output spacing and diagnostic messages. *1</p>
-<p>Below are the results of applying the testsuite edition of the Validation Suite to these three preprocessors (tested <b>mcpp</b> in March, 2007, others in October, 2006).</p>
-<p>Below is the case where the preprocessor is replaced by <b>mcpp</b> V.2.6.3 in GCC 4.1.1.</p>
+<p>Also, my testsuite edition of Validation Suite is written so that it can test three preprocessors, GCC 2.9x / cpp, GCC 3.x, 4.x / cc1 (cc1plus), and <b>xcpp</b>.  In other words, the use of the regular expression facility in DejaGnu and Tcl can absorb the implementation differences in preprocessing output spacing and diagnostic messages. *1</p>
+<p>Below are the results of applying the testsuite edition of the Validation Suite to these three preprocessors (tested <b>xcpp</b> in March, 2007, others in October, 2006).</p>
+<p>Below is the case where the preprocessor is replaced by <b>xcpp</b> V.2.6.3 in GCC 4.1.1.</p>
 <pre style="color:navy">
             === gcc Summary ===
 
@@ -1148,7 +1149,7 @@ gcc version 2.95.3 20010315 (release)
 <p>From K&amp;R 1st to C90, comments started with /* and ended with */. *1</p>
 <p>However, C99 started supporting C++ style of comment, //. *2</p>
 <p>Scoring: 4.</p>
-<p>In C90, this should be processed as just a sequence of pp-token '/' and '/', not a comment.  However, as implementations which handle // as comments even prior to C99 were common, <b>mcpp</b> treats this as a comment and issues a warning in C90 mode.</p>
+<p>In C90, this should be processed as just a sequence of pp-token '/' and '/', not a comment.  However, as implementations which handle // as comments even prior to C99 were common, <b>xcpp</b> treats this as a comment and issues a warning in C90 mode.</p>
 <p>Note:</p>
 <pre>
 *1 C90 6.1.9 Comments
@@ -1784,7 +1785,7 @@ This specification, however, has disappeared in C++ Standard.</p>
 *1 C90 6.8.3 Macro replacement -- Constraints
    C99 6.10.3 Macro replacement -- Constraints
 </pre>
-*2  However, many compiler systems issue a warning and accept redefinition.  So does <b>mcpp</b> starting with V.2.4, to maintain compatibility with existing compiler systems.</p>
+*2  However, many compiler systems issue a warning and accept redefinition.  So does <b>xcpp</b> starting with V.2.4, to maintain compatibility with existing compiler systems.</p>
 
 <h4>n.19.1. Differences in white spaces before and after a replacement list</h4>
 <p>Re-definition where only the number of white spaces are different, is allowed.</p>
@@ -1990,7 +1991,7 @@ This specification, however, has disappeared in C++ Standard.</p>
 </pre>
 <p>*2  Refer to <a href="#2.7.6">2.7.6</a>.</p>
 <p>*3  At the newsgroup comp.std.c, there has been some controversy on the Standard's specification about recursive macro expansion.  Mainly two interpretations have been insisted on this subject.  recurs.t is one of the samples used in the discussion.  Refer to the comment in recurs.t.  This Validation Suite does not evaluate preprocessors behavior on this sample.</p>
-<p><b>mcpp</b> V.2.4.1 or later in Standard mode implements the two ways of recursive macro expansion.  <b>mcpp</b> sets, by default, the range of non-re-replacing of the same name as wide as the explanation above 1-5, and expands this sample as 'NIL(42)'.  <b>mcpp</b> sets, by '-@compat' option, the range narrower, and expands this sample as '42'.  The difference of these two specifications appears, in 3 above, when the first half of a function-like macro call of A is in the replacement list of B.  <b>mcpp</b>, by default, prohibit re-replacing of A even if only the name of A is in the replacement list of B.  On the other hand, <b>mcpp</b>, by -@compat option, prohibit re-replacing if and only the name of A and the arguments list with '(', ')' surrounding it are all in the replacement list of B, and does not distinguish whether the name is in the source file or not.</p>
+<p><b>xcpp</b> V.2.4.1 or later in Standard mode implements the two ways of recursive macro expansion.  <b>xcpp</b> sets, by default, the range of non-re-replacing of the same name as wide as the explanation above 1-5, and expands this sample as 'NIL(42)'.  <b>xcpp</b> sets, by '-@compat' option, the range narrower, and expands this sample as '42'.  The difference of these two specifications appears, in 3 above, when the first half of a function-like macro call of A is in the replacement list of B.  <b>xcpp</b>, by default, prohibit re-replacing of A even if only the name of A is in the replacement list of B.  On the other hand, <b>xcpp</b>, by -@compat option, prohibit re-replacing if and only the name of A and the arguments list with '(', ')' surrounding it are all in the replacement list of B, and does not distinguish whether the name is in the source file or not.</p>
 
 <h4>n.26.1. No re-expansion for direct recursive object-like macros</h4>
 <p>This is an example of direct recursion for object-like macros.</p>
@@ -2979,20 +2980,20 @@ q.4.* are regarding documents.</p>
 #endif
 </pre>
 <p>some implementations automatically do not access this for a second time.</p>
-<p>In <b>mcpp</b>, there is a #pragma directive which makes many header files combined as one file as a "pre-preprocess."  In other words, this is the functionality to preprocess the header included by #include to output and add the #define directives which appeared there to the combined output.  Including this is enough in compiling the original source.  This way, the size of the header file gets smaller since comments, #if, and macro calls disappear.  There is only one file to access.  As a result, preprocessing speed is faster.</p>
+<p>In <b>xcpp</b>, there is a #pragma directive which makes many header files combined as one file as a "pre-preprocess."  In other words, this is the functionality to preprocess the header included by #include to output and add the #define directives which appeared there to the combined output.  Including this is enough in compiling the original source.  This way, the size of the header file gets smaller since comments, #if, and macro calls disappear.  There is only one file to access.  As a result, preprocessing speed is faster.</p>
 <p>Some implementations are equipped with a header pre-compilation feature.  This seems to have been introduced to process huge header files in C++, however, there is a tendency that the size of pre-compiled header gets larger than the total of original header files.  The speed improvement cannot be seen very much in C, at least.  The content of the pre-compiled header depends on the internal specification of compiler-proper.  And the fact that it becomes a black box, which a user cannot see, is also a drawback.</p>
 <p>In any case, above are all intended to speed up preprocessing and nothing else.  Therefore, these features are not evaluated here, but rather in <a href=#q.3.1>q.3.1</a>.</p>
 <p>Some implementations have #pragma which specifies the encoding of multi-byte characters.  It is complete as a method of passing along the encoding of source files to a preprocessor or compiler.</p>
-<p><b>mcpp</b> also has #pragma which traces preprocessing and outputs debug information.  As no debugging can be performed for preprocessing using a regular debugger, this is an important feature that can be done only in a preprocessor.  This feature is easier to use since debug points can be restricted by using #pragma rather than specifying an option.</p>
+<p><b>xcpp</b> also has #pragma which traces preprocessing and outputs debug information.  As no debugging can be performed for preprocessing using a regular debugger, this is an important feature that can be done only in a preprocessor.  This feature is easier to use since debug points can be restricted by using #pragma rather than specifying an option.</p>
 <p>Some implementations implement what is normally specified as an option at compilation by #pragma such as error and warning control specification.  While #pragma has merits of no portability issues in as far as Standard C compliant implementations are concerned and of being able to specify the location on source, it has the demerit that the source files have to be rewritten when making changes to it.  If this were to be implemented, it should be done so in addition to the implementation of the compilation option.</p>
 <p>There are not very many other #pragma which are processed in preprocessing.</p>
-<p>By the way, #pragma sub-directives are implementation-defined and have a possibility of name collision between implementations.  Some device to avoid name collision is desirable.  GCC 3 uses the name GCC as '#pragma GCC poison'.  This is a good idea.  <b>mcpp</b> has adopted this idea as '#pragma MCPP debug' since V.2.5.</p>
+<p>By the way, #pragma sub-directives are implementation-defined and have a possibility of name collision between implementations.  Some device to avoid name collision is desirable.  GCC 3 uses the name GCC as '#pragma GCC poison'.  This is a good idea.  <b>xcpp</b> has adopted this idea as '#pragma XCPP debug' since V.2.5.</p>
 <p>Scoring: 10.</p>
 
 <h4>q.2.9. Extended functionalities</h4>
 <p>Although extended functionalities should be implemented as #pragma sub-directives, some preprocessors implement directives other than #pragma as proposals of new preprocessing specifications.</p>
 <p>In Linux system headers, GCC / #include_next directive is used.  Using of this directive means, however, organization of the system headers are unnecessarily complicated, and is not praiseworthy.  GCC implements also non-Standard directives such as #warning, #assert, etc. whose needs are not high.</p>
-<p>GCC / cc1 has a "traditional" mode option other than the standard behavioral mode.  <b>mcpp</b> has options for various behavioral specifications.  Those experiments also have some meanings.</p>
+<p>GCC / cc1 has a "traditional" mode option other than the standard behavioral mode.  <b>xcpp</b> has options for various behavioral specifications.  Those experiments also have some meanings.</p>
 <p>Scoring: 6.</p>
 
 <h3><a name="4.5.3" href="#toc.4.5.3">4.5.3. Efficiency and others</a></h3>
@@ -3000,7 +3001,7 @@ q.4.* are regarding documents.</p>
 <h4><a name="q.3.1">q.3.1. Processing speed</a></h4>
 <p>Though the accuracy of processing and diagnosis is the most important thing, the faster the speed is, the better.</p>
 <p>The #pragma and option to improve speed are called out to find out the result of the speed.</p>
-<p>Scoring: 20.  The speed of the program that does nothing but copying input to output is set as 20 points.  Comparative scoring is done speed relative to this benchmark.  Refer to <a href="#6.2">6.2</a> for concrete measurements.  Since the absolute speed varies depending on hardware, comparison should be done with same level of hardware.  In addition, the speed of processing same program depends on the amount of standard headers to be read.  Comparison should be done with <b>mcpp</b> as a point of reference.</p>
+<p>Scoring: 20.  The speed of the program that does nothing but copying input to output is set as 20 points.  Comparative scoring is done speed relative to this benchmark.  Refer to <a href="#6.2">6.2</a> for concrete measurements.  Since the absolute speed varies depending on hardware, comparison should be done with same level of hardware.  In addition, the speed of processing same program depends on the amount of standard headers to be read.  Comparison should be done with <b>xcpp</b> as a point of reference.</p>
 <p>In order to measure time, the time command (built-in command in bash or tcsh) is used for UNIX systems.  On the Windows systems, there is a time command in bash if CygWIN is installed.  Also, WindowsNT has a similar command called TimeThis in the "resource kit."  On systems where these are not available, compile tool/clock_of.c for use (though it is rather inaccurate.) *1</p>
 <p>Since preprocessing is usually done in an instant on recent hardware, it is hard to measure the time of preprocessing.
 On Windows, the inclusion of Windows.h is a very heavy task, fortunately or unfortunately, and can be used to measure it.
@@ -3013,7 +3014,7 @@ On UNIX-like systems, we have to find some relatively heavy task from glibc sour
 <p>As preprocessing is a part of compilation, the memory usage for overall compiler system actually becomes an issue.  Since the compiler proper itself eats up more memory usually in case preprocessing is performed by an independent preprocessor, memory usage by a preprocessor shall not be a problem.  However, in case there are many macro definitions and such, a preprocessor may consume more memory.  Memory usage includes not only the size of a program, but also data area usage.</p>
 <p>Scoring: 20.
 There is no appropriate command to measure memory usage of a program.
-On UNIX-like systems, we can roughly know the memory usage of cc1 or mcpp by 'top' command while doing 'make' of some large software such as glibc or firefox.
+On UNIX-like systems, we can roughly know the memory usage of cc1 or xcpp by 'top' command while doing 'make' of some large software such as glibc or firefox.
 On Windows, memory usage of a preprocessor can be roughly known by 'task manager' about inclusion of Windows.h.</p>
 
 <h4>q.3.3. Portability</h4>
@@ -3081,7 +3082,7 @@ On Windows, memory usage of a preprocessor can be roughly known by 'task manager
 <p>Although some implementations define <tt>__cplusplus</tt> using the -D option, it is inappropriate, as it becomes one of the user-defined macros.</p>
 <p>Although whether each of ::, .*, and -&gt;* should be treated as one token is hardly an issue in preprocessing, handling it correctly is always the best.</p>
 <p>Therefore, in order to share a preprocessor among C90 (C95), C99, and C++, a decent implementation seems to use a runtime option and change processing to accommodate differences above.</p>
-<p>Please note that <b>mcpp</b> does not support the following two points among the specifications above since implementing them is too much burden for the value.  I believe what I have is almost enough in practice.</p>
+<p>Please note that <b>xcpp</b> does not support the following two points among the specifications above since implementing them is too much burden for the value.  I believe what I have is almost enough in practice.</p>
 <ol>
 <li>The conversion to UCN in translation phase 1 is not implemented.  The C++ Standard states that UCN conversion does not necessarily have to be performed as long as the same outcome is obtained.  Apart from the practical use, however, no same outcome would be obtained without conversions, strictly speaking.  You can see this if you think about the character constant comparison between UCNs and multi-byte characters in the #if expression.  In the stringizing by the # operator also, a problem occurs in a narrow sense. *9<br>
 <br>
@@ -3469,7 +3470,7 @@ DECUS cpp original version by Martin Minow (June 1985.)  It was ported to some s
     C++:    cpp -23+ -S199711L -W15
 </pre>
 <blockquote>
-Open-source-software by kmatsui (August, 1998.)  Called <b>mcpp</b>.  Rewrite of DECUS cpp.
+Open-source-software by kmatsui (August, 1998.)  Called <b>xcpp</b>.  Rewrite of DECUS cpp.
 I have compiled with GCC on Linux and used the executable for this test.
 </blockquote>
 
@@ -3551,14 +3552,14 @@ Open-source-software by Hartmut Kaiser (January, 2004.)  A portable compiler-ind
 
 <pre>
 10 :    FreeBSD, Linux, CygWIN   / GCC 2.95, 3.2
-    WIN32, MS-DOS   / Visual C 2003, BCC, etc.  / mcpp_std (V.2.4)
-    C95:    mcpp_std -23 (-S1 -V199409L) -W31
+    WIN32, MS-DOS   / Visual C 2003, BCC, etc.  / xcpp_std (V.2.4)
+    C95:    xcpp_std -23 (-S1 -V199409L) -W31
             gcc -ansi -Wp,-2,-W31
-    C99:    mcpp_std -23 (-S1) -V199901L -W31
-    C++:    mcpp_std -23+ -V199711L -W31
+    C99:    xcpp_std -23 (-S1) -V199901L -W31
+    C++:    xcpp_std -23+ -V199711L -W31
 </pre>
 <blockquote>
-<b>mcpp</b> V.2.4 (February, 2004), in Standard mode.  Compiled with Linux / GCC.
+<b>xcpp</b> V.2.4 (February, 2004), in Standard mode.  Compiled with Linux / GCC.
 </blockquote>
 
 <pre>
@@ -3618,14 +3619,14 @@ Used with configuration files for header files of GCC and Visual C++.
 
 <pre>
 17: FreeBSD, Linux, Mac OS X, CygWIN, MinGW / GCC 2.95-4.1
-    WIN32  / Visual C 2003-2008, BCC, LCC-Win32     / mcpp (V.2.7.2)
-    C95:    mcpp -23 (-S1 -V199409L) -W31
+    WIN32  / Visual C 2003-2008, BCC, LCC-Win32     / xcpp (V.2.7.2)
+    C95:    xcpp -23 (-S1 -V199409L) -W31
             gcc -ansi -Wp,-2,-W31,-fno-dollars-in-identifiers
-    C99:    mcpp -23 (-S1) -V199901L -W31
-    C++:    mcpp -23+ -V199711L -W31
+    C99:    xcpp -23 (-S1) -V199901L -W31
+    C++:    xcpp -23+ -V199711L -W31
 </pre>
 <blockquote>
-<b>mcpp</b> V.2.7.2 (2008/11)¡£
+<b>xcpp</b> V.2.7.2 (2008/11)¡£
 </blockquote>
 <br>
 
@@ -3976,7 +3977,7 @@ gtotal  962   483 857 646 769 840 760 708 661 643 921 846 734 665 846 734 749 93
 <p>1 : Linux / / DECUS cpp</p>
 <blockquote>
 <p>This was written around the early stage of ANSI draft and the Standard conformance level is low by now. Diagnostic messages are adequate, however, there is almost no documentation. It is a well-structured stable program.</p>
-<p>The portability of source is high and it has been ported to some compiler systems. The source code is easy to read as if reading a textbook and you can learn a lot from by just reading it. I modeled <b>mcpp</b> after this source.</p>
+<p>The portability of source is high and it has been ported to some compiler systems. The source code is easy to read as if reading a textbook and you can learn a lot from by just reading it. I modeled <b>xcpp</b> after this source.</p>
 </blockquote>
 
 <p>3 : WIN32 / Borland C++ V.5.5J / cpp32</p>
@@ -3988,7 +3989,7 @@ gtotal  962   483 857 646 769 840 760 708 661 643 921 846 734 665 846 734 749 93
 
 <p>4 : Linux, CygWIN / GCC V.2.95.3 / cpp0</p>
 <blockquote>
-<p>The C90 and C95 Standard conformance level is quite high and diagnostic messages are accurate. The behavior is near stable and the speed is extremely fast. There are plentiful options which are almost too abundant. <b>mcpp</b> also modeled after some of those options.</p>
+<p>The C90 and C95 Standard conformance level is quite high and diagnostic messages are accurate. The behavior is near stable and the speed is extremely fast. There are plentiful options which are almost too abundant. <b>xcpp</b> also modeled after some of those options.</p>
 <p>Though there were a few painful bugs in older versions, V.2.95 has almost no bugs.</p>
 <p>The remaining issues are that new specifications in C99 and C++98 have not been implemented, there are not enough diagnostic messages, documentation is lacking, there are many extension features against Standards which do not use #pragma, that many obsolete pre-Standard specifications are hidden, and that multi-byte character encoding support is half-finished and does not reach practical level.</p>
 <p>The cpp.info document is excellent as the explanation of overall GCC/cpp and Standard C preprocessing. However, it is really too bad that documentation for implementation-defined areas do not exist in CygWIN, FreeBSD, or Linux. "Portability" is not only for programs.</p>
@@ -4030,8 +4031,8 @@ On 2008, however, number of macros with '$' suddenly increased for some reason.
 <p>9 : WIN32, Linux, etc. / / wave (V.1.0)</br>
 16: WIN32, Linux, etc. / / wave (V.2.0)</p>
 <blockquote>
-<p>This preprocessor has been developed for "meta-programming" of C++ STL as a primary purpose.  Wave has an unique construction: it is consisted of mainly C++ libraries, and its source is consisted of mainly header files. The examples of meta-programming use recursive macros heavily, and Wave expands those macros as GCC / cpp or -@compat option of <b>mcpp</b>, i.e. limiting the scope of "inhibition of once-replaced macro's re-replacement" narrower than the Standard's wording. (see <a href=#3.4.26>3.4.26</a>.)</p>
-<p>Wave intends also to be used as a usual preprocessor, and intends conforming to C++98 and C99.  Though the degree of perfection was not high in V.1.0, it was greatly improved in V.2.0.  It was reported that a lot of bugs were fixed after V.1.0 using the validation suite of <b>mcpp</b>.  Further improvement of diagnostics and documents are still desired.  Another problem is that a few mistakes are found in the author's interpretation of the Standards expressed in wave's diagnostics and its accompanying testcases.</p>
+<p>This preprocessor has been developed for "meta-programming" of C++ STL as a primary purpose.  Wave has an unique construction: it is consisted of mainly C++ libraries, and its source is consisted of mainly header files. The examples of meta-programming use recursive macros heavily, and Wave expands those macros as GCC / cpp or -@compat option of <b>xcpp</b>, i.e. limiting the scope of "inhibition of once-replaced macro's re-replacement" narrower than the Standard's wording. (see <a href=#3.4.26>3.4.26</a>.)</p>
+<p>Wave intends also to be used as a usual preprocessor, and intends conforming to C++98 and C99.  Though the degree of perfection was not high in V.1.0, it was greatly improved in V.2.0.  It was reported that a lot of bugs were fixed after V.1.0 using the validation suite of <b>xcpp</b>.  Further improvement of diagnostics and documents are still desired.  Another problem is that a few mistakes are found in the author's interpretation of the Standards expressed in wave's diagnostics and its accompanying testcases.</p>
 </blockquote>
 
 <p>11 : Linux / GCC V.3.4.3 / cc1, cc1plus<br>
@@ -4041,9 +4042,9 @@ On 2008, however, number of macros with '$' suddenly increased for some reason.
 <p>V.4.1 has not big differences from V.3.4 as for preprocessing.</p>
 </blockquote>
 
-<p>2 : FreeBSD, DJGPP, WIN32, MS-DOS, OS-9/09 / / <b>mcpp</b> (V.2.0)<br>
-10 : FreeBSD, Linux, CygWIN, WIN32, MS-DOS / / <b>mcpp</b> (V.2.4)<br>
-17 : FreeBSD, Linux, Mac OS X, CygWIN, MinGW, WIN32 / / <b>mcpp</b> (V.2.7.2)</p>
+<p>2 : FreeBSD, DJGPP, WIN32, MS-DOS, OS-9/09 / / <b>xcpp</b> (V.2.0)<br>
+10 : FreeBSD, Linux, CygWIN, WIN32, MS-DOS / / <b>xcpp</b> (V.2.4)<br>
+17 : FreeBSD, Linux, Mac OS X, CygWIN, MinGW, WIN32 / / <b>xcpp</b> (V.2.7.2)</p>
 <blockquote>
 <p>Since I created and tested this myself, the conformance level is the best, of course. It should be the world's most accurate preprocessor. The plentifulness and accuracy of diagnostic messages and the detailed documentation is also the best. Useful options and #pragma directives are provided. The C99 specification is fully supported in V.2.3 and later.
 The portability of source is also the best.</p>
@@ -4053,7 +4054,7 @@ So I would appreciate your contribution.</p>
 <br>
 
 <h2><a name="6.4" href="#toc.6.4">6.4. Overall Review</a></h2>
-<p>As we test many preprocessors, we can find that nowadays many have high level of C90 Standard conformance.  However, each compiler system still has many issues.  I am not going to speak for <b>mcpp</b> since most of the items score full.</p>
+<p>As we test many preprocessors, we can find that nowadays many have high level of C90 Standard conformance.  However, each compiler system still has many issues.  I am not going to speak for <b>xcpp</b> since most of the items score full.</p>
 <p>More compiler systems can process the n_* samples correctly now.  GCC 2.95 and later, BC (Borland C) 5.5, LCC-Win32 2003-08 and later, Visual C++ (VC) 2003 and later, Ucpp 1.3, and Wave 2.0 have reached the level with not so many problems in practice.  However, each compiler system has unexpected bugs.</p>
 <p>The most surprising is that compiler systems including Visual C often have the division by 0 errors in n_13_7.t (n_13_7.c.)  The basic specification of C, the "short-circuit evaluation" by &amp;&amp;, || and a ternary operator, is not handled.  Borland C issues a warning in n_13_7.c and it issues only the same warning for the real division by 0 in e_14_9.c as well.  In Turbo C, the real division by 0 and partial expression with skipped evaluation caused the same error while the same diagnostic message is downgraded only to warning in Borland C.   This is an example of a "hasty diagnostic message" in this compiler system.</p>
 <p>In the C90 specification, there are some with errors in the stringizing implementation using the # operator.</p>
@@ -4070,8 +4071,8 @@ So I would appreciate your contribution.</p>
 <p>Almost no compiler systems handle s_* and w_*.  It is unexpected that very few compiler systems issue even a warning for nested comments.</p>
 <p>In "other various quality", GCC stand out with plentiful options, accurate diagnostic messages, high speed, and portability.</p>
 <p>Overall, GCC V.3.2 and later, excels the most in the Standard conformance level, ease of use, and stability without many big problems.</p>
-<p>Certainly, it is understood that <b>mcpp</b> exceeds in most aspects though only speed is inferior.</p>
-<p>After the huge volume of testing, what I realize is the importance of test samples.  <b>mcpp</b> is the result of creating samples and debugging in parallel.  Since you cannot notice the existence of bugs without enough samples, it is anything but debugging.</p>
+<p>Certainly, it is understood that <b>xcpp</b> exceeds in most aspects though only speed is inferior.</p>
+<p>After the huge volume of testing, what I realize is the importance of test samples.  <b>xcpp</b> is the result of creating samples and debugging in parallel.  Since you cannot notice the existence of bugs without enough samples, it is anything but debugging.</p>
 <p>If Standards come with this type of exhaustive test samples, the quality of each compiler system will be exponentially improved.  Also, creating exhaustive test samples reveals the problems in Standards at the same time.  Test samples are the illustration of Standards.</p>
 <br>
 
@@ -4083,6 +4084,6 @@ So I would appreciate your contribution.</p>
 <p>total 18 cpp_test.old cpp_test.new</p>
 <p>each field of stotal (sub-total), mtotal (mid-total), and gtotal (grand-total) is written and output to cpp_test.new.  Specify the compiler system number at "18".</p>
 <p>You can test automatically GCC by the testsuite edition of Validation Suite.  I am waiting for the test reports on various versions of GCC.  Please send me the log files (gcc.sum and gcc.log), and I will supplement my testsuite edition with the diagnostics of various versions if any differences exist.</p>
-<p>Also, the development of Validation Suite and <b>mcpp</b> are in progress in the mcpp project above in SourceForge.  Please send me email if you would like to join the development.</p>
+<p>Also, the development of Validation Suite and <b>xcpp</b> are in progress in the xcpp project above in SourceForge.  Please send me email if you would like to join the development.</p>
 </body>
 </html>

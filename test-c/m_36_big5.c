@@ -10,7 +10,7 @@ main( void)
 
 /* 36.1:    0x5c in multi-byte character is not an escape character */
 
-#pragma __setlocale( "big5")                /* For MCPP     */
+#pragma __setlocale( "big5")                /* For XCPP     */
 #pragma setlocale( "chinese-traditional")   /* For Visual C */
 
 #if     '¦r' == '\xa6\x72' && '¥\' != '\xa5\x5c'

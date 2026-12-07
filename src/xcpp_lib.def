@@ -1,0 +1,7 @@
+LIBRARY xcpp0
+EXPORTS
+	xcpp_lib_main
+	xcpp_reset_def_out_func
+	xcpp_set_out_func
+	xcpp_use_mem_buffers
+	xcpp_get_mem_buffer

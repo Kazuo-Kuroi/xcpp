@@ -332,11 +332,11 @@ non_standard()
     puts( "This is a small memory model.");
 #endif
 
-#if     __MCPP > 1
+#if     __XCPP > 1
 /* Trace the process of macro expansion */
 #ifdef  __STDC__
-#pragma MCPP debug memory       /* list heap memory */
-#pragma MCPP debug token        /* trace token  */
+#pragma XCPP debug memory       /* list heap memory */
+#pragma XCPP debug token        /* trace token  */
 #else
 #debug  memory
 #debug  token
@@ -344,16 +344,16 @@ non_standard()
 /*  glue ( a, b)c;  */
     glue( glue( a, b), c);
 #ifdef  __STDC__
-#pragma MCPP end_debug token    /* no debug     */
+#pragma XCPP end_debug token    /* no debug     */
 #else
 #end_debug token
 #endif
-#endif  /* __MCPP  */
+#endif  /* __XCPP  */
 
 #define TRUE    1
 #define FALSE   0
 #ifndef __STDC__
-#ifdef  __MCPP
+#ifdef  __XCPP
 #assert TRUE != 0 && FALSE == 0
 #endif
 #endif

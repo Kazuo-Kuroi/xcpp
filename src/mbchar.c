@@ -36,7 +36,7 @@
  */
 
 #if PREPROCESSED
-#include    "mcpp.H"
+#include    "xcpp.H"
 #else
 #include    "system.H"
 #include    "internal.H"
@@ -376,8 +376,8 @@ const char *    set_encoding(
         if ((env || pragma) && (warn_level & 1)) {
             cwarn( too_long, name, 0L, NULL);
         } else {
-            mcpp_fprintf( ERR, too_long, name);
-            mcpp_fputc( '\n', ERR);
+            xcpp_fprintf( ERR, too_long, name);
+            xcpp_fputc( '\n', ERR);
         }
     }
     strcpy( norm, name);
@@ -405,8 +405,8 @@ const char *    set_encoding(
         if ((env || pragma) && (warn_level & 1)) {
             cwarn( unknown_encoding, name, 0L, NULL);
         } else {                        /* -m option            */
-            mcpp_fprintf( ERR, unknown_encoding, name);
-            mcpp_fputc( '\n', ERR);
+            xcpp_fprintf( ERR, unknown_encoding, name);
+            xcpp_fputc( '\n', ERR);
         }
     } else {
         mb_init();                      /* Re-initialize        */
@@ -492,7 +492,7 @@ static void     conv_case(
 void    mb_init( void)
 /*
  * Initialize multi-byte character settings.
- * First called prior to setting the 'mcpp_mode'.
+ * First called prior to setting the 'xcpp_mode'.
  * Will be called again each time the multibyte character encoding is changed.
  */
 {
@@ -604,13 +604,13 @@ void    mb_init( void)
 
     /*
      * Modify magic characters in character type table.
-     * char_type[] table should be rewritten in accordance with the 'mcpp_mode'
+     * char_type[] table should be rewritten in accordance with the 'xcpp_mode'
      * whenever the encoding is changed.
      */
-    if (mcpp_mode) {                /* If mcpp_mode is already set  */
+    if (xcpp_mode) {                /* If xcpp_mode is already set  */
         char_type[ DEF_MAGIC] = standard ? LET : 0;
-        char_type[ IN_SRC] = (mcpp_mode == STD) ? LET : 0;
-        char_type[ TOK_SEP] = (mcpp_mode == STD || mcpp_mode == OLD_PREP)
+        char_type[ IN_SRC] = (xcpp_mode == STD) ? LET : 0;
+        char_type[ TOK_SEP] = (xcpp_mode == STD || xcpp_mode == OLD_PREP)
                 ? HSPA: 0;          /* TOK_SEP equals to COM_SEP    */
     }
 }

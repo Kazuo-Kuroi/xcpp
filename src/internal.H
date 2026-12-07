@@ -38,10 +38,10 @@
     #error "system.H" must be included prior to "internal.H"
 #endif
 
-#include "mcpp_out.h"
+#include "xcpp_out.h"
 
-#if MCPP_LIB
-#include "mcpp_lib.h"   /* External interface when used as library  */
+#if XCPP_LIB
+#include "xcpp_lib.h"   /* External interface when used as library  */
 #endif
 
 #define EOS             '\0'        /* End of string                */
@@ -62,7 +62,7 @@
  * These magic characters must be control characters which can't be used
  * in source file.
  */
-/* for '#pragma MCPP debug macro_call' and -K option in STD mode.   */
+/* for '#pragma XCPP debug macro_call' and -K option in STD mode.   */
 #define MAC_INF         0x18        /* Magic for macro informations */
 /* In STD and POST_STD modes (IN_SRC and TOK_SEP are for STD mode only).    */
 #define DEF_MAGIC       0x19        /* Magic to prevent recursive expansion */
@@ -178,8 +178,8 @@
 #define SEP             73          /* Token separator or magics    */
 
 /*
- * The following are values of 'mcpp_debug' variable which is set by the
- * arguments of '#pragma MCPP debug' directive.
+ * The following are values of 'xcpp_debug' variable which is set by the
+ * arguments of '#pragma XCPP debug' directive.
  */
 #define PATH            1
 #define TOKEN           2
@@ -199,7 +199,7 @@
 /* MB_ERROR signals wrong multi-byte character sequence.    */
 #define MB_ERROR        0x8000
 
-#if MCPP_LIB && HOST_COMPILER == GNUC   \
+#if XCPP_LIB && HOST_COMPILER == GNUC   \
         && (SYS_FAMILY == SYS_UNIX && SYSTEM != SYS_CYGWIN)
     /* For GCC 4.* on UNIXes    */
 #pragma GCC visibility push( hidden)    /* Hide these names from outside    */
@@ -241,7 +241,7 @@ typedef struct fileinfo {
         const char *    full_fname; /* Real full path list          */
         char *          filename;   /* File/macro name (maybe changed)      */
         char *          buffer;     /* Buffer of current input line */
-#if MCPP_LIB
+#if XCPP_LIB
         /* Save output functions during push/pop of #includes   */
         int (* last_fputc)  ( int c, OUTDEST od);
         int (* last_fputs)  ( const char * s, OUTDEST od);
@@ -331,7 +331,7 @@ extern struct option_flags_ {
         int     k;                  /* -k option (keep white spaces)*/
         int     z;      /* -z option (no-output of included file)   */
         int     p;                  /* -P option (no #line output)  */
-        int     q;                  /* -Q option (diag to mcpp.err) */
+        int     q;                  /* -Q option (diag to xcpp.err) */
         int     v;                  /* -v option (verbose)          */
         int     trig;               /* -3 option (toggle trigraphs) */
         int     dig;                /* -2 option (toggle digraphs)  */
@@ -340,7 +340,7 @@ extern struct option_flags_ {
         int     dollar_in_name;     /* Allow $ in identifiers       */
 } option_flags;
 
-extern int      mcpp_mode;          /* Mode of preprocessing        */
+extern int      xcpp_mode;          /* Mode of preprocessing        */
 extern int      stdc_val;           /* Value of __STDC__            */
 extern long     stdc_ver;           /* Value of __STDC_VERSION__    */
 extern long     cplus_val;          /* Value of __cplusplus for C++ */
@@ -348,7 +348,7 @@ extern int      stdc2;      /* cplus_val or (stdc_ver >= 199901L)   */
 extern int      stdc3;      /* (stdc_ver or cplus_val) >= 199901L   */
 extern int      stdc4;      /* stdc_ver >= 201112L or cplus_val >= 201103L  */
 extern int      cplus11;            /* cplus_val >= 201103L         */
-extern int      standard;           /* mcpp_mode is STD or POST_STD */
+extern int      standard;           /* xcpp_mode is STD or POST_STD */
 extern int      std_line_prefix;    /* #line in C source style      */
 extern int      warn_level;         /* Level of warning             */
 extern int      errors;             /* Error counter                */
@@ -383,7 +383,7 @@ extern int      mbchar;             /* Encoding of multi-byte char  */
 extern int      mbchk;              /* Possible multi-byte char     */
 extern int      bsl_in_mbchar;      /* 2nd byte of mbchar has '\\'  */
 extern int      bsl_need_escape;/* '\\' in mbchar should be escaped */
-extern int      mcpp_debug;         /* Class of debug information   */
+extern int      xcpp_debug;         /* Class of debug information   */
 extern long     in_asm;             /* In #asm - #endasm block      */
 extern jmp_buf  error_exit;         /* Exit on fatal error          */
 extern char *   cur_fullname;       /* Full name of current source  */
@@ -504,9 +504,9 @@ extern void     dump_string( const char * why, const char * text);
 extern void     dump_unget( const char * why);
                 /* Dump all ungotten junk       */
 /* Support for alternate output mechanisms (e.g. memory buffers) */
-extern int      (* mcpp_fputc)( int c, OUTDEST od),
-                (* mcpp_fputs)( const char * s, OUTDEST od),
-                (* mcpp_fprintf)( OUTDEST od, const char * format, ...);
+extern int      (* xcpp_fputc)( int c, OUTDEST od),
+                (* xcpp_fputs)( const char * s, OUTDEST od),
+                (* xcpp_fprintf)( OUTDEST od, const char * format, ...);
 
 /* system.c */
 extern void     do_options( int argc, char ** argv, char ** in_pp
@@ -540,7 +540,7 @@ extern char *   stpcpy( char * dest, const char * src);
                 /* Non-Standard library function*/
 #endif
 
-#if MCPP_LIB    /* Setting to use mcpp as a subroutine  */
+#if XCPP_LIB    /* Setting to use xcpp as a subroutine  */
 /* directive.c  */
 extern void     clear_symtable( void);
                 /* Free all macro definitions   */

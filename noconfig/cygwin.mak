@@ -1,20 +1,20 @@
-# makefile to compile MCPP version 2.7.2 and later for CygWIN / GCC / GNU make
+# makefile to compile XCPP version 2.7.2 and later for CygWIN / GCC / GNU make
 # 		2008/09   kmatsui
 #
 # First, you must edit GCCDIR, BINDIR, INCDIR, gcc_maj_ver and gcc_min_ver.
-# To make compiler-independent-build of MCPP do:
+# To make compiler-independent-build of XCPP do:
 #       make
 #       make install
-# To make GCC-specific-build of MCPP:
+# To make GCC-specific-build of XCPP:
 #       make COMPILER=GNUC
 #       make COMPILER=GNUC install
-# To re-compile MCPP using GCC-specific-build of MCPP do:
+# To re-compile XCPP using GCC-specific-build of XCPP do:
 #       make COMPILER=GNUC PREPROCESSED=1
 #       make COMPILER=GNUC PREPROCESSED=1 install
-# To make libmcpp (subroutine build of mcpp):
-#       make MCPP_LIB=1 mcpplib
-#       make MCPP_LIB=1 mcpplib_install
-# To make testmain using libmcpp (add 'DLL_IMPORT=1' to link against DLL):
+# To make libxcpp (subroutine build of xcpp):
+#       make XCPP_LIB=1 xcpplib
+#       make XCPP_LIB=1 xcpplib_install
+# To make testmain using libxcpp (add 'DLL_IMPORT=1' to link against DLL):
 #       make [OUT2MEM=1] testmain
 #       make [OUT2MEM=1] testmain_install
 
@@ -23,8 +23,8 @@
 # compiler-independent-build:   empty
 # compiler-specific-build:      GNUC
 
-# NAME: name of mcpp executable
-NAME = mcpp
+# NAME: name of xcpp executable
+NAME = xcpp
 
 # CC:   name of gcc executable
 #       e.g. cc, gcc, gcc-2.95.3, i686-pc-linux-gnu-gcc-3.4.3
@@ -33,16 +33,16 @@ CXX = g++
 CFLAGS = -c -O2 -Wall   #-v
 CPPFLAGS =
 #CPPFLAGS = -Wp,-vQW3
-    # for MCPP to output a bit verbose diagnosis to "mcpp.err"
+    # for XCPP to output a bit verbose diagnosis to "xcpp.err"
 
 LINKFLAGS = -o $(NAME)
 
 ifeq    ($(COMPILER), )
 # compiler-independent-build
 CPPOPTS =
-# BINDIR:   directory to install mcpp: /usr/bin or /usr/local/bin
+# BINDIR:   directory to install xcpp: /usr/bin or /usr/local/bin
 BINDIR = /usr/local/bin
-# INCDIR:   directory to install mcpp_lib.h, mcpp_out.h for libmcpp
+# INCDIR:   directory to install xcpp_lib.h, xcpp_out.h for libxcpp
 INCDIR = /usr/local/include
 
 else
@@ -85,16 +85,16 @@ CMACRO = -DPREPROCESSED
 #CPPFLAGS += -std=c99
     # '-std=c99' option is sometimes necessary to work around 
     # the confusion of system header files
-# Make a "pre-preprocessed" header file to recompile MCPP with MCPP.
-mcpp.H	: system.H noconfig.H internal.H
+# Make a "pre-preprocessed" header file to recompile XCPP with XCPP.
+xcpp.H	: system.H noconfig.H internal.H
 ifeq    ($(COMPILER), GNUC)
-	$(CC) -v -E -Wp,-b $(CPPFLAGS) $(CPPOPTS) -o mcpp.H preproc.c
+	$(CC) -v -E -Wp,-b $(CPPFLAGS) $(CPPOPTS) -o xcpp.H preproc.c
 else
 	@echo "Do 'sudo make COMPILER=GNUC install' prior to recompile."
 	@echo "Then, do 'make COMPILER=GNUC PREPROCESSED=1'."
 	@exit
 endif
-$(OBJS) : mcpp.H
+$(OBJS) : xcpp.H
 else
 CMACRO = $(CPPOPTS)
 $(OBJS) : noconfig.H
@@ -108,31 +108,31 @@ endif
 install :
 	install -s -b $(NAME).exe $(BINDIR)/$(NAME).exe
 ifeq    ($(COMPILER), GNUC)
-	@./set_mcpp.sh '$(GCCDIR)' '$(gcc_maj_ver)' '$(gcc_min_ver)'        \
+	@./set_xcpp.sh '$(GCCDIR)' '$(gcc_maj_ver)' '$(gcc_min_ver)'        \
             '$(cpp_call)' '$(CC)' '$(CXX)' 'x$(CPPFLAGS)' 'x.exe' 'ln -s'   \
             '$(INCDIR)' SYS_CYGWIN $(cpu)
 endif
 
 clean	:
-	-rm *.o *.so *.exe mcpp.H mcpp.err libmcpp.* cygmcpp.*
+	-rm *.o *.so *.exe xcpp.H xcpp.err libxcpp.* cygxcpp.*
 
 uninstall:
 	rm -f $(BINDIR)/$(NAME).exe
 ifeq    ($(COMPILER), GNUC)
-	@./unset_mcpp.sh '$(GCCDIR)' '$(gcc_maj_ver)' '$(gcc_min_ver)'   \
+	@./unset_xcpp.sh '$(GCCDIR)' '$(gcc_maj_ver)' '$(gcc_min_ver)'   \
         '$(cpp_call)' '$(CC)' '$(CXX)' 'x.exe' 'ln -s' '$(INCDIR)' SYS_CYGWIN
 endif
 
 ifeq    ($(COMPILER), )
 LIBDIR = /usr/local/lib
-ifeq    ($(MCPP_LIB), 1)
-# compiler-independent-build and MCPP_LIB=1
-CFLAGS += -DMCPP_LIB
+ifeq    ($(XCPP_LIB), 1)
+# compiler-independent-build and XCPP_LIB=1
+CFLAGS += -DXCPP_LIB
 
-mcpplib :   mcpplib_a mcpplib_dll
+xcpplib :   xcpplib_a xcpplib_dll
 
-mcpplib_a:  $(OBJS)
-	ar -rv libmcpp.a $(OBJS)
+xcpplib_a:  $(OBJS)
+	ar -rv libxcpp.a $(OBJS)
 
 # DLL
 DLL_VER = 0
@@ -140,33 +140,33 @@ SOBJS = main.so directive.so eval.so expand.so support.so system.so mbchar.so
 .SUFFIXES: .so
 .c.so   :
 	$(CC) $(CFLAGS) $(MEM_MACRO) -c -DPIC -o $*.so $*.c
-mcpplib_dll: $(SOBJS)
-	$(CC) -shared -o cygmcpp-$(DLL_VER).dll $(SOBJS) -Wl,--enable-auto-image-base,--out-implib,libmcpp.dll.a
+xcpplib_dll: $(SOBJS)
+	$(CC) -shared -o cygxcpp-$(DLL_VER).dll $(SOBJS) -Wl,--enable-auto-image-base,--out-implib,libxcpp.dll.a
 
-mcpplib_install:
-	cp libmcpp.a libmcpp.dll.a $(LIBDIR)
-	cp cygmcpp-$(DLL_VER).dll $(BINDIR)
-	ranlib $(LIBDIR)/libmcpp.a
-	cp mcpp_lib.h mcpp_out.h $(INCDIR)
-	$(CC) -o $(NAME) main_libmcpp.c $(LIBDIR)/libmcpp.dll.a
+xcpplib_install:
+	cp libxcpp.a libxcpp.dll.a $(LIBDIR)
+	cp cygxcpp-$(DLL_VER).dll $(BINDIR)
+	ranlib $(LIBDIR)/libxcpp.a
+	cp xcpp_lib.h xcpp_out.h $(INCDIR)
+	$(CC) -o $(NAME) main_libxcpp.c $(LIBDIR)/libxcpp.dll.a
 	install -s -b $(NAME).exe $(BINDIR)/$(NAME).exe
-mcpplib_uninstall:
-	rm -f $(LIBDIR)/libmcpp.a $(LIBDIR)/libmcpp.dll.a $(BINDIR)/cygmcpp-$(DLL_VER).dll
+xcpplib_uninstall:
+	rm -f $(LIBDIR)/libxcpp.a $(LIBDIR)/libxcpp.dll.a $(BINDIR)/cygxcpp-$(DLL_VER).dll
 	rm -f $(BINDIR)/$(NAME).exe
-	rm -f $(INCDIR)/mcpp*
+	rm -f $(INCDIR)/xcpp*
 endif
 
-# use mcpp as a subroutine from testmain.c
+# use xcpp as a subroutine from testmain.c
 ifeq    ($(OUT2MEM), 1)
 # output to memory buffer
 CFLAGS += -DOUT2MEM
 endif
 TMAIN_LINKFLAGS = testmain.o -o testmain.exe
 ifeq    ($(DLL_IMPORT), 1)
-TMAIN_LINKFLAGS += $(LIBDIR)/libmcpp.dll.a
+TMAIN_LINKFLAGS += $(LIBDIR)/libxcpp.dll.a
 CFLAGS += -DDLL_IMPORT
 else
-TMAIN_LINKFLAGS += $(LIBDIR)/libmcpp.a
+TMAIN_LINKFLAGS += $(LIBDIR)/libxcpp.a
 endif
 testmain :   testmain.o
 	$(CC) $(TMAIN_LINKFLAGS)

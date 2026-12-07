@@ -46,8 +46,8 @@ int exec_program( int argc, char ** argv) {
             break;                  /* Invoke cc1 or cc1plus    */
     if (i < argc) {
         strcpy( tp, plus ? "cc1plus_gnuc.exe" : "cc1_gnuc.exe");
-    } else {                        /* Invoke mcpp              */
-        strcpy( tp, "mcpp.exe");
+    } else {                        /* Invoke xcpp              */
+        strcpy( tp, "xcpp.exe");
         if (plus)
             buf[ n++] = "-+";       /* Insert the option        */
     }

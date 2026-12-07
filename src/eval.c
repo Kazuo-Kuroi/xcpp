@@ -36,7 +36,7 @@
  */
 
 #if PREPROCESSED
-#include    "mcpp.H"
+#include    "xcpp.H"
 #else
 #include    "system.H"
 #include    "internal.H"
@@ -266,7 +266,7 @@ static const SIZES  size_table[] = {
 #define is_unary(op)    (FIRST_UNOP  <= op && op <= LAST_UNOP)
 
 
-#if MCPP_LIB
+#if XCPP_LIB
 void    init_eval( void)
 {
     skip = 0;
@@ -300,8 +300,8 @@ expr_t  eval_if( void)
     skip = skip_cur = opp->skip = 0;        /* Not skipping now     */
 
     while (1) {
-        if (mcpp_debug & EXPRESSION)
-            mcpp_fprintf( DBG
+        if (xcpp_debug & EXPRESSION)
+            xcpp_fprintf( DBG
                     , "In eval loop skip = %d, binop = %d, line is: %s\n"
                     , opp->skip, binop, infile->bptr);
         skip = opp->skip;
@@ -319,8 +319,8 @@ expr_t  eval_if( void)
         case OP_FAIL:
             return  0L;                     /* Token error          */
         }
-        if (mcpp_debug & EXPRESSION)
-            mcpp_fprintf( DBG
+        if (xcpp_debug & EXPRESSION)
+            xcpp_fprintf( DBG
                     , "op = %s, opdope = %04o, binop = %d, skip = %d\n"
                     , opname[ op], opdope[ op], binop, opp->skip);
         if (op == VAL) {                    /* Value?               */
@@ -333,9 +333,9 @@ expr_t  eval_if( void)
                         , NULL, (long) (NEXP * 2 - 1), work_buf);
                 return  0L;
             } else {
-                if (mcpp_debug & EXPRESSION) {
+                if (xcpp_debug & EXPRESSION) {
                     dump_val( "pushing ", &ev);
-                    mcpp_fprintf( DBG, " onto value stack[%d]\n"
+                    xcpp_fprintf( DBG, " onto value stack[%d]\n"
                             , (int)(valp - value));
                 }
                 valp->val = ev.val;
@@ -357,8 +357,8 @@ expr_t  eval_if( void)
         binop = (prec & 2) >> 1;            /* Binop should follow? */
 
         while (1) {
-            if (mcpp_debug & EXPRESSION)
-                mcpp_fprintf( DBG
+            if (xcpp_debug & EXPRESSION)
+                xcpp_fprintf( DBG
                         , "op %s, prec %d, stacked op %s, prec %d, skip %d\n"
                 , opname[ op], prec, opname[ opp->op], opp->prec, opp->skip);
 
@@ -409,11 +409,11 @@ expr_t  eval_if( void)
                 } else {                    /* Other operators leave*/
                     opp->skip = op1;        /*  skipping unchanged. */
                 }
-                if (mcpp_debug & EXPRESSION) {
-                    mcpp_fprintf( DBG, "stacking %s, ", opname[ op]);
+                if (xcpp_debug & EXPRESSION) {
+                    xcpp_fprintf( DBG, "stacking %s, ", opname[ op]);
                     if (&value[0] < valp)
                         dump_val( "valp[-1].val == ", valp - 1);
-                    mcpp_fprintf( DBG, " at %s\n", infile->bptr);
+                    xcpp_fprintf( DBG, " at %s\n", infile->bptr);
                     dump_stack( opstack, opp, value, valp);
                 }
                 break;
@@ -456,8 +456,8 @@ expr_t  eval_if( void)
                 /* Evaluate op1.            Fall through            */
             default:                        /* Others:              */
                 opp--;                      /* Unstack the operator */
-                if (mcpp_debug & EXPRESSION) {
-                    mcpp_fprintf( DBG, "Stack before evaluation of %s\n"
+                if (xcpp_debug & EXPRESSION) {
+                    xcpp_fprintf( DBG, "Stack before evaluation of %s\n"
                             , opname[ op1]);
                     dump_stack( opstack, opp, value, valp);
                 }
@@ -470,8 +470,8 @@ expr_t  eval_if( void)
                     return  0L;     /* Out of range or divide by 0  */
                 valp++;
                 skip = 0;
-                if (mcpp_debug & EXPRESSION) {
-                    mcpp_fprintf( DBG, "Stack after evaluation\n");
+                if (xcpp_debug & EXPRESSION) {
+                    xcpp_fprintf( DBG, "Stack after evaluation\n");
                     dump_stack( opstack, opp, value, valp);
                 }
             }                               /* op1 switch end       */
@@ -526,9 +526,9 @@ static int  eval_lex( void)
                 DEFBUF *    defp = look_id( identifier);
                 if (warn) {
                     ev.val = (defp != NULL);
-                    if ((mcpp_debug & MACRO_CALL) && ! skip && defp)
+                    if ((xcpp_debug & MACRO_CALL) && ! skip && defp)
                         /* Annotate if the macro is in non-skipped expr.    */
-                        mcpp_fprintf( OUT, "/*%s*/", defp->name);
+                        xcpp_fprintf( OUT, "/*%s*/", defp->name);
                 }
                 if (c1 != '(' || skip_ws() == ')')  /* Balanced ?   */
                     return  VAL;            /* Parsed ok            */
@@ -543,7 +543,7 @@ static int  eval_lex( void)
             } else if (str_eq( identifier, "false")) {
                 ev.val = 0L;
                 return  VAL;
-            } else if (mcpp_mode != POST_STD
+            } else if (xcpp_mode != POST_STD
                     && (openum = id_operator( identifier)) != 0) {
                 /* Identifier-like operator in C++98    */
                 strcpy( work_buf, identifier);
@@ -565,7 +565,7 @@ static int  eval_lex( void)
         return  VAL;
     case CHR:                               /* Character constant   */
     case WCHR:                              /* Wide char constant   */
-        if (mcpp_mode == POST_STD) {
+        if (xcpp_mode == POST_STD) {
             cerror( "Can't use a character constant %s"     /* _E_  */
                     , work_buf, 0L, NULL);
             break;
@@ -573,9 +573,9 @@ static int  eval_lex( void)
         valp = eval_char( work_buf);        /* 'valp' points 'ev'   */
         if (valp->sign == VAL_ERROR)
             break;
-        if (mcpp_debug & EXPRESSION) {
+        if (xcpp_debug & EXPRESSION) {
             dump_val( "eval_char returns ", &ev);
-            mcpp_fputc( '\n', DBG);
+            xcpp_fputc( '\n', DBG);
         }
         return  VAL;                        /* Return a value       */
     case STR:                               /* String literal       */
@@ -587,9 +587,9 @@ static int  eval_lex( void)
         valp = eval_num( work_buf);         /* 'valp' points 'ev'   */
         if (valp->sign == VAL_ERROR)
             break;
-        if (mcpp_debug & EXPRESSION) {
+        if (xcpp_debug & EXPRESSION) {
             dump_val( "eval_num returns ", &ev);
-            mcpp_fputc( '\n', DBG);
+            xcpp_fputc( '\n', DBG);
         }
         return  VAL;
     case OPE:                           /* Operator or punctuator   */
@@ -726,9 +726,9 @@ static int  do_sizeof( void)
         goto  no_good;
     }
 
-    if (mcpp_debug & EXPRESSION) {
+    if (xcpp_debug & EXPRESSION) {
         if (sizp)
-            mcpp_fprintf( DBG,
+            xcpp_fprintf( DBG,
             "sizp->bits:0x%x sizp->size:0x%x sizp->psize:0x%x ev.val:0x%lx\n"
                     , sizp->bits, sizp->size, sizp->psize
                     , (unsigned long) ev.val);
@@ -799,9 +799,9 @@ basic:
         }
     }
 
-    if (mcpp_debug & EXPRESSION) {
+    if (xcpp_debug & EXPRESSION) {
         if (tp->token_name)
-            mcpp_fprintf( DBG,
+            xcpp_fprintf( DBG,
             "sizeof -- typecode:0x%x tp->token_name:\"%s\" tp->type:0x%x\n"
                     , typecode, tp->token_name, tp->type);
     }
@@ -1003,7 +1003,7 @@ static VAL_SIGN *   eval_char(
         mbits = CHARBIT * 4;
     else
         mbits = CHARBIT * 2;
-    if (mcpp_mode == STD && wide) {          /* Wide character constant  */
+    if (xcpp_mode == STD && wide) {          /* Wide character constant  */
         cp++;                           /* Skip 'L', 'u' or 'U'     */
         if (prefix == 'u')              /* char16_t constant (C11)  */
             mbits = CHARBIT * 2;
@@ -1062,7 +1062,7 @@ static VAL_SIGN *   eval_char(
                 erange = TRUE;
         }
 #if HAVE_LONG_LONG
-        if ((mcpp_mode == STD && (! stdc3 && value > ULONGMAX))
+        if ((xcpp_mode == STD && (! stdc3 && value > ULONGMAX))
                 || (! standard && value > LONGMAX))
             erange_long = TRUE;
 #endif
@@ -1116,7 +1116,7 @@ static VAL_SIGN *   eval_char(
     }
 
     if ((! skip && (warn_level & 4)) || (skip && (warn_level & 8))) {
-        if (mcpp_mode == STD && wide)
+        if (xcpp_mode == STD && wide)
             cwarn(
 "Multi-character wide character constant %s%.0ld%s isn't portable"  /* _W4_ _W8_    */
                     , token, 0L, skip ? non_eval : NULL);
@@ -1246,7 +1246,7 @@ static expr_t   eval_one(
 
     wchar_max = (UCHARMAX << CHARBIT) | UCHARMAX;
     if (mbits == CHARBIT * 4) {
-        if (mcpp_mode == STD)
+        if (xcpp_mode == STD)
             wchar_max = (wchar_max << CHARBIT * 2) | wchar_max;
         else
             wchar_max = LONGMAX;
@@ -1374,13 +1374,13 @@ static VAL_SIGN *   eval_eval(
     }
     v1 = (--valp)->val;
     sign1 = valp->sign;
-    if (mcpp_debug & EXPRESSION) {
-        mcpp_fprintf( DBG, "%s op %s", (is_binary( op)) ? "binary" : "unary"
+    if (xcpp_debug & EXPRESSION) {
+        xcpp_fprintf( DBG, "%s op %s", (is_binary( op)) ? "binary" : "unary"
                 , opname[ op]);
         dump_val( ", v1 = ", valp);
         if (is_binary( op))
             dump_val( ", v2 = ", valp + 1);
-        mcpp_fputc( '\n', DBG);
+        xcpp_fputc( '\n', DBG);
     }
 
     if (standard
@@ -1716,7 +1716,7 @@ static void dump_val(
 #endif
     int     sign = valp->sign;
 
-    mcpp_fprintf( DBG, format, msg, sign ? "" : "un", valp->val);
+    xcpp_fprintf( DBG, format, msg, sign ? "" : "un", valp->val);
 }
 
 static void dump_stack(
@@ -1730,19 +1730,19 @@ static void dump_stack(
  */
 {
     if (opstack < opp)
-        mcpp_fprintf( DBG, "Index op prec skip name -- op stack at %s"
+        xcpp_fprintf( DBG, "Index op prec skip name -- op stack at %s"
                 , infile->bptr);
 
     while (opstack < opp) {
-        mcpp_fprintf( DBG, " [%2d] %2d %04o    %d %s\n", (int)(opp - opstack)
+        xcpp_fprintf( DBG, " [%2d] %2d %04o    %d %s\n", (int)(opp - opstack)
                 , opp->op, opp->prec, opp->skip, opname[ opp->op]);
         opp--;
     }
 
     while (value <= --valp) {
-        mcpp_fprintf( DBG, "value[%d].val = ", (int)(valp - value));
+        xcpp_fprintf( DBG, "value[%d].val = ", (int)(valp - value));
         dump_val( "", valp);
-        mcpp_fputc( '\n', DBG);
+        xcpp_fputc( '\n', DBG);
     }
 }
 

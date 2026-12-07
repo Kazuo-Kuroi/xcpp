@@ -25,7 +25,7 @@
 ! #define HOST_COMPILER       GNUC
   
   /* Version message.                 */
-  /* "MCPP V.2.* (200y/mm) compiled by " precedes VERSION_MSG */
+  /* "XCPP V.2.* (200y/mm) compiled by " precedes VERSION_MSG */
 ! #define VERSION_MSG         "GCC 3.4"
   #if     0
       "LCC-Win32 2006-03"
@@ -37,7 +37,7 @@
 ! #define HOST_COMPILER       MSC
   
   /* Version message.                 */
-  /* "MCPP V.2.* (200y/mm) compiled by " precedes VERSION_MSG */
+  /* "XCPP V.2.* (200y/mm) compiled by " precedes VERSION_MSG */
 ! #define VERSION_MSG         "Visual C 2003"
   #if     0
       "LCC-Win32 2006-03"

@@ -12,7 +12,7 @@ main( void)
 
 /* 33.1:    L'ch'.  */
 
-#pragma __setlocale( "gb2312")              /* For MCPP     */
+#pragma __setlocale( "gb2312")              /* For XCPP     */
 #pragma setlocale( "chinese-simplified")    /* For Visual C */
 
 #if     L'×Ö' == '\xd7' * BYTES_VAL + '\xd6'

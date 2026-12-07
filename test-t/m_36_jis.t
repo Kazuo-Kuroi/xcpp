@@ -7,8 +7,8 @@
 
 /* 36.1:    0x5c in multi-byte character is not an escape character.    */
 
-#pragma __setlocale( "jis")                 /* For MCPP     */
-#pragma setlocale( "jis")                   /* For MCPP on VC   */
+#pragma __setlocale( "jis")                 /* For XCPP     */
+#pragma setlocale( "jis")                   /* For XCPP on VC   */
 
 #if     '字' == '\x3b\x7a' && '移' != '\x30\x5c'
     Bad handling of '\\' in multi-byte character.

@@ -5,7 +5,7 @@
 
 /* 33.1:    L'ch'.  */
 
-#pragma __setlocale( "ksc5601")             /* For MCPP     */
+#pragma __setlocale( "ksc5601")             /* For XCPP     */
 #pragma setlocale( "korean")                /* For Visual C */
 
 #if     L'í®' == '\xed' * BYTES_VAL + '\xae'

@@ -1,6 +1,6 @@
 #!/bin/sh
 # script to set GNU CPP or CC1, CC1PLUS to be called from gcc
-# ./unset_mcpp.sh $gcc_path $gcc_maj_ver $gcc_min_ver $cpp_call $CC $CXX
+# ./unset_xcpp.sh $gcc_path $gcc_maj_ver $gcc_min_ver $cpp_call $CC $CXX
 #       x$EXEEXT $LN_S $inc_dir $host_system $target_cc
 
 gcc_maj_ver=$2
@@ -22,8 +22,8 @@ else
     cpp_base=$cpp_name
 fi
 
-echo "  rm -fr $inc_dir/mcpp-gcc*"
-rm -fr $inc_dir/mcpp-gcc*
+echo "  rm -fr $inc_dir/xcpp-gcc*"
+rm -fr $inc_dir/xcpp-gcc*
 if test $host_system = SYS_CYGWIN; then
     echo "  rm -fr $inc_dir/mingw"
     rm -fr $inc_dir/mingw
@@ -34,11 +34,11 @@ cd $cpp_path
 
 if (test -h $cpp_name || test $host_system = SYS_MINGW)  \
         && test -f ${cpp_base}_gnuc$EXEEXT; then
-    rm -f $cpp_name mcpp.sh
+    rm -f $cpp_name xcpp.sh
     echo "  mv ${cpp_base}_gnuc$EXEEXT $cpp_name"
     mv -f ${cpp_base}_gnuc$EXEEXT $cpp_name
     if test x$cpp_base = xcc1; then
-        rm -f cc1plus$EXEEXT mcpp_plus.sh
+        rm -f cc1plus$EXEEXT xcpp_plus.sh
         echo "  mv cc1plus_gnuc$EXEEXT cc1plus$EXEEXT"
         mv -f cc1plus_gnuc$EXEEXT cc1plus$EXEEXT
     fi
