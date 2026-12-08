@@ -50,6 +50,7 @@ typedef struct location {           /* Where macro or arg locate    */
     size_t          start_col;                  /* Beginning at 0   */
     long            end_line;
     size_t          end_col;
+    long            presumed;     /* Presumed line of source macro  */
 } LOCATION;
 typedef struct magic_seq {  /* Data of a sequence inserted between tokens   */
     char *          magic_start;        /* First MAC_INF sequence   */
@@ -220,6 +221,7 @@ static int      max_mac_num;        /* Current num of elements in mac_inf[] */
 static int      mac_num;                /* Index into mac_inf[]     */
 static LOCATION *   in_src; /* Location of identifiers in macro arguments   */
 static int      max_in_src_num;     /* Current num of elements in in_src[]  */
+static long     expansion_line;        /* Presumed line of current call */
 static int      in_src_num;             /* Index into in_src[]      */
 static int      trace_macro;        /* Enable to trace macro infs   */
 
@@ -298,17 +300,18 @@ static char *   expand_std(
     macro_line = src_line;                  /* Line number for diag */
     macro_name = defp->name;
     rescan_level = 0;
+    expansion_line = line_col.presumed ? line_col.presumed : src_line;
     trace_macro = (xcpp_mode == STD) && (xcpp_debug & MACRO_CALL)
             && ! in_directive;
     if (trace_macro) {
         max_mac_num = INIT_MAC_INF;
         mac_inf = (MACRO_INF *) xmalloc( sizeof (MACRO_INF) * max_mac_num);
         memset( mac_inf, 0, sizeof (MACRO_INF) * max_mac_num);
-        max_in_src_num = INIT_IN_SRC_NUM;
-        in_src = (LOCATION *) xmalloc( sizeof (LOCATION) * max_in_src_num);
-        memset( in_src, 0, sizeof (LOCATION) * max_in_src_num);
-        mac_num = in_src_num = 0;           /* Initialize           */
+        mac_num = 0;
     }
+    in_src_num = 0;                         /* No indexed tokens yet */
+    max_in_src_num = 0;
+    in_src = NULL;
     if (replace( defp, macrobuf, macrobuf + NMACWORK, NULL, infile, line_col
             , 0) == NULL) {                 /* Illegal macro call   */
         skip_macro();
@@ -334,7 +337,7 @@ static char *   expand_std(
             continue;                       /* Skip DEF_MAGIC       */
         if (xcpp_mode == STD) {
             if (c == IN_SRC) {              /* Skip IN_SRC          */
-                if (trace_macro)
+                if (SOURCE_TOKEN_INDEXED)
                     cp += 2;    /* Skip also the number (coded in 2 bytes)  */
                 continue;
             } else if (c == TOK_SEP) {
@@ -386,8 +389,8 @@ exp_end:
             }
         }
         free( mac_inf);
-        free( in_src);
     }
+    free( in_src);
     *pragma_op = has_pragma;
 
     return  out_p;
@@ -931,14 +934,16 @@ static DEFBUF * def_special(
     DEFBUF **   prevp;
     int         cmp;
 
+    long    line = TRACK_PRESUMED_LINES ? expansion_line : src_line;
+
     switch (defp->nargs) {
     case DEF_NOARGS_DYNAMIC - 1:            /* __LINE__             */
-        if ((src_line > std_limits.line_num || src_line <= 0)
+        if ((line > std_limits.line_num || line <= 0)
                 && (warn_level & 1))
             diag_macro( CWARN
                     , "Line number %.0s\"%ld\" is out of range"     /* _W1_ */
-                    , NULL, src_line, NULL, defp, NULL);
-        sprintf( defp->repl, "%ld", src_line);      /* Re-define    */
+                    , NULL, line, NULL, defp, NULL);
+        sprintf( defp->repl, "%ld", line);      /* Re-define    */
         break;
     case DEF_NOARGS_DYNAMIC - 2:            /* __FILE__             */
         for (file = infile; file != NULL; file = file->parent) {
@@ -1022,7 +1027,7 @@ static int  prescan(
                     *--out = EOS;
                     horiz_space = NULL;
                 }
-                if (*prev_token == IN_SRC && trace_macro)
+                if (*prev_token == IN_SRC && SOURCE_TOKEN_INDEXED)
                     len = IN_SRC_LEN;
                 memmove( prev_token, prev_token + len
                         , strlen( prev_token + len));
@@ -1128,7 +1133,7 @@ static char *   catenate(
             if (*prev_token == DEF_MAGIC 
                     || (xcpp_mode == STD && *prev_token == IN_SRC)) {
                 size_t  len = 1;
-                if (trace_macro && *prev_token == IN_SRC)
+                if (SOURCE_TOKEN_INDEXED && *prev_token == IN_SRC)
                     len = IN_SRC_LEN;
                 memmove( prev_token, prev_token + len
                         , (size_t) ((out -= len) - prev_token));
@@ -1161,7 +1166,7 @@ static char *   catenate(
             if ((c = get_ch()) == DEF_MAGIC) {  /* Remove DEF_MAGIC */
                 c = get_ch();               /*  enabling to replace */
             } else if (c == IN_SRC) {       /* Remove IN_SRC        */
-                if (trace_macro) {
+                if (SOURCE_TOKEN_INDEXED) {
                     get_ch();               /* Also its number      */
                     get_ch();
                 }
@@ -1173,7 +1178,7 @@ static char *   catenate(
         }
         break;
     case IN_SRC:
-        if (trace_macro) {
+        if (SOURCE_TOKEN_INDEXED) {
             get_ch();
             get_ch();
         }
@@ -1652,7 +1657,7 @@ static char *   stringize(
         } else if (c == TOK_SEP) {
             continue;                   /* Skip inserted separator  */
         } else if (c == IN_SRC) {           /* Skip magics          */
-            if (trace_macro) {
+            if (SOURCE_TOKEN_INDEXED) {
                 get_ch();
                 get_ch();
             }
@@ -1946,7 +1951,10 @@ static char *   rescan(
         } 
 #endif
         if (xcpp_mode == STD && c == IN_SRC)
-            len = trace_macro ? IN_SRC_LEN : 1;
+            len = SOURCE_TOKEN_INDEXED ? IN_SRC_LEN : 1;
+        if (! in_directive && token_type == NAM && is_has_include( tp + len))
+            cerror( "__has_include requires a conditional directive"
+                    , NULL, 0L, NULL);
         if (token_type == NAM && c != DEF_MAGIC 
                 && (inner = look_id( tp + len)) != NULL) {  /* A macro name */
             int     is_able;        /* Macro is not "blue-painted"  */
@@ -1963,17 +1971,19 @@ static char *   rescan(
                                 || (is_able == READ_OVER 
                                     && (c == IN_SRC || compat_mode)))))) {
                                             /* Really a macro call  */
-                LINE_COL    in_src_line_col = { 0L, 0};
+                LINE_COL    in_src_line_col = { 0L, 0, 0L};
                 int     in_src_n = 0;
+                long    outer_line = expansion_line;
 
+                if (c == IN_SRC && SOURCE_TOKEN_INDEXED) {
+                    in_src_n = ((*(tp + 1) & UCHARMAX) - 1) * UCHARMAX;
+                    in_src_n += (*(tp + 2) & UCHARMAX) - 1;
+                    in_src_line_col.line = in_src[ in_src_n].start_line;
+                    in_src_line_col.col = in_src[ in_src_n].start_col;
+                    if (in_src[ in_src_n].presumed)
+                        expansion_line = in_src[ in_src_n].presumed;
+                }
                 if (trace_macro) {
-                    if (c == IN_SRC) {  /* Macro in argument from source    */
-                        /* Get the location in source   */
-                        in_src_n = ((*(tp + 1) & UCHARMAX) - 1) * UCHARMAX;
-                        in_src_n += (*(tp + 2) & UCHARMAX) - 1;
-                        in_src_line_col.line = in_src[ in_src_n].start_line;
-                        in_src_line_col.col = in_src[ in_src_n].start_col;
-                    }
                     if (inner->nargs >= 0 && mgc_seq.magic_start) {
                         /* Magic sequence is found between macro */
                         /* name and '('.  This is a nuisance.    */
@@ -2004,8 +2014,10 @@ static char *   rescan(
                         }
                     }
                 }
-                if ((out_p = replace( inner, tp, out_end, outer, file
-                        , in_src_line_col, in_src_n)) == NULL)
+                out_p = replace( inner, tp, out_end, outer, file
+                        , in_src_line_col, in_src_n);
+                expansion_line = outer_line;
+                if (! out_p)
                     break;                  /* Error of macro call  */
             } else {
                 if (endf && strlen( endf)) {
@@ -2636,6 +2648,7 @@ static int  get_an_arg(
     LINE_COL    s_line_col, e_line_col; /* Location of macro in an argument */
     MAGIC_SEQ   mgc_seq;        /* Magic seqs and spaces succeeding an arg  */
     size_t  len;
+    long    arg_line = 0;
 
     if (trace_macro) {
         trace_arg = m_num && infile->fp;
@@ -2675,6 +2688,8 @@ static int  get_an_arg(
                 unget_ch();
             break;
         }
+        if (TRACK_PRESUMED_LINES && infile->fp)
+            arg_line = presumed_line( infile->bptr - infile->buffer - 1);
         if (trace_arg) {                    /* Save the location    */
             s_line_col.line = src_line;     /*      of the token    */
             s_line_col.col = infile->bptr - infile->buffer - 1;
@@ -2731,34 +2746,37 @@ static int  get_an_arg(
         default :                           /* Any token            */
             if (xcpp_mode == STD && token_type == NAM
                     && c != IN_SRC && c != DEF_MAGIC && infile->fp) {
-                len = trace_arg ? IN_SRC_LEN : 1;
+                len = SOURCE_TOKEN_INDEXED ? IN_SRC_LEN : 1;
+                if ((size_t) (arg_end - argp) < len)
+                    cfatal( "Macro argument exceeds the expansion buffer"
+                            , NULL, 0L, NULL);
                 memmove( prevp + len, prevp, (size_t) (argp - prevp));
                 argp += len;
                 *prevp = IN_SRC;
                     /* Mark that the name is read from source file  */
-                if (trace_arg) {
-                    DEFBUF *    defp;
+                if (SOURCE_TOKEN_INDEXED) {
+                    DEFBUF *    defp = look_id( prevp + IN_SRC_LEN);
+                    int         max_indices = trace_macro ? MAX_IN_SRC_NUM
+                            : UCHARMAX * UCHARMAX;
 
-                    defp = look_id( prevp + IN_SRC_LEN);
-                    if (in_src_num >= MAX_IN_SRC_NUM - 1) {
+                    if (in_src_num >= max_indices - 1) {
                         cerror(
-                        "Too many names in arguments tracing %s"    /* _E_  */
+                        "Too many source identifiers in arguments for %s"    /* _E_  */
                                 , defp ? defp->name : null, 0L, NULL);
                         return  0;
-                    } else if (++in_src_num > max_in_src_num) {
-                        size_t  old_len;
-                        old_len = sizeof (LOCATION) * max_in_src_num;
-                        /* Enlarge the array    */
+                    } else if (++in_src_num >= max_in_src_num) {
+                        int     old_size = max_in_src_num;
+                        max_in_src_num = old_size ? old_size * 2 : INIT_IN_SRC_NUM;
                         in_src = (LOCATION *) xrealloc( (char *) in_src
-                                , old_len * 2);
-                        /* Have to initialize the enlarged area     */
-                        memset( in_src + max_in_src_num, 0, old_len);
-                        max_in_src_num *= 2;
+                                , sizeof (LOCATION) * max_in_src_num);
+                        memset( in_src + old_size, 0
+                                , sizeof (LOCATION) * (max_in_src_num - old_size));
                     }
                     /* Insert the identifier number in 2-bytes-encoding     */
                     *(prevp + 1) = (in_src_num / UCHARMAX) + 1;
                     *(prevp + 2) = (in_src_num % UCHARMAX) + 1;
-                    if (defp) {             /* Macro name in arg    */
+                    in_src[ in_src_num].presumed = arg_line;
+                    if (trace_arg && defp) { /* Macro name in arg    */
                         in_src[ in_src_num].start_line = s_line_col.line;
                         in_src[ in_src_num].start_col = s_line_col.col;
                         /* For object-like macro, also for function-like    */

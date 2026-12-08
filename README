@@ -8,8 +8,9 @@ C and C++ standards.
 
 xcpp supports C11, C++11, and C++14 preprocessing. Select C++14 in the
 standalone build with -+ -V201402L, or use -std=c++14 in the GCC-integrated
-build. Comprehensive conformance testing is still pending. C++17 and
-C++20 preprocessing support is planned.
+build. An experimental C++17 mode is available with -+ -V201703L
+(standalone and library) or -std=c++17 (GCC-integrated). This mode
+includes __has_include in #if and #elif. C++20 is planned after C++17.
 
 xcpp retains the BSD 2-Clause license. See LICENSE for the original
 copyright notice and the 2026 Setsuna Software L.C. notice.
@@ -18,3 +19,54 @@ Build the standalone tool with ./configure and make, then run src/xcpp.
 See INSTALL for build options and contributing.md for development guidelines.
 The doc and doc-jp directories also contain manuals and validation-suite
 documentation inherited from mcpp.
+
+Validation status
+-----------------
+
+- The standalone C++14 build matched GCC and Clang on 204 targeted cases
+  with digraphs and trigraphs enabled. These cases cover conditional
+  expressions, digit separators, binary literals, integer suffixes, and
+  macro token handling. The C++14 regression script passed against both
+  standalone and shared-library builds.
+- The bundled C95 validation runner passed all 35 programs.
+- The legacy DejaGnu suite, run through an isolated GCC wrapper, recorded
+  249 passes, 16 unexpected failures, 3 expected failures, and 1 unexpected
+  pass. Results were identical before and after the integer-suffix fix.
+
+These results cover the cases tested. A clause-by-clause conformance review
+remains open.
+
+C++17 preprocessing conformance plan
+------------------------------------
+
+1. Establish the baseline. The opt-in mode now defines __cplusplus as
+   201703L. Use WG21 N4659 [lex.phases], [lex.pptoken], [lex.header],
+   [lex.ppnumber], and [lex.ccon] for lexer coverage, and [cpp.cond],
+   [cpp.include], [cpp.replace], and [cpp.predefined] for directive and
+   macro coverage. Run the C11, C++11, and C++14 regressions alongside
+   the C++17 checks.
+
+2. Update translation phases and tokenization. The experimental mode
+   enables digraphs and disables trigraph conversion by default. Use -3
+   for trigraph compatibility. The initial regression covers UTF-8 character
+   literals in #if, raw strings, and hexadecimal floating-point tokens
+   in macro arguments and token pasting. Expand coverage of translation
+   phases and raw string boundary cases. The tests also cover decimal
+   #line values with leading zeroes and __LINE__ across backslash-newline
+   splices, multiline comments, raw strings, and macro arguments.
+
+3. Verify __has_include. The implementation reuses #include search
+   rules for quoted, angle-bracket, and macro-expanded header names.
+   The probe tests cover present and missing headers, malformed operands,
+   #ifdef and defined, and dependency output. Extend search coverage to
+   platform-specific include paths.
+
+4. Verify and release. Compare C++17 token output, conditional branches,
+   and required diagnostics against GCC and Clang. Run the standalone,
+   library, and GCC-integrated checks, plus the C95 and DejaGnu suites.
+   Review outstanding legacy failures, record any implementation-defined
+   behavior, and publish the supported C++17 scope once the requirements
+   checklist is satisfied.
+
+WG21 C++17 working draft (N4659)
+https://open-std.org/jtc1/sc22/wg21/docs/papers/2017/n4659.pdf

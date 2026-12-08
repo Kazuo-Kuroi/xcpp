@@ -1,0 +1,134 @@
+#!/bin/sh
+# Exercise C++17 mode selection and lexical differences from C++14.
+set -eu
+
+xcpp=${1:-./src/xcpp}
+if [ "$#" -ne 0 ]; then
+    shift
+fi
+if [ "$#" -eq 0 ]; then
+    set -- -+ -V201703L
+fi
+LC_ALL=C
+export LC_ALL
+
+actual=$("$xcpp" -P "$@" - <<'INPUT'
+%:define VALUE 17
+#define STRINGIZE(x) #x
+#define PASTE(a,b) a ## b
+#if __cplusplus != 201703L || VALUE != 17
+#error incorrect C++17 mode
+#endif
+#if u8'A' != 65 || u8'\101' != 65 || u8'\x41' != 65 || u8'\u0041' != 65
+#error incorrect UTF-8 character value
+#endif
+#if PASTE(u8, 'A') != 65
+#error token paste did not produce a UTF-8 character literal
+#endif
+STRINGIZE(u8'\n')
+STRINGIZE(PASTE(0x1p+2,f))
+PASTE(0x1p+2,f)
+STRINGIZE(??=)
+R"(??=)"
+R"(a\
+b)"
+#line 010 "virtual.cpp"
+#if __LINE__ != 10
+#error #line did not use decimal
+#endif
+__FILE__
+#define DECIMAL_LINE 09
+#line DECIMAL_LINE
+__LINE__
+INPUT
+)
+expected=$(cat <<'OUTPUT'
+"u8'\\n'"
+"PASTE(0x1p+2,f)"
+0x1p+2f
+"??="
+R"(??=)"
+R"(a\
+b)"
+"virtual.cpp"
+9
+OUTPUT
+)
+if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; then
+    printf 'Unexpected C++17 preprocessor output:\n%s\n' "$actual" >&2
+    exit 1
+fi
+
+for literal in "u8'ab'" "u8'\u00E9'" "u8'A'_tag" 0x1p+2; do
+    if printf '#if %s\n#endif\n' "$literal" |
+            "$xcpp" -P "$@" - >/dev/null 2>&1; then
+        printf 'Accepted invalid C++17 #if operand %s\n' "$literal" >&2
+        exit 1
+    fi
+done
+
+for literal in "u8'\x100'" "u8'\400'" "u8'\xFFFFFFFFFFFFFFFFFFFFFFFFF'"; do
+    if printf '#if 0 && %s\n#endif\n' "$literal" |
+            "$xcpp" -P "$@" - >/dev/null 2>&1; then
+        printf 'Accepted an out-of-range UTF-8 escape in a short-circuited operand: %s\n' "$literal" >&2
+        exit 1
+    fi
+done
+
+actual=$(printf '??=define VALUE 17\nVALUE\n' | "$xcpp" -P "$@" -3 -)
+if [ "$(printf '%s' "$actual" | tr -d '[:space:]')" != 17 ]; then
+    printf 'Explicit trigraph handling failed.\n' >&2
+    exit 1
+fi
+
+actual=$("$xcpp" -P "$@" - <<'INPUT'
+#define HERE __LINE__
+#define ID(x) x
+#define STRINGIZE(x) #x
+#define PASTE(a,b) a ## b
+__LINE__ \
+__LINE__
+HERE \
+HERE
+ID(__LINE__ \
+   __LINE__)
+__LINE__ /* spans the
+           comment */ __LINE__
+__LINE__ /* starts here \
+ and closes on this line */ __LINE__
+__LINE__ R"(a
+b)" __LINE__ \
+__LINE__
+#if __LINE__ != 18 || \
+    __LINE__ != 19
+#error incorrect __LINE__ in a spliced directive
+#endif
+STRINGIZE(__LINE__ \
+    __LINE__)
+PASTE(__LI, NE__) \
+__LINE__
+#line 100 "virtual.cpp"
+__LINE__ \
+__LINE__
+ID(
+    HERE)
+INPUT
+)
+expected=$(cat <<'OUTPUT'
+5 6
+7 8
+9 10
+11 12
+13 14
+15 R"(a
+b)" 16 17
+"__LINE__ __LINE__"
+24 25
+100 101
+103
+OUTPUT
+)
+if [ "$(printf '%s\n' "$actual" | sed -e '/^[[:space:]]*$/d' -e 's/[[:blank:]][[:blank:]]*/ /g')" != "$expected" ]; then
+    printf 'Unexpected line numbers after line splicing:\n%s\n' "$actual" >&2
+    exit 1
+fi

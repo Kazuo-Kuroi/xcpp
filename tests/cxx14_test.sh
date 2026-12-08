@@ -18,6 +18,9 @@ actual=$("$xcpp" -P -+ -V201402L - <<'INPUT'
 #if 0B10'10uLL != 10 || PASTE(0b1'0, 1) != 5
 #error wrong binary value
 #endif
+#if 1llU != 1 || 1ULL != 1 || 1uL != 1 || 1Lu != 1
+#error wrong integer suffix
+#endif
 #if '0' != 48
 #error wrong character constant
 #endif
@@ -43,7 +46,7 @@ if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; th
     exit 1
 fi
 
-for literal in "1'u" "0x'F" "0b'1" "0b1'2" "1''2" 0b 0x; do
+for literal in "1'u" "0x'F" "0b'1" "0b1'2" "1''2" 0b 0x 1lul 1lL 0b1uLl; do
     if printf '#if %s\n#endif\n' "$literal" |
             "$xcpp" -P -+ -V201402L - >/dev/null 2>&1; then
         printf 'Accepted invalid integer %s\n' "$literal" >&2

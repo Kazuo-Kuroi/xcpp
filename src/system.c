@@ -166,16 +166,19 @@ static char *   md_init( const char * filename, char * output);
                 /* Initialize makefile dependency   */
 static char *   md_quote( char * output);
                 /* 'Quote' special characters       */
-static int      open_include( char * filename, int searchlocal, int next);
+static int      open_include( char * filename, int searchlocal, int next
+        , int probe);
                 /* Open the file to include         */
 static int      has_directory( const char * source, char * directory);
                 /* Get directory part of fname      */
 static int      is_full_path( const char * path);
                 /* The path is absolute path list ? */
-static int      search_dir( char * filename, int searchlocal, int next);
+static int      search_dir( char * filename, int searchlocal, int next
+        , int probe);
                 /* Search the include directories   */
 static int      open_file( const char ** dirp, const char * src_dir
-        , const char * filename, int local, int include_opt, int sys_frame);
+        , const char * filename, int local, int include_opt, int sys_frame
+        , int probe);
                 /* Open a source file       */
 static const char *     set_fname( const char * filename);
                 /* Remember the source filename     */
@@ -189,10 +192,10 @@ static unsigned hmap_hash( const char * fname);
 #endif
 static void     init_framework( void);
                 /* Initialize framework[]           */
-static int      search_framework( char * filename);
+static int      search_framework( char * filename, int probe);
                 /* Search "Framework" directories   */
 static int      search_subdir( char * fullname, char * cp, char * frame
-        , char * fname, int sys_frame);
+        , char * fname, int sys_frame, int probe);
                 /* Search "Headers" and other dirs  */
 #endif  /* SYSTEM == SYS_MAC    */
 #if 0   /* This function is only for debugging use  */
@@ -428,6 +431,8 @@ void    do_options(
     VAL_SIGN *  valp;
     int         sflag;                      /* -S option or similar */
     int         trad;                       /* -traditional         */
+    int         cplus17_digraphs = TRUE;
+    int         cplus17_trigraphs = FALSE;
     int         old_mode;                   /* backup of 'xcpp_mode'*/
     int         gval, sse;
     char *      cp;
@@ -509,9 +514,11 @@ plus:
 #endif
         case '2':                   /* Reverse digraphs recognition */
             option_flags.dig = ! option_flags.dig;
+            cplus17_digraphs = ! cplus17_digraphs;
             break;
-        case '3':                   /* Reverse trigraph recogniion  */
+        case '3':                   /* Reverse trigraph recognition */
             option_flags.trig = ! option_flags.trig;
+            cplus17_trigraphs = ! cplus17_trigraphs;
             break;
 
         case '@':                   /* Special preprocessing mode   */
@@ -613,7 +620,7 @@ plus:
             } else if (str_eq( xcpp_optarg, "D")) {         /* -dD          */
                 dDflag = TRUE;
             } else if (str_eq( xcpp_optarg, "igraphs")) {   /* -digraphs    */
-                option_flags.dig = TRUE;
+                option_flags.dig = cplus17_digraphs = TRUE;
             } else if (str_eq( xcpp_optarg, "umpbase")) {   /* -dumpbase    */
                 ;                                           /* Ignore       */
             } else {
@@ -1098,6 +1105,16 @@ plus:
                         || str_eq( cp, "gnu++14")
                         || str_eq( cp, "gnu++1y")) {
                     cplus_val = std_val = 201402L;
+                } else if (str_eq( cp, "c++17")
+                        || str_eq( cp, "c++1z")
+                        || str_eq( cp, "gnu++17")
+                        || str_eq( cp, "gnu++1z")) {
+                    cplus_val = std_val = CPLUS17_VERSION;
+                    if (memcmp( cp, "gnu", 3) != 0) {
+                        look_and_install( "__STRICT_ANSI__", DEF_NOARGS_PREDEF
+                                , null, "1");
+                        ansi = TRUE;
+                    }
                 } else if (memcmp( cp, "iso9899:", 8) == 0
                         && strlen( cp) >= 14) { /* std=iso9899:199409, etc. */
                     xcpp_optarg = cp + 8;
@@ -1139,7 +1156,7 @@ plus:
                 trad = TRUE;
                 xcpp_mode = OLD_PREP;
             } else if (str_eq( xcpp_optarg, "rigraphs")) {
-                option_flags.trig = TRUE;           /* -trigraphs   */
+                option_flags.trig = cplus17_trigraphs = TRUE;
             } else {
                 usage( opt);
             }
@@ -1288,6 +1305,11 @@ Version:
 
     if (xcpp_optind < argc && set_files( argc, argv, in_pp, out_pp) != NULL)
         goto  opt_search;       /* More options after the filename  */
+
+    if (cplus_val && (std_val == -1L ? cplus_val : std_val) >= CPLUS17_VERSION) {
+        option_flags.dig = cplus17_digraphs;
+        option_flags.trig = cplus17_trigraphs;
+    }
 
     /* Check consistency of specified options, set some variables   */
     chk_opts( sflag, trad);
@@ -1573,7 +1595,8 @@ static void usage(
 "-V <n>      Redefine __STDC_VERSION__ or __cplusplus to <n>.\n",
 "            C with -V199901L specifies C99 specs, -V201112L C11 specs.\n",
 "            C++ with -V199901L specifies C99 compatible specs,\n",
-"            -V201103L C++11 specs, -V201402L C++14 specs.\n",
+"            -V201103L C++11 specs, -V201402L C++14 specs,\n"
+"            -V201703L experimental C++17 mode.\n",
 
 #if COMPILER == GNUC
 "-x c++      Same as -+.\n",
@@ -2117,7 +2140,7 @@ void    at_start( void)
          */
         preinc = preinc_end;
         while (preinclude <= --preinc && *preinc != NULL)
-            open_file( &null, NULL, *preinc, TRUE, TRUE, FALSE);
+            open_file( &null, NULL, *preinc, TRUE, TRUE, FALSE, FALSE);
     }
 #endif
 
@@ -3194,7 +3217,7 @@ found_name:
         delim = '"';    /* Even a system header is handled as a local one   */
     }
 #endif
-    if (open_include( filename, (delim == '"'), next)) {
+    if (open_include( filename, (delim == '"'), next, FALSE)) {
         /* 'fname' should not be free()ed, it is used as file->         */
         /*      real_fname and has been registered into fnamelist[]     */
         return  TRUE;
@@ -3212,16 +3235,34 @@ syntax_error:
     return  FALSE;
 }
 
+int     probe_include( char * filename, int searchlocal)
+/*
+ * Look for a readable header without entering it or recording a dependency.
+ */
+{
+#if SYS_FAMILY == SYS_WIN
+    bsl2sl( filename);
+#endif
+#if NO_DIR
+    if (no_dir) {
+        char    src_dir[ PATHMAX] = { EOS, };
+        if (has_directory( filename, src_dir))
+            filename += strlen( src_dir);
+        searchlocal = TRUE;
+    }
+#endif
+    return  open_include( filename, searchlocal, FALSE, TRUE);
+}
+
 static int  open_include(
     char *  filename,               /* File name to include         */
     int     searchlocal,            /* TRUE if #include "file"      */
-    int     next                    /* TRUE if #include_next        */
+    int     next,                   /* TRUE if #include_next        */
+    int     probe                   /* Look up without entering    */
 )
 /*
- * Open an include file.  This routine is only called from do_include() above.
- * It searches the list of directories via search_dir() and opens the file
- * via open_file(), linking it into the list of active files.
- * Returns TRUE if the file was opened, FALSE if it fails.
+ * Search for a header and enter it unless this is a probe.
+ * Returns TRUE if the header can be opened.
  */
 {
     char    src_dir[ PATHMAX] = { EOS, };   /* Directory part of includer   */
@@ -3230,17 +3271,21 @@ static int  open_include(
     int     has_dir_src = FALSE;
     int     has_dir_fname = FALSE;
 
+    FILEINFO *  source = infile;
+
+    while (probe && ! source->fp)
+        source = source->parent;
     full_path = is_full_path( filename);
 
     if (!full_path && searchlocal && (search_rule & SOURCE)) {
-        has_dir_src  = has_directory( infile->src_dir, src_dir);
-        has_dir_fname = has_directory( infile->real_fname
+        has_dir_src  = has_directory( source->src_dir, src_dir);
+        has_dir_fname = has_directory( source->real_fname
                 , src_dir + strlen( src_dir));
         /* Get directory part of the parent file of the file to include.*/
-        /* Note that infile->dirp of main input file is set to "" and   */
+        /* Note that source->dirp of main input file is set to "" and   */
         /* remains the same even if -include options are processed.     */
         has_dir = has_dir_src || has_dir_fname
-                || (**(infile->dirp) != EOS);
+                || (**(source->dirp) != EOS);
     }
     if (xcpp_debug & PATH)
         xcpp_fprintf( DBG, "filename: %s\n", filename);
@@ -3259,7 +3304,7 @@ static int  open_include(
          * Try to open filename relative to the "current directory".
          */
         if (open_file( &null, NULL, filename, searchlocal && !full_path
-                , FALSE, FALSE))
+                , FALSE, FALSE, probe))
             return  TRUE;
         if (full_path)
             return  FALSE;
@@ -3270,17 +3315,19 @@ static int  open_include(
          * Look in local directory of source file.
          * Try to open filename relative to the "source directory".
          */
-        if (open_file( infile->dirp, src_dir, filename, TRUE, FALSE, FALSE))
+        if (open_file( source->dirp, src_dir, filename, TRUE, FALSE, FALSE
+                , probe))
             return  TRUE;
     }
 
 #if COMPILER == MSC
     if (searchlocal) {
         /* Visual C searches ancestor source's directory, too.  */
-        FILEINFO *  file = infile;
+        FILEINFO *  file = source;
         while ((file = file->parent) != NULL) {
             /* Search each parent includer's directory  */
-            if (open_file( file->dirp, src_dir, filename, TRUE, FALSE, FALSE))
+            if (open_file( file->dirp, src_dir, filename, TRUE, FALSE, FALSE
+                    , probe))
                 return  TRUE;
         }
     }
@@ -3291,13 +3338,13 @@ search_dirs:
         /* Search the directories specified by -iquote option, if any.  */
         const char **   qdir;
         for (qdir = quote_dir; qdir < quote_dir_end; qdir++) {
-            if (open_file( qdir, NULL, filename, FALSE, FALSE, FALSE))
+            if (open_file( qdir, NULL, filename, FALSE, FALSE, FALSE, probe))
                 return  TRUE;
         }
     }
 #endif
     /* Search the include directories   */
-    if (search_dir( filename, searchlocal, next))
+    if (search_dir( filename, searchlocal, next, probe))
         return  TRUE;
 
     return  FALSE;
@@ -3355,7 +3402,8 @@ static int  is_full_path(
 static int  search_dir(
     char *  filename,               /* File name to include         */
     int     searchlocal,            /* #include "header.h"          */
-    int     next                    /* TRUE if #include_next        */
+    int     next,                   /* TRUE if #include_next        */
+    int     probe                   /* Look up without entering    */
 )
 /*
  * Look in any directories specified by -I command line arguments,
@@ -3377,15 +3425,15 @@ static int  search_dir(
 #if SYSTEM == SYS_MAC
         if (incptr == to_search_framework && ! searchlocal) {
                                 /* Now search the framework dirs    */
-            if (search_framework( filename)) {          /* Found    */
-                if (in_import)  /* "#import"ed file is once only    */
+            if (search_framework( filename, probe)) {          /* Found    */
+                if (! probe && in_import)  /* "#import"ed file is once only    */
                     do_once( infile->full_fname);
                 return  TRUE;
             }
             /* Else continue to search incptr   */
         }
 #endif
-        if (open_file( incptr, NULL, filename, FALSE, FALSE, FALSE))
+        if (open_file( incptr, NULL, filename, FALSE, FALSE, FALSE, probe))
             /* Now infile has been renewed  */
             return  TRUE;
     }
@@ -3399,7 +3447,8 @@ static int  open_file(
     const char *    filename,       /* Filename (possibly has directory)    */
     int         local,                      /* #include "file"      */
     int         include_opt,        /* Specified by -include option */
-    int         sys_frame           /* System framework header (for SYS_MAC)*/
+    int         sys_frame,          /* System framework header     */
+    int         probe               /* Look up without entering    */
 )
 /*
  * Open a file, add it to the linked list of open files, close the includer
@@ -3439,6 +3488,9 @@ static int  open_file(
     }
     /* src_dir is usually NULL.  This is specified to   */
     /* search the source directory of the includer.     */
+    if (strlen( *dirp) + (src_dir ? strlen( src_dir) : 0)
+            + strlen( filename) >= PATHMAX)
+        cfatal( toolong_fname, *dirp, 0L, filename);
     if (src_dir && *src_dir != EOS) {
         strcpy( dir_fname, src_dir);
         strcat( dir_fname, filename);
@@ -3451,6 +3503,14 @@ search:
                                     /* Convert to absolute path     */
     if (! fullname)                 /* Non-existent or directory    */
         return  FALSE;
+    if (probe) {
+        fp = fopen( fullname, "r");
+        free( fullname);
+        if (! fp)
+            return  FALSE;
+        fclose( fp);
+        return  TRUE;
+    }
     if (standard && included( fullname))        /* Once included    */
         goto  true;
         
@@ -3736,7 +3796,8 @@ static void     init_framework( void)
 static const char *     dot_frame = ".framework";
 
 static int      search_framework(
-    char *  filename
+    char *  filename,
+    int     probe
 )
 /*
  * Search "Framework" directories.
@@ -3747,10 +3808,14 @@ static int      search_framework(
  */
 {
     char        fullname[ PATHMAX + 1];
+    FILEINFO *  source = infile;
     FILEINFO *  file;
     char *      frame, * fname, * cp1, * cp2;
     int         sys_frame = FALSE;
     int         i;
+
+    while (probe && ! source->fp)
+        source = source->parent;
 
     cp1 = cp2 = strchr( filename, PATH_DELIM);
     /*
@@ -3769,7 +3834,8 @@ static int      search_framework(
     for (i = 0; i < num_framework; i++) {
         cp1 = stpcpy( fullname, framework[ i]);
                     /* 'fullname' e.g.: /System/Library/Frameworks/ */
-        if (search_subdir( fullname, cp1, frame, fname, sys_framework <= i))
+        if (search_subdir( fullname, cp1, frame, fname, sys_framework <= i
+                , probe))
             return  TRUE;
     }
 
@@ -3782,15 +3848,15 @@ static int      search_framework(
     for (i = sys_framework; i < num_framework; i++) {
         size_t  frame_len, fname_len;
         frame_len = strlen( framework[ i]);
-        fname_len = strlen( infile->real_fname);
+        fname_len = strlen( source->real_fname);
         if (fname_len <= frame_len)
             continue;
-        if (memcmp( framework[ i], infile->real_fname, frame_len) == 0) {
+        if (memcmp( framework[ i], source->real_fname, frame_len) == 0) {
             sys_frame = TRUE;
             break;
         }
     }
-    for (file = infile; file; file = file->parent) {
+    for (file = source; file; file = file->parent) {
         const char *    dot;
         size_t  len;
 
@@ -3805,7 +3871,7 @@ static int      search_framework(
         cp1 = stpcpy( cp1, "Frameworks/");
         /* 'fullname' e.g.:                                             */
         /* /System/Library/Frameworks/Foundation.framework/Frameworks/  */
-        if (search_subdir( fullname, cp1, frame, fname, sys_frame))
+        if (search_subdir( fullname, cp1, frame, fname, sys_frame, probe))
             return  TRUE;
     }
 
@@ -3820,7 +3886,8 @@ static int      search_subdir(
     char *  frame,                  /* 'frame' of <frame/header>    */
     char *  fname,                  /* 'header' of <frame/header>   */
                 /* or sometimes 'dir/header' of <frame/dir/header>  */
-    int     sys_frame               /* System framework header ?    */
+    int     sys_frame,              /* System framework header ?    */
+    int     probe                   /* Look up without entering    */
 )
 /*
  * Make path-list and try to open.
@@ -3851,7 +3918,7 @@ static int      search_subdir(
          */
         if ((cp - fullname) + n > PATHMAX)
             cfatal( "Too long framework path", NULL, 0L, NULL); /* _F_  */
-        if (open_file( &null, NULL, fullname, FALSE, FALSE, sys_frame))
+        if (open_file( &null, NULL, fullname, FALSE, FALSE, sys_frame, probe))
             return  TRUE;
     }
     return  FALSE;

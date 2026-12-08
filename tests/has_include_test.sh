@@ -1,0 +1,105 @@
+#!/bin/sh
+# Exercise C++17 header probes and their effect on the include state.
+set -eu
+
+xcpp=${1:-./src/xcpp}
+if [ "$#" -ne 0 ]; then
+    shift
+fi
+if [ "$#" -eq 0 ]; then
+    set -- -+ -V201703L
+fi
+LC_ALL=C
+export LC_ALL
+
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+mkdir "$scratch/source" "$scratch/include" "$scratch/include/directory.h"
+printf '#error probe must not preprocess this file\n' > "$scratch/include/probe.h"
+printf '#error probe must not preprocess this file\n' > "$scratch/include/NAME.h"
+printf '#pragma once\n#define LOCAL_ENTERED 1\n' > "$scratch/source/local.h"
+cat > "$scratch/source/main.cpp" <<'INPUT'
+#ifndef __has_include
+#error __has_include must be recognized by ifndef
+#endif
+#if !defined(__has_include) || !defined __has_include
+#error __has_include must be recognized by defined
+#endif
+#ifdef __has_include
+operator_available
+#endif
+
+#define HEADER "local.h"
+#define ANGLE <probe.h>
+#define AS_HEADER(path) <path>
+#define PATH probe.h
+#define WRAP(x) __has_include(x)
+#define NAME wrong
+
+#if !__has_include("local.h") || !__has_include(HEADER) || __has_include(<local.h>)
+#error quoted search must use the source directory
+#endif
+#if !__has_include(<probe.h>) || !__has_include(ANGLE) || !__has_include(AS_HEADER(PATH))
+#error angle search must find the include directory
+#endif
+#if !__has_include(<NAME.h>)
+#error a directly spelled header name must remain literal
+#endif
+#if !WRAP(HEADER) || WRAP("missing-header.h") || __has_include(<directory.h>)
+#error unexpected header availability
+#endif
+#if __has_include("missing-header.h")
+#error missing header found
+#elif __has_include(HEADER)
+elif_probe
+#endif
+#ifdef LOCAL_ENTERED
+#error probing changed the macro table
+#endif
+#include "local.h"
+#ifndef LOCAL_ENTERED
+#error probing prevented inclusion of the header
+#endif
+INPUT
+
+actual=$("$xcpp" -P "$@" -I "$scratch/include" "$scratch/source/main.cpp")
+expected=$(printf 'operator_available\nelif_probe')
+if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; then
+    printf 'Unexpected header probe output:\n%s\n' "$actual" >&2
+    exit 1
+fi
+
+dependencies=$("$xcpp" -M "$@" -I "$scratch/include" "$scratch/source/main.cpp")
+case "$dependencies" in
+    *probe.h* | *NAME.h*)
+        printf 'Probe-only header appeared in the dependency list.\n' >&2
+        exit 1 ;;
+esac
+case "$dependencies" in
+    *local.h*) ;;
+    *) printf 'Included header is missing from the dependency list.\n' >&2; exit 1 ;;
+esac
+
+for operand in '()' '("")' '(123)' '(<probe.h)' '("probe.h" extra)' '(<probe.h>' ''; do
+    if printf '#if __has_include%s\n#endif\n' "$operand" |
+            "$xcpp" -P "$@" -I "$scratch/include" - >/dev/null 2>&1; then
+        printf 'Accepted invalid __has_include operand %s.\n' "$operand" >&2
+        exit 1
+    fi
+done
+
+for input in '#define __has_include 0' '#undef __has_include' '__has_include(<probe.h>)'; do
+    if printf '%s\n' "$input" | "$xcpp" -P "$@" - >/dev/null 2>&1; then
+        printf 'Accepted invalid use of __has_include: %s\n' "$input" >&2
+        exit 1
+    fi
+done
+
+if "$xcpp" -P "$@" - >/dev/null 2>&1 <<'INPUT'
+#define PROBE __has_include
+PROBE("missing.h")
+INPUT
+then
+    printf 'Accepted macro-expanded __has_include outside a conditional directive.\n' >&2
+    exit 1
+fi

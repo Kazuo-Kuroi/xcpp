@@ -615,7 +615,7 @@ static void xcpp_main( void)
 
     keep_comments = option_flags.c && !no_output;
     keep_spaces = option_flags.k;       /* Will be turned off if !compiling */
-    line_col.col = line_col.line = 0L;
+    line_col.col = line_col.line = line_col.presumed = 0L;
 
     /*
      * This loop is started "from the top" at the beginning of each line.
@@ -707,13 +707,18 @@ static void xcpp_main( void)
              * when the psuedo macro _Pragma() is found.
              */
             int     has_pragma;
+            int     token_type;
 
-            if ((xcpp_debug & MACRO_CALL) && ! in_directive) {
+            if (TRACK_PRESUMED_LINES || (xcpp_debug & MACRO_CALL)) {
                 line_col.line = src_line;       /* Location in source   */
                 line_col.col = infile->bptr - infile->buffer - 1;
+                line_col.presumed = presumed_line( line_col.col);
             }
-            if (scan_token( c, (wp = out_ptr, &wp), out_wend) == NAM
-                    && (defp = is_macro( &wp)) != NULL) {   /* A macro  */
+            token_type = scan_token( c, (wp = out_ptr, &wp), out_wend);
+            if (token_type == NAM && is_has_include( identifier))
+                cerror( "__has_include requires a conditional directive"
+                        , NULL, 0L, NULL);
+            if (token_type == NAM && (defp = is_macro( &wp)) != NULL) {
                 wp = expand_macro( defp, out_ptr, out_wend, line_col
                         , & has_pragma);    /* Expand it completely */
                 if (line_top) {     /* The first token is a macro   */

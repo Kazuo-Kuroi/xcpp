@@ -485,6 +485,100 @@ expr_t  eval_if( void)
     return  0L;                             /* Never reach here     */
 }
 
+int     is_has_include( const char * name)
+{
+    return  standard && cplus_val >= CPLUS17_VERSION
+            && str_eq( name, "__has_include");
+}
+
+static int  direct_angle_header( void)
+/*
+ * A direct angle header must be followed by the operator's closing ')'.
+ */
+{
+    const char *    p = strpbrk( infile->bptr, ">\n");
+
+    if (! p || *p++ != '>')
+        return  FALSE;
+    while (char_type[ *p & UCHARMAX] & HSP)
+        p++;
+    return  *p == ')';
+}
+
+static int  eval_has_include( void)
+/*
+ * Read one __has_include operand. A header already spelled with delimiters
+ * is taken as written. Otherwise expand the operand as preprocessing tokens.
+ */
+{
+    char    header[ PATHMAX + 2];
+    char *  end = header;
+    int     quoted = FALSE;
+    int     token_type;
+    int     c;
+
+    c = skip_ws();
+    if (c != '(')
+        goto  bad_delimiter;
+    c = skip_ws();
+    if (c == '<' && infile->fp && direct_angle_header()) {
+        end = scan_quote( c, header, header + PATHMAX, FALSE);
+        if (end == NULL || end[-1] != '>')
+            goto  bad_operand;
+        end[-1] = EOS;
+        memmove( header, header + 1, end - header - 1);
+    } else {
+        token_type = get_unexpandable( c, FALSE);
+        if (token_type == STR && work_buf[ 0] == '"' && workp[-1] == '"') {
+            size_t  len = workp - work_buf - 2;
+            if (len >= PATHMAX)
+                goto  bad_operand;
+            memcpy( header, work_buf + 1, len);
+            end = header + len;
+            *end = EOS;
+            quoted = TRUE;
+        } else if (token_type == OPE && openum == OP_LT) {
+            for (;;) {
+                size_t  len;
+
+                while (char_type[ c = get_ch()] & HSP) {
+                    if (c != TOK_SEP) {
+                        if (end == header + PATHMAX - 1)
+                            goto  bad_operand;
+                        *end++ = c;
+                    }
+                }
+                token_type = get_unexpandable( c, FALSE);
+                if (token_type == NO_TOKEN)
+                    goto  bad_operand;
+                if (token_type == OPE && openum == OP_GT)
+                    break;
+                len = workp - work_buf;
+                if (len >= (size_t) (header + PATHMAX - end))
+                    goto  bad_operand;
+                memcpy( end, work_buf, len);
+                end += len;
+            }
+            *end = EOS;
+        } else {
+            goto  bad_operand;
+        }
+    }
+
+    c = skip_ws();
+    if (c != ')' || *header == EOS)
+        goto  bad_delimiter;
+    ev.val = probe_include( header, quoted);
+    return  VAL;
+
+bad_delimiter:
+    if (c == '\n')
+        unget_ch();
+bad_operand:
+    cerror( "Invalid __has_include operand", NULL, 0L, NULL);
+    return  OP_FAIL;
+}
+
 static int  eval_lex( void)
 /*
  * Return next operator or constant to evaluate.  Called from eval_if().  It 
@@ -525,7 +619,7 @@ static int  eval_lex( void)
             if (scan_token( c, (workp = work_buf, &workp), work_end) == NAM) {
                 DEFBUF *    defp = look_id( identifier);
                 if (warn) {
-                    ev.val = (defp != NULL);
+                    ev.val = defp != NULL || is_has_include( identifier);
                     if ((xcpp_debug & MACRO_CALL) && ! skip && defp)
                         /* Annotate if the macro is in non-skipped expr.    */
                         xcpp_fprintf( OUT, "/*%s*/", defp->name);
@@ -536,6 +630,13 @@ static int  eval_lex( void)
             cerror( "Bad defined syntax: %s"                /* _E_  */
                     , infile->fp ? "" : infile->buffer, 0L, NULL);
             break;
+        } else if (is_has_include( identifier)) {
+            int     result;
+
+            in_include = TRUE;      /* Expand header names as in #include. */
+            result = eval_has_include();
+            in_include = FALSE;
+            return  result;
         } else if (cplus_val) {
             if (str_eq( identifier, "true")) {
                 ev.val = 1L;
@@ -842,7 +943,6 @@ VAL_SIGN *  eval_num(
     const char * const  i64_suffix =
 "I64 suffix is used in other than C99 mode \"%s\"%.0ld%s";  /* _W2_ _W8_    */
 #endif
-    int             llflag = FALSE;
     int             erange_long = FALSE;
 #endif
 
@@ -905,23 +1005,17 @@ VAL_SIGN *  eval_num(
             if (uflag)
                 goto  num_err;
             uflag = TRUE;
-        } else if (c == 'l' || c == 'L') {
-#if HAVE_LONG_LONG
-            if (llflag) {
+        } else {
+            if (lflag)
                 goto  num_err;
-            } else if (lflag) {
-                llflag = TRUE;
+            lflag = TRUE;
+#if HAVE_LONG_LONG
+            if (*cp == c) {                 /* Only ll or LL       */
+                cp++;
                 if (! stdc3 && ((! skip && (warn_level & w_level))
                         || (skip && (warn_level & 8))))
                     cwarn( ll_suffix, nump, 0L, skip ? non_eval : NULL);
-            } else {
-                lflag = TRUE;
             }
-#else
-            if (lflag)
-                goto  num_err;
-            else
-                lflag = TRUE;
 #endif
         }
         c = *cp++;
@@ -1009,6 +1103,29 @@ static VAL_SIGN *   eval_char(
             "out of range of unsigned long";
     int         erange_long = FALSE;
 #endif
+
+    if (prefix == 'u' && *cp == '8') {
+        /* The C++17 u8 literal has one UTF-8 code unit and type char. */
+        char *          start = cp + 2;     /* Skip 8 and opening quote */
+        int             saved_skip = skip;
+
+        cp = start;
+        skip = 0;                /* A skipped operand still must be valid. */
+        cl = eval_one( &cp, FALSE, CHARBIT, (ucn8 = FALSE, &ucn8));
+        skip = saved_skip;
+        if (cl == -1L) {
+            ev.sign = VAL_ERROR;
+        } else if (*cp != '\'' || cp[ 1] != EOS
+                || (cl > 0x7F && (*start != '\\'
+                        || start[ 1] == 'u' || start[ 1] == 'U'))) {
+            cerror( "Invalid UTF-8 character constant %s", token, 0L, NULL);
+            ev.sign = VAL_ERROR;
+        } else {
+            ev.val = (char) cl;
+            ev.sign = SIGNED;
+        }
+        return  & ev;
+    }
 
     bits = CHARBIT;
     u8bits = CHARBIT * 4;
@@ -1304,9 +1421,10 @@ static expr_t   eval_one(
     if (uc1 == 'u' || uc1 == 'U') {
         if ((count < 4 && uc1 == 'u') || (count < 8 && uc1 == 'U'))
             goto  undefined;
-        if ((value >= 0L && value <= 0x9FL
+        if ((cplus_val < CPLUS17_VERSION && value <= 0x9FL
                     && value != 0x24L && value != 0x40L && value != 0x60L)
-                || (!stdc3 && value >= 0xD800L && value <= 0xDFFFL)) {
+                || ((! stdc3 || cplus_val >= CPLUS17_VERSION)
+                    && value >= 0xD800L && value <= 0xDFFFL)) {
             if (!skip)
                 cerror( ucn_malval, NULL, (long) value, NULL);
             else if (warn_level & 8)

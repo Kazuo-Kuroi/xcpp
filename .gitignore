@@ -7,5 +7,5 @@
 /src/stamp-h1
 tests/Makefile
 /src/*.o
-/src/mcpp
+/src/xcpp
 /autom4te.cache

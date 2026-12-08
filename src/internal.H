@@ -288,6 +288,7 @@ typedef struct val_sign {
 typedef struct line_col {
         long            line;
         size_t          col;
+        long            presumed;
 } LINE_COL;
 
 /* Value of macro_line on macro call error.         */
@@ -343,6 +344,10 @@ extern struct option_flags_ {
 extern int      xcpp_mode;          /* Mode of preprocessing        */
 extern int      stdc_val;           /* Value of __STDC__            */
 extern long     stdc_ver;           /* Value of __STDC_VERSION__    */
+#define CPLUS17_VERSION 201703L
+#define TRACK_PRESUMED_LINES (xcpp_mode == STD && cplus_val >= CPLUS17_VERSION)
+#define SOURCE_TOKEN_INDEXED (TRACK_PRESUMED_LINES \
+        || ((xcpp_debug & MACRO_CALL) && ! in_directive))
 extern long     cplus_val;          /* Value of __cplusplus for C++ */
 extern int      stdc2;      /* cplus_val or (stdc_ver >= 199901L)   */
 extern int      stdc3;      /* (stdc_ver or cplus_val) >= 199901L   */
@@ -488,6 +493,7 @@ extern char *   (xmalloc)( size_t size);
                 /* Get memory or die            */
 extern char *   (xrealloc)( char * ptr, size_t size);
                 /* Reallocate memory or die     */
+extern long     presumed_line( size_t offset);
 extern LINE_COL *   get_src_location( LINE_COL * p_line_col);
                 /* Get location on source file  */
 extern void     cfatal( const char * format, const char * arg1, long arg2
@@ -519,6 +525,8 @@ extern void     at_start( void);
 extern void     put_depend( const char * filename);
                 /* Output source dependency line*/
 extern int      do_include( int next);
+extern int      probe_include( char * filename, int searchlocal);
+extern int      is_has_include( const char * name);
                 /* Process #include directive   */
 extern void     add_file( FILE * fp, const char * src_dir
         , const char * filename, const char * fullname, int include_opt);

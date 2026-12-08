@@ -453,11 +453,10 @@ static int  do_if( int hash, const char * directive_name)
             cerror( not_ident, work_buf, 0L, NULL);
             return  FALSE;      /* Next token is not an identifier  */
         }
-        found = ((defp = look_id( identifier)) != NULL);    /* Look in table*/
-        if (xcpp_debug & MACRO_CALL) {
-            if (found)
-                xcpp_fprintf( OUT, "/*%s*/", defp->name);
-        }
+        defp = look_id( identifier);
+        found = defp != NULL || is_has_include( identifier);
+        if ((xcpp_debug & MACRO_CALL) && found)
+            xcpp_fprintf( OUT, "/*%s*/", identifier);
     }
     if (found == (hash == L_ifdef)) {
         compiling = TRUE;
@@ -505,6 +504,7 @@ static long do_line( void)
         = "Line number \"%s\" is out of range of [1,%ld]";      /* _E_ _W1_ */
     int     token_type;
     VAL_SIGN *      valp;
+    const char *    digits;
     char *  save;
     int     c;
 
@@ -535,7 +535,13 @@ static long do_line( void)
             }
         }
     }
-    valp = eval_num( work_buf);             /* Evaluate number      */
+    digits = work_buf;
+    if (standard) {
+        /* A #line digit sequence is decimal even with leading zeroes. */
+        while (*digits == '0' && isdigit( digits[ 1] & UCHARMAX))
+            digits++;
+    }
+    valp = eval_num( digits);
     if (valp->sign == VAL_ERROR) {  /* Error diagnosed by eval_num()*/
         return  -1;
     } else if (standard
@@ -720,7 +726,7 @@ DEFBUF *    do_define(
         defp = *prevp;
         if (standard) {
             if (cmp || defp->push) {    /* Not known or 'pushed' macro      */
-                if (str_eq( identifier, "defined")
+                if (str_eq( identifier, "defined") || is_has_include( identifier)
                         || ((stdc_val || cplus_val)
                             &&  str_eq( identifier, "__VA_ARGS__"))) {
                     cerror(
@@ -1272,7 +1278,9 @@ static void do_undef( void)
         skip_nl();
         unget_ch();
     } else {
-        if ((defp = look_id( identifier)) == NULL) {
+        if (is_has_include( identifier)) {
+            cerror( "\"%s\" shouldn't be undefined", identifier, 0L, NULL);
+        } else if ((defp = look_id( identifier)) == NULL) {
             if (warn_level & 8)
                 cwarn( "\"%s\" wasn't defined"              /* _W8_ */
                         , identifier, 0L, NULL);

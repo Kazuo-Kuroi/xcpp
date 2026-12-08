@@ -13,7 +13,7 @@ endif
 man1_MANS = $(man_page).1
 
 EXTRA_DIST = $(top_srcdir)/contributing.md $(top_srcdir)/LICENSE $(top_srcdir)/INSTALL*   \
-  $(top_srcdir)/ChangeLog.old $(top_srcdir)/NEWS    \
+  $(top_srcdir)/NEWS    \
   $(top_srcdir)/xcpp.1 $(top_srcdir)/xcpp-gcc.1 $(top_srcdir)/config    \
   $(top_srcdir)/src/preproc.c $(top_srcdir)/src/noconfig.H  \
   $(top_srcdir)/src/cc1.c $(top_srcdir)/src/*set_xcpp.sh 	\

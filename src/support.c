@@ -160,11 +160,17 @@ typedef struct line_edit {
     size_t  pos;                /* Offset in infile->buffer         */
     int     kind;               /* One of EDIT_*                    */
     int     ch;                 /* The third char of the trigraph   */
+    long    next_line;          /* Line following a splice          */
 } LINE_EDIT;
 static LINE_EDIT *  line_edits = NULL;  /* Edits on the current line    */
 static int  n_line_edits = 0;           /* Number of the edits          */
 static int  max_line_edits = 0;         /* Allocated size of line_edits */
 static int  in_raw_string = FALSE;  /* Reading lines of a raw string literal*/
+/* Physical line numbers after phase 3, keyed by output buffer offset. */
+static FILEINFO *   parsed_file;
+static size_t       parsed_length;
+static long         parsed_lines[ NBUFF];
+static long         logical_start_line;
 static int  recording_edits = FALSE;    /* cnv_trigraph() records the edits */
 
 /* Positions of an UCN for scan_ucn()   */
@@ -418,17 +424,17 @@ int     get_unexpandable(
     DEFBUF *    defp = NULL;
     FILEINFO *  file;
     FILE *  fp = NULL;
-    LINE_COL    line_col = { 0L, 0};
+    LINE_COL    line_col = { 0L, 0, 0L};
     int     token_type = NO_TOKEN;
     int     has_pragma;
 
-    while (c != EOS && c != '\n'                /* In a line        */
-            && (fp = infile->fp         /* Preserve current state   */
-                , (token_type
-                    = scan_token( c, (workp = work_buf, &workp), work_end))
-                    == NAM)                     /* Identifier       */
-            && fp != NULL                       /* In source !      */
-            && (defp = is_macro( NULL)) != NULL) {      /* Macro    */
+    while (c != EOS && c != '\n') {
+        fp = infile->fp;
+        line_col.col = infile->bptr - infile->buffer - 1;
+        line_col.presumed = presumed_line( line_col.col);
+        token_type = scan_token( c, (workp = work_buf, &workp), work_end);
+        if (token_type != NAM || fp == NULL || (defp = is_macro( NULL)) == NULL)
+            break;
         expand_macro( defp, work_buf, work_end, line_col, & has_pragma);
                                                 /* Expand macro     */
         if (has_pragma)
@@ -671,7 +677,8 @@ static int  str_prefix(
  * Check whether 'c' begins an encoding-prefix (L, u, U or u8) or a prefix
  * of raw string literal (R, LR, uR, UR or u8R) of a string literal or a
  * character constant.  u, U and u8 are the prefixes of C11 and C++11, R is
- * of C++11.  If so, copy the prefix to the output buffer, leave infile->bptr
+ * of C++11.  The u8 character literal was added in C++17.
+ * If so, copy the prefix to the output buffer, leave infile->bptr
  * at the quotation mark and return the type of the token, else return 0
  * leaving the input untouched.  Called only in Standard mode.
  */
@@ -679,6 +686,7 @@ static int  str_prefix(
     char *  bp = infile->bptr;          /* The char next to 'c'     */
     char *  out = *out_pp;
     int     wide = TRUE;                /* L, u or U                */
+    int     utf8 = FALSE;
     int     type;
 
     *raw = FALSE;
@@ -690,6 +698,7 @@ static int  str_prefix(
         if (*bp == '8') {                               /* u8       */
             *out++ = *bp++;
             wide = FALSE;
+            utf8 = TRUE;
         }
         break;
     case 'U':
@@ -713,8 +722,8 @@ static int  str_prefix(
     }
     if (*bp == '"') {
         type = wide ? WSTR : STR;
-    } else if (*bp == '\'' && ! *raw && wide) {
-        /* u8 character constant is neither of C11 nor of C++11     */
+    } else if (*bp == '\'' && ! *raw
+            && (wide || (utf8 && cplus_val >= CPLUS17_VERSION))) {
         type = WCHR;
     } else {
         return  0;
@@ -775,7 +784,7 @@ static void scan_id(
 
     if (c == IN_SRC) {                  /* Magic character  */
         *bp++ = c;
-        if ((xcpp_debug & MACRO_CALL) && ! in_directive) {
+        if (SOURCE_TOKEN_INDEXED) {
             *bp++ = get_ch();           /* Its 2-bytes      */
             *bp++ = get_ch();           /*      argument    */
         }
@@ -1559,7 +1568,8 @@ static char *   scan_ucn(
     }
     if (infile->fp) {                           /* In source        */
         if ((value <= 0x9FL
-                && value != 0x24L && value != 0x40L && value != 0x60L)
+                && value != 0x24L && value != 0x40L && value != 0x60L
+                && (id_pos != UCN_IN_LITERAL || cplus_val < CPLUS17_VERSION))
                                     /* Basic source character       */
                 || (stdc3 && (value >= 0xD800L && value <= 0xDFFFL))) {
                                     /* Reserved for special chars   */
@@ -2043,6 +2053,16 @@ int     get_ch( void)
     return  get_ch();                       /* Get from the parent  */
 }
 
+long    presumed_line( size_t offset)
+/*
+ * Report the source line of a token after phase 3 changed the buffer.
+ */
+{
+    if (TRACK_PRESUMED_LINES && infile == parsed_file && offset < parsed_length)
+        return  parsed_lines[ offset];
+    return  src_line;
+}
+
 static char *   parse_line( void)
 /*
  * ANSI (ISO) C: translation phase 3.
@@ -2061,10 +2081,15 @@ static char *   parse_line( void)
     char *      tp;     /* Current pointer into temporary buffer    */
     char *      sp;                 /* Pointer into input buffer    */
     size_t      com_size;
+    long        input_line;
+    long        before_comment;
+    int         edit = 0;
+    int         track_lines = TRACK_PRESUMED_LINES;
     int         c;
     int         in_ident = FALSE;
     int         cplus14 = standard && cplus_val >= 201402L;
 
+    parsed_file = NULL;
     if ((sp = get_line( FALSE)) == NULL)    /* Next logical line    */
         return  NULL;                       /* End of a file        */
     if (in_asm) {                           /* In #asm block        */
@@ -2076,6 +2101,7 @@ static char *   parse_line( void)
     }
     tp = temp = xmalloc( (size_t) NBUFF);
     limit = temp + NBUFF - 2;
+    input_line = logical_start_line;
 
     while (char_type[ c = *sp++ & UCHARMAX] & HSP) {
         if (xcpp_mode != POST_STD)
@@ -2087,6 +2113,15 @@ static char *   parse_line( void)
     sp--;
 
     while ((c = *sp++ & UCHARMAX) != '\n') {
+        if (track_lines) {
+            while (edit < n_line_edits
+                    && line_edits[ edit].pos <= (size_t) (sp - infile->buffer - 1)) {
+                if (line_edits[ edit].next_line)
+                    input_line = line_edits[ edit].next_line;
+                edit++;
+            }
+            parsed_lines[ tp - temp] = input_line;
+        }
 
         if (cplus14) {
             int     type = char_type[ c];
@@ -2109,9 +2144,14 @@ static char *   parse_line( void)
             switch (*sp++) {
             case '*':                       /* Start of a comment   */
 com_start:
+                before_comment = logical_start_line;
                 if ((sp = read_a_comment( sp, &com_size)) == NULL) {
                     free( temp);            /* End of file with un- */
                     return  NULL;           /*   terminated comment */
+                }
+                if (track_lines && before_comment != logical_start_line) {
+                    input_line = logical_start_line;
+                    edit = 0;
                 }
                 if (keep_spaces && xcpp_mode != OLD_PREP) {
                     if (tp + com_size >= limit - 1)     /* Too long comment */
@@ -2184,7 +2224,18 @@ not_comment:
         case '\'':                          /* Character constant   */
             infile->bptr = sp;
             if (cplus11 && c == '"' && is_raw_prefix( temp, tp)) {
+                char *  start = tp;
+
                 tp = scan_raw_string( tp, limit, TRUE); /* C++11    */
+                if (track_lines && tp) {
+                    /* Raw strings retain their physical newlines. */
+                    while (start < tp)
+                        if (*start++ == '\n')
+                            input_line++;
+                    while (edit < n_line_edits && line_edits[ edit].pos
+                            < (size_t) (infile->bptr - infile->buffer))
+                        edit++;
+                }
             } else if (standard) {
                 tp = scan_quote( c, tp, limit, TRUE);
             } else {
@@ -2237,6 +2288,10 @@ end_line:
         tp--;                       /* Remove trailing white space  */
     *tp++ = '\n';
     *tp = EOS;
+    if (track_lines) {
+        parsed_file = infile;
+        parsed_length = tp - temp - 1;
+    }
     infile->bptr = strcpy( infile->buffer, temp);   /* Write back to buffer */
     free( temp);
     if (macro_line != 0 && macro_line != MACRO_ERROR) { /* Expanding macro  */
@@ -2364,6 +2419,7 @@ static char *   get_line(
     if (infile == NULL)                     /* End of a source file */
         return  NULL;
     infile->bptr = infile->buffer;
+    logical_start_line = src_line + 1;
     n_line_edits = 0;                   /* Clear the record of conversions  */
     raw_newlines = 0;
     if ((xcpp_debug & MACRO_CALL) && src_line == 0) /* Initialize   */
@@ -2536,6 +2592,7 @@ static void record_edit(
                 && edit->ch == '/') {
             /* The deleted <backslash> had been converted from "??/"  */
             edit->kind = EDIT_TRI_SPLICE;
+            edit->next_line = src_line + 1;
             return;
         }
     }
@@ -2548,6 +2605,7 @@ static void record_edit(
     edit->pos = pos;
     edit->kind = kind;
     edit->ch = ch;
+    edit->next_line = kind == EDIT_SPLICE ? src_line + 1 : 0;
 }
 
 #define TRIOFFSET       10
@@ -3017,7 +3075,7 @@ static void do_msg(
             case IN_SRC:
                 if (! standard)
                     *tp++ = ' ';
-                if ((xcpp_debug & MACRO_CALL) && ! in_directive)
+                if (SOURCE_TOKEN_INDEXED)
                     sp += 2;            /* Skip two more bytes      */
                 break;
             case MAC_INF:
@@ -3272,7 +3330,7 @@ void    dump_string(
             }       /* Else fall through    */
         case IN_SRC:
             if (standard) {
-                if ((xcpp_debug & MACRO_CALL) && ! in_directive) {
+                if (SOURCE_TOKEN_INDEXED) {
                     int     num;
                     num = ((*cp++ & UCHARMAX) - 1) * UCHARMAX;
                     num += (*cp++ & UCHARMAX) - 1;
