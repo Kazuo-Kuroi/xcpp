@@ -38,8 +38,11 @@ also runs the legacy DejaGnu suite if configured with a GCC testsuite.
   pass. The signed-arithmetic fix raised the pass count to 250 and reduced
   unexpected failures to 15.
 
-These results cover the cases tested. See doc/cxx17-conformance.txt for
-the clause-by-clause audit, current evidence, and open cases.
+On x86_64 Linux, the C++17 regression scripts passed in standalone,
+shared-library, and GCC-specific builds, and 50 targeted cases matched
+GCC and Clang. The standalone source archive passed make distcheck.
+See doc/cxx17-conformance.txt for the verified scope and remaining checks.
+C++17 mode remains experimental while the audit is open.
 
 C++17 preprocessing conformance plan
 ------------------------------------

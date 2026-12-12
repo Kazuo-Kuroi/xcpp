@@ -51,12 +51,36 @@ Section                         Regression evidence and open checks
                                 Document implementation-specific pragmas and
                                 test the null directive.
 
-Release evidence
-----------------
+Release verification
+--------------------
 
-Run make check in standalone, library, and GCC-specific builds. Keep
-GCC and Clang comparisons as evidence and resolve disagreements using
-the draft. Record implementation-defined choices per target.
+The December 12, 2026 verification used x86_64 Linux, GCC 14.3.1,
+and Clang 22.1.8. The source was commit a539651 plus the distribution
+fix that lists the extra config files individually.
+
+- Fresh out-of-tree make check passed with GCC in standalone,
+  --enable-xcpplib, and --enable-replace-cpp builds. A standalone
+  CC=clang build also passed. The GCC-specific run exercised xcpp
+  directly and used the isolated wrapper for the legacy suite.
+- The targeted comparison matched GCC and Clang on 50 C++17 cases
+  and 204 C++14 cases. All 35 C95 programs passed. DejaGnu recorded
+  250 passes, 15 unexpected failures, 3 expected failures, and
+  1 unexpected pass, unchanged from the arithmetic fix.
+- The GCC-specific build passed a header search fixture covering
+  the including file's directory, -iquote, -I, and -isystem.
+  The fixture verified both __has_include and actual #include.
+- Standalone input tests preserved Japanese string contents in UTF-8
+  and EUC-JP and reported the expected line numbers across CRLF
+  backslash-newline splices with the input encoding set explicitly.
+  This checks decoded content while the older DejaGnu case below
+  expects a specific UCN spelling.
+- Standalone make distcheck passed. Its archive rebuilt, ran the
+  regression suite, and passed staged installation and uninstallation.
+  The archive still contains the Cygwin, MinGW, and multibyte config data.
+
+C++17 mode remains experimental. The open cases above and non-Linux
+include search, source mappings, and platform limits still need evidence
+before a broader conformance claim.
 
 Legacy DejaGnu triage
 ---------------------
