@@ -174,3 +174,34 @@ reject_cpp17_input '#if 0 && 18446744073709551616ULL
 reject_cpp17_input '#line 42 "file"_suffix' "$@"
 reject_cpp17_input '#line 42 u8"file"' "$@"
 reject_cpp17_input '#line 42 R"(file)"' "$@"
+
+reject_cpp17_input '#if 9223372036854775807LL * 2
+#endif' "$@"
+reject_cpp17_input '#if (-9223372036854775807LL - 1) * -1
+#endif' "$@"
+reject_cpp17_input '#if (-9223372036854775807LL - 1) / -1
+#endif' "$@"
+reject_cpp17_input '#if (-9223372036854775807LL - 1) % -1
+#endif' "$@"
+reject_cpp17_input '#if -(-9223372036854775807LL - 1)
+#endif' "$@"
+reject_cpp17_input '#if 9223372036854775807LL + 1
+#endif' "$@"
+reject_cpp17_input '#if (-9223372036854775807LL - 1) - 1
+#endif' "$@"
+
+"$xcpp" -P "$@" - >/dev/null <<'INPUT'
+#if (-3037000499LL * -3037000499LL) != 9223372030926249001LL
+#error valid signed multiplication
+#endif
+#if -4611686018427387904LL * 2 != (-9223372036854775807LL - 1)
+#error valid signed minimum
+#endif
+#if 0 && ((-9223372036854775807LL - 1) / -1)
+#error short-circuited overflow
+#endif
+#if 1 || (9223372036854775807LL * 2)
+#else
+#error short-circuited multiplication
+#endif
+INPUT

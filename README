@@ -35,7 +35,8 @@ also runs the legacy DejaGnu suite if configured with a GCC testsuite.
 - The bundled C95 validation runner passed all 35 programs.
 - The legacy DejaGnu suite, run through an isolated GCC wrapper, recorded
   249 passes, 16 unexpected failures, 3 expected failures, and 1 unexpected
-  pass. Results were identical before and after the integer-suffix fix.
+  pass. The signed-arithmetic fix raised the pass count to 250 and reduced
+  unexpected failures to 15.
 
 These results cover the cases tested. See doc/cxx17-conformance.txt for
 the clause-by-clause audit, current evidence, and open cases.

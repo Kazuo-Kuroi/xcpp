@@ -30,9 +30,11 @@ Section                         Regression evidence and open checks
                                 including platform-specific paths.
 [cpp.cond]                      cxx17_test.sh and has_include_test.sh cover
                                 alternative operators, defined, integer
-                                literal bounds, and header queries. Expand
-                                tests for signed and unsigned conversions,
-                                short-circuiting, skipped groups, and #elif.
+                                literal bounds, and header queries. Signed
+                                arithmetic checks cover overflow, the signed
+                                minimum, and short-circuited overflow.
+                                Expand tests for unsigned conversions,
+                                skipped groups, and #elif.
 [cpp.replace], [cpp.subst],     cxx17_macro_test.sh covers prescan, recursion,
 [cpp.stringize], [cpp.concat],  stringizing, token pasting, variadics, and
 [cpp.rescan], [cpp.scope]       rescanning into following tokens. Next check
@@ -54,6 +56,35 @@ Release evidence
 
 Run make check in standalone, library, and GCC-specific builds. Keep
 GCC and Clang comparisons as evidence and resolve disagreements using
-the draft. Record implementation-defined choices per target. Triage
-the 16 unexpected failures in the legacy DejaGnu baseline before a
-release claim.
+the draft. Record implementation-defined choices per target.
+
+Legacy DejaGnu triage
+---------------------
+
+The baseline below used a GCC 4.2.4 DejaGnu harness with GCC 14 and an
+isolated xcpp wrapper. The 16 unexpected failures group as follows.
+
+Fixture         Count   Finding
+--------------  ------  ---------------------------------------------------
+e_intmax.c           1  Signed multiplication overflow was missed by the
+                        optimized evaluator. The checked arithmetic fix
+                        covers this case and the other signed operations.
+e_14_10.c            4  Its pre-C99 guard skips all four expressions under
+                        this harness. The same skip explains the baseline
+                        unexpected pass for excess errors.
+u_1_17.c,
+u_1_17s.c            2  The missing diagnostics assume a 32767 line limit.
+                        C++17 [cpp.line] permits explicit numbers up to
+                        2147483647.
+warn_3.c             8  These checks expect warnings at C90 translation
+                        thresholds. They do not establish C++17 limits
+                        or required diagnostics.
+n_cnvucn.C           1  The fixture expects a particular UCN spelling
+                        after decoding EUC-JP in C++98 mode. Keep this
+                        open in the source-encoding audit. C++17 source
+                        character mapping is implementation-defined.
+
+The repeat run recorded 250 passes, 15 unexpected failures, 3 expected
+failures, and 1 unexpected pass. Only e_intmax.c changed result.
+Keep the remaining results visible for legacy compatibility. This triage
+does not verify all C++17 translation limits or input encodings.

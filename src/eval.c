@@ -1602,49 +1602,32 @@ static expr_t   eval_signed(
         = "\"%s\" of negative number isn't portable%.0ld%s";    /* _W1_ _W8_*/
     const char *    op_name = opname[ op];
     VAL_SIGN *      valp = *valpp;
-    expr_t  val;
-    int     chk;                /* Flag of overflow in long long    */
+    const expr_t    max_value = (expr_t) (EXPR_MAX / 2);
+    const expr_t    min_value = -max_value - 1;
 
     switch (op) {
     case OP_EOE:
     case OP_PLU:                        break;
     case OP_NEG:
-        chk = v1 && v1 == -v1;
-        if (chk
-#if HAVE_LONG_LONG
-                || (! stdc3 && v1 && (long) v1 == (long) -v1)
-#endif 
-            )
-            overflow( op_name, valpp, chk);
+        if (v1 == min_value)
+            goto  range_err;
         v1 = -v1;
         break;
     case OP_COM:    v1 = ~v1;           break;
     case OP_NOT:    v1 = !v1;           break;
     case OP_MUL:
-        val = v1 * v2;
-        chk = v1 && v2 && (val / v1 != v2 || val / v2 != v1);
-        if (chk
-#if HAVE_LONG_LONG
-                || (! stdc3 && v1 && v2
-                    && ((long)val / (long)v1 != (long)v2
-                        || (long)val / (long)v2 != (long)v1))
-#endif
-            )
-            overflow( op_name, valpp, chk);
-        v1 = val;
+        if ((v1 > 0 && (v2 > max_value / v1 || v2 < min_value / v1))
+                || (v1 < 0 && ((v2 > 0 && v1 < min_value / v2)
+                            || (v2 < 0 && v2 < max_value / v1))))
+            goto  range_err;
+        v1 *= v2;
         break;
     case OP_DIV:
     case OP_MOD:
         /* Division by 0 has been already diagnosed by eval_eval(). */
-        chk = -v1 == v1 && v2 == -1;
-        if (chk             /* LONG_MIN / -1 on two's complement    */
-#if HAVE_LONG_LONG
-                || (! stdc3
-                    && (long)-v1 == (long)v1 && (long)v2 == (long)-1)
-#endif
-            )
-            overflow( op_name, valpp, chk);
-        else if (! stdc3 && (v1 < 0L || v2 < 0L)
+        if (v1 == min_value && v2 == -1)
+            goto  range_err;
+        if (! stdc3 && (v1 < 0L || v2 < 0L)
                 && ((! skip && (warn_level & 1))
                     || (skip && (warn_level & 8))))
             cwarn( not_portable, op_name, 0L, skip ? non_eval : NULL);
@@ -1654,30 +1637,16 @@ static expr_t   eval_signed(
             v1 %= v2;
         break;
     case OP_ADD:
-        val = v1 + v2;
-        chk = (v2 > 0L && v1 > val) || (v2 < 0L && v1 < val);
-        if (chk
-#if HAVE_LONG_LONG
-                || (! stdc3
-                    && (((long)v2 > 0L && (long)v1 > (long)val)
-                        || ((long)v2 < 0L && (long)v1 < (long)val)))
-#endif
-            )
-            overflow( op_name, valpp, chk);
-        v1 = val;
+        if ((v2 > 0 && v1 > max_value - v2)
+                || (v2 < 0 && v1 < min_value - v2))
+            goto  range_err;
+        v1 += v2;
         break;
     case OP_SUB:
-        val = v1 - v2;
-        chk = (v2 > 0L && val > v1) || (v2 < 0L && val < v1);
-        if (chk
-#if HAVE_LONG_LONG
-                || (! stdc3
-                    && (((long)v2 > 0L && (long)val > (long)v1)
-                        || ((long)v2 < 0L && (long)val < (long)v1)))
-#endif
-            )
-            overflow( op_name, valpp, chk);
-        v1 = val;
+        if ((v2 < 0 && v1 > max_value + v2)
+                || (v2 > 0 && v1 < min_value + v2))
+            goto  range_err;
+        v1 -= v2;
         break;
     case OP_SL:     v1 <<= v2;          break;
     case OP_SR:
@@ -1709,8 +1678,18 @@ static expr_t   eval_signed(
         cfatal( illeg_op, op_name, 0L, NULL);
     }
 
+#if HAVE_LONG_LONG
+    if (! stdc3 && (op == OP_NEG || op == OP_MUL || op == OP_DIV
+                || op == OP_MOD || op == OP_ADD || op == OP_SUB)
+            && (v1 > LONGMAX || v1 < -LONGMAX - 1))
+        overflow( op_name, valpp, FALSE);
+#endif
     *valpp = valp;
     return  v1;
+
+range_err:
+    overflow( op_name, valpp, TRUE);
+    return  0L;
 }
 
 static expr_t   eval_unsigned(
