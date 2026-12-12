@@ -50,6 +50,23 @@ STR((MIX(1, 2, 3)))
 #define VA(...) #__VA_ARGS__
 VA()
 VA(1,(2,3))
+#define TRIPLE(a,b,c) a ## b ## c
+STR(TRIPLE(a,,b))
+STR(TRIPLE(,a,b))
+STR(TRIPLE(a,b,))
+STR(TRIPLE(,,))
+STR(TRIPLE(,a,))
+#define EQ(a,b) a/**/+ b
+#define EQ(a,b) a + /* equivalent whitespace */ b
+STR(EQ(1,2))
+#define SWITCH() first
+STR(SWITCH())
+#undef SWITCH
+STR(SWITCH())
+#define SWITCH() second
+STR(SWITCH())
+#define CROSS(x) x CROSS
+STR(CROSS(CROSS)(3))
 INPUT
 )
 expected=$(cat <<'OUTPUT'
@@ -73,6 +90,16 @@ expected=$(cat <<'OUTPUT'
 "(1 + 2, 3)"
 ""
 "1,(2,3)"
+"ab"
+"ab"
+"ab"
+""
+"a"
+"1 + 2"
+"first"
+"SWITCH()"
+"second"
+"CROSS CROSS(3)"
 OUTPUT
 )
 if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; then

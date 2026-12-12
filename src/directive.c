@@ -567,6 +567,9 @@ static long do_line( void)
                 goto  not_fname;
             }
         }
+        if (cplus_val >= CPLUS17_VERSION
+                && (work_buf[ 0] != '"' || workp[-1] != '"'))
+            goto  not_fname;
     } else {
         if ((c = skip_ws()) == '\n') {
             unget_ch();

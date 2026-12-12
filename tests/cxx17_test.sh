@@ -170,3 +170,7 @@ reject_cpp17_input '#if 9223372036854775808
 #endif' "$@"
 reject_cpp17_input '#if 0 && 18446744073709551616ULL
 #endif' "$@"
+
+reject_cpp17_input '#line 42 "file"_suffix' "$@"
+reject_cpp17_input '#line 42 u8"file"' "$@"
+reject_cpp17_input '#line 42 R"(file)"' "$@"

@@ -1,0 +1,59 @@
+C++17 preprocessing conformance audit
+=====================================
+
+Scope is xcpp's standard C++17 preprocessing mode. References are to
+the stable section labels in WG21 N4659, the draft used for this audit.
+A listed test establishes coverage of specific cases in a section.
+Use make check to run the regression scripts under tests/.
+
+WG21 N4659
+https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2017/n4659.pdf
+
+Section                         Regression evidence and open checks
+------------------------------  -----------------------------------------------
+[lex.phases], [lex.comment]     cxx17_test.sh covers splices, multiline
+                                comments, raw string newlines, and line
+                                attribution. Check EOF normalization and
+                                document source encoding and newline mapping.
+[lex.pptoken], [lex.digraph],   cxx17_test.sh covers digraphs, trigraph
+[lex.ppnumber], [lex.ccon],      compatibility, UTF-8 character literals,
+[lex.string]                    raw strings, and hexadecimal pp-numbers.
+                                Audit maximal munch, literal suffixes, raw
+                                delimiter boundaries, and diagnostic cases.
+[lex.charset], [lex.name]       cxx17_test.sh covers a UCN in a UTF-8
+                                character literal. Check identifier ranges,
+                                surrogate rejection, and input encodings.
+[lex.header], [cpp.include]     has_include_test.sh checks quoted and angle
+                                lookup, macro operands, and whether a probe
+                                changes dependency output. Test actual
+                                includes against the same search cases,
+                                including platform-specific paths.
+[cpp.cond]                      cxx17_test.sh and has_include_test.sh cover
+                                alternative operators, defined, integer
+                                literal bounds, and header queries. Expand
+                                tests for signed and unsigned conversions,
+                                short-circuiting, skipped groups, and #elif.
+[cpp.replace], [cpp.subst],     cxx17_macro_test.sh covers prescan, recursion,
+[cpp.stringize], [cpp.concat],  stringizing, token pasting, variadics, and
+[cpp.rescan], [cpp.scope]       rescanning into following tokens. Next check
+                                mixed placemarkers and chained pastes,
+                                redefinition equivalence, and #undef scope.
+[cpp.line], [cpp.predefined]    cxx17_test.sh checks version and presumed
+                                source location, decimal #line operands, and
+                                invalid filename prefixes and suffixes.
+                                Standard mode requires a quoted s-char
+                                sequence and rejects raw-string filenames.
+                                Audit the remaining predefined macros.
+[cpp.error], [cpp.pragma],      Check required #error diagnostics and the
+[cpp.pragma.op], [cpp.null]     _Pragma destringizing and execution path.
+                                Document implementation-specific pragmas and
+                                test the null directive.
+
+Release evidence
+----------------
+
+Run make check in standalone, library, and GCC-specific builds. Keep
+GCC and Clang comparisons as evidence and resolve disagreements using
+the draft. Record implementation-defined choices per target. Triage
+the 16 unexpected failures in the legacy DejaGnu baseline before a
+release claim.
