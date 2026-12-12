@@ -616,7 +616,8 @@ static int  eval_lex( void)
             c1 = c = skip_ws();
             if (c == '(')                   /* Allow defined (name) */
                 c = skip_ws();
-            if (scan_token( c, (workp = work_buf, &workp), work_end) == NAM) {
+            if (scan_token( c, (workp = work_buf, &workp), work_end) == NAM
+                    && ! CXX17_OPERATOR( identifier)) {
                 DEFBUF *    defp = look_id( identifier);
                 if (warn) {
                     ev.val = defp != NULL || is_has_include( identifier);
@@ -930,6 +931,7 @@ VAL_SIGN *  eval_num(
     int             base;
     int             digits = 0;
     int             separated = FALSE;
+    int             cplus17 = standard && cplus_val >= CPLUS17_VERSION;
     int             cplus14 = standard && cplus_val >= 201402L;
     int             c, c1;
     const char *    cp = nump;
@@ -980,7 +982,7 @@ VAL_SIGN *  eval_num(
         v1 *= base;
         v1 += c1;
         if (v1 / base < v) {                /* Overflow             */
-            if (! skip)
+            if (cplus17 || ! skip)
                 goto  range_err;
             else
                 erange = TRUE;
@@ -1039,6 +1041,10 @@ VAL_SIGN *  eval_num(
 
     if (c != EOS)
         goto  num_err;
+
+    /* Unsuffixed decimal constants have only signed candidate types. */
+    if (cplus17 && base == 10 && ! uflag && v > EXPR_MAX / 2)
+        goto  range_err;
 
     if (standard) {
         if (uflag)      /* If 'U' suffixed, uexpr_t is treated as unsigned  */

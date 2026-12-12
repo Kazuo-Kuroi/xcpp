@@ -449,7 +449,8 @@ static int  do_if( int hash, const char * directive_name)
             in_if = FALSE;      /* 'in_if' is dynamically set in eval_lex() */
         hash = L_ifdef;                 /* #if is now like #ifdef   */
     } else {                            /* #ifdef or #ifndef        */
-        if (scan_token( c, (workp = work_buf, &workp), work_end) != NAM) {
+        if (scan_token( c, (workp = work_buf, &workp), work_end) != NAM
+                || CXX17_OPERATOR( identifier)) {
             cerror( not_ident, work_buf, 0L, NULL);
             return  FALSE;      /* Next token is not an identifier  */
         }
@@ -721,6 +722,10 @@ DEFBUF *    do_define(
         cerror( not_ident, work_buf, 0L, NULL);
         return  NULL;
     } else {
+        if (CXX17_OPERATOR( identifier)) {
+            cerror( not_ident, work_buf, 0L, NULL);
+            return  NULL;
+        }
         prevp = look_prev( identifier, &cmp);
                 /* Find place in the macro list to insert the definition    */
         defp = *prevp;
@@ -895,8 +900,9 @@ static int  get_parm( void)
                     return  FALSE;          /* Bad parameter syntax */
                 }
             }
-            if (standard && (stdc_val || cplus_val)
-                    && str_eq( identifier, "__VA_ARGS__")) {
+            if (CXX17_OPERATOR( identifier) || (standard
+                    && (stdc_val || cplus_val)
+                    && str_eq( identifier, "__VA_ARGS__"))) {
                 cerror( illeg_parm, parms[ nargs].name, 0L, NULL);
                 return  FALSE;
                 /* __VA_ARGS__ should not be used as a parameter    */
@@ -1273,7 +1279,8 @@ static void do_undef( void)
         unget_ch();
         return;
     }
-    if (scan_token( c, (workp = work_buf, &workp), work_end) != NAM) {
+    if (scan_token( c, (workp = work_buf, &workp), work_end) != NAM
+            || CXX17_OPERATOR( identifier)) {
         cerror( not_ident, work_buf, 0L, NULL);
         skip_nl();
         unget_ch();

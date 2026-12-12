@@ -1,0 +1,98 @@
+#!/bin/sh
+# Exercise C++17 macro substitution, stringizing, pasting, and rescanning.
+set -eu
+
+xcpp=${1:-./src/xcpp}
+if [ "$#" -ne 0 ]; then
+    shift
+fi
+if [ "$#" -eq 0 ]; then
+    set -- -+ -V201703L
+fi
+LC_ALL=C
+export LC_ALL
+
+actual=$("$xcpp" -P -W0 "$@" - <<'INPUT'
+#define STR_(x) #x
+#define STR(x) STR_(x)
+#define CAT_(a,b) a ## b
+#define CAT(a,b) CAT_(a,b)
+#define WRAP(x) [x]
+#define ID(x) x
+#define A value
+#define REC(x) REC(x)
+#define LEFT RIGHT
+#define RIGHT LEFT
+#define F(x) X x
+#define X F
+#define OP(x) x
+STR_(A)
+STR(A)
+STR_(a/**/b)
+STR_(a     "q\\z" 'x')
+STR_(and %:)
+STR(CAT(A,tail))
+STR(CAT_(A,tail))
+STR(CAT_(,right))
+STR(CAT_(left,))
+STR(CAT_(,))
+STR(REC(1))
+STR(LEFT)
+STR(WRAP(WRAP(1)))
+STR(F(7))
+STR(OP(OP)(2))
+#define CALL ID
+STR(CALL(3))
+#define DEFER(a) a
+STR(DEFER(CALL)(4))
+#define MIX(a, ...) a + __VA_ARGS__
+STR((MIX(1, 2, 3)))
+#define VA(...) #__VA_ARGS__
+VA()
+VA(1,(2,3))
+INPUT
+)
+expected=$(cat <<'OUTPUT'
+"A"
+"value"
+"a b"
+"a \"q\\\\z\" 'x'"
+"and %:"
+"valuetail"
+"Atail"
+"right"
+"left"
+""
+"REC(1)"
+"LEFT"
+"[[1]]"
+"F 7"
+"OP(2)"
+"3"
+"4"
+"(1 + 2, 3)"
+""
+"1,(2,3)"
+OUTPUT
+)
+if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; then
+    printf 'Unexpected C++17 macro expansion:\n%s\n' "$actual" >&2
+    exit 1
+fi
+
+reject()
+{
+    input=$1
+    shift
+    if printf '%s\n' "$input" | "$xcpp" -P "$@" - >/dev/null 2>&1; then
+        printf 'Accepted invalid C++17 macro use:\n%s\n' "$input" >&2
+        exit 1
+    fi
+}
+
+reject '#define F(x) #y' "$@"
+reject '#define F(x) ## x' "$@"
+reject '#define F(x) x ##
+F(1)' "$@"
+reject '#define F(x) x
+F(1, 2)' "$@"

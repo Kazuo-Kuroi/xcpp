@@ -32,7 +32,7 @@ POST_UNINSTALL = :
 build_triplet = @build@
 host_triplet = @host@
 target_triplet = @target@
-@REPLACE_CPP_TRUE@am__append_1 = tests .
+@REPLACE_CPP_TRUE@am__append_1 = . tests
 subdir = .
 DIST_COMMON = README $(am__configure_deps) $(srcdir)/Makefile.am \
 	$(srcdir)/Makefile.in $(top_srcdir)/configure ChangeLog \
@@ -199,6 +199,8 @@ AUTOMAKE_OPTIONS = foreign
 SUBDIRS = src $(am__append_1)
 @REPLACE_CPP_FALSE@man_page = xcpp
 @REPLACE_CPP_TRUE@man_page = xcpp-gcc
+@REPLACE_CPP_TRUE@check_cpp14_flags = -undef
+@REPLACE_CPP_TRUE@check_cpp17_flags = -undef -std=c++17
 man1_MANS = $(man_page).1
 EXTRA_DIST = $(top_srcdir)/contributing.md $(top_srcdir)/LICENSE $(top_srcdir)/INSTALL*   \
   $(top_srcdir)/NEWS    \
@@ -575,7 +577,7 @@ distcleancheck: distclean
 	  || { echo "ERROR: files left in build directory after distclean:" ; \
 	       $(distcleancheck_listfiles) ; \
 	       exit 1; } >&2
-check-am: all-am
+check-am: all-am check-local
 check: check-recursive
 all-am: Makefile $(MANS)
 installdirs: installdirs-recursive
@@ -693,6 +695,14 @@ uninstall-man: uninstall-man1
 	ps ps-am tags tags-recursive uninstall uninstall-am \
 	uninstall-hook uninstall-man uninstall-man1
 
+
+check-local:
+	$(SHELL) "$(srcdir)/tests/cxx14_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp14_flags)
+	$(SHELL) "$(srcdir)/tests/cxx17_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp17_flags)
+	$(SHELL) "$(srcdir)/tests/has_include_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp17_flags)
+	$(SHELL) "$(srcdir)/tests/cxx17_macro_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp17_flags)
+
+.PHONY: check-local
 
 @REPLACE_CPP_FALSE@install-exec-hook:
 @REPLACE_CPP_FALSE@	$(top_srcdir)/config/install-sh -d "$(DESTDIR)$(prefix)/share/doc/xcpp"

@@ -7,12 +7,16 @@ if REPLACE_CPP
 Makefile:
 
 check-DEJAGNU:
+	@if test -n "$(gcc_testsuite_dir)"; then \
+	    $(MAKE) $(AM_MAKEFLAGS) check-installed-dejagnu; \
+	else \
+	    echo "Skipping legacy DejaGnu suite (no GCC testsuite configured)."; \
+	fi
+
+.PHONY: check-installed-dejagnu
+check-installed-dejagnu:
 	EXPECT=$(EXPECT); export EXPECT
 
-	@if test x"$(gcc_testsuite_dir)" = x""; then \
-        echo "ERROR: testsuite directory is not specified.  Do './configure --with-gcc-testsuite-dir=directory' prior to 'make check'"; \
-        exit 1; \
-    fi
 	@if test `$(cpp_call) -v /dev/null 2>&1 | grep 'XCPP' > /dev/null; echo $$?` != 0; \
             then \
         echo "ERROR: Do 'make install' prior to 'make check'"; \

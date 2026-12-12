@@ -377,12 +377,16 @@ uninstall-am:
 @REPLACE_CPP_TRUE@Makefile:
 
 @REPLACE_CPP_TRUE@check-DEJAGNU:
+@REPLACE_CPP_TRUE@	@if test -n "$(gcc_testsuite_dir)"; then \
+@REPLACE_CPP_TRUE@	    $(MAKE) $(AM_MAKEFLAGS) check-installed-dejagnu; \
+@REPLACE_CPP_TRUE@	else \
+@REPLACE_CPP_TRUE@	    echo "Skipping legacy DejaGnu suite (no GCC testsuite configured)."; \
+@REPLACE_CPP_TRUE@	fi
+
+@REPLACE_CPP_TRUE@.PHONY: check-installed-dejagnu
+@REPLACE_CPP_TRUE@check-installed-dejagnu:
 @REPLACE_CPP_TRUE@	EXPECT=$(EXPECT); export EXPECT
 
-@REPLACE_CPP_TRUE@	@if test x"$(gcc_testsuite_dir)" = x""; then \
-@REPLACE_CPP_TRUE@        echo "ERROR: testsuite directory is not specified.  Do './configure --with-gcc-testsuite-dir=directory' prior to 'make check'"; \
-@REPLACE_CPP_TRUE@        exit 1; \
-@REPLACE_CPP_TRUE@    fi
 @REPLACE_CPP_TRUE@	@if test `$(cpp_call) -v /dev/null 2>&1 | grep 'XCPP' > /dev/null; echo $$?` != 0; \
 @REPLACE_CPP_TRUE@            then \
 @REPLACE_CPP_TRUE@        echo "ERROR: Do 'make install' prior to 'make check'"; \

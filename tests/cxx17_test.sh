@@ -132,3 +132,41 @@ if [ "$(printf '%s\n' "$actual" | sed -e '/^[[:space:]]*$/d' -e 's/[[:blank:]][[
     printf 'Unexpected line numbers after line splicing:\n%s\n' "$actual" >&2
     exit 1
 fi
+
+"$xcpp" -P "$@" - >/dev/null <<'INPUT'
+#define ONLY(...) 1
+#define FIXED(a, ...) a
+#if ONLY() != 1 || FIXED(2,) != 2
+#error valid empty variadic argument
+#endif
+#if ! (true and not false) || 0xffffffffffffffff < 0
+#error alternative operators and unsigned hexadecimal constants
+#endif
+#if 18446744073709551615ULL != 0xffffffffffffffff
+#error valid unsigned decimal constant
+#endif
+INPUT
+
+reject_cpp17_input()
+{
+    input=$1
+    shift
+    if printf '%s\n' "$input" | "$xcpp" -P "$@" - >/dev/null 2>&1; then
+        printf 'Accepted invalid C++17 input:\n%s\n' "$input" >&2
+        exit 1
+    fi
+}
+
+reject_cpp17_input '#define and 1' "$@"
+reject_cpp17_input '#undef not' "$@"
+reject_cpp17_input '#define F(or) or' "$@"
+reject_cpp17_input '#ifdef xor
+#endif' "$@"
+reject_cpp17_input '#if defined(bitand)
+#endif' "$@"
+reject_cpp17_input '#define F(a, ...) a
+F(1)' "$@"
+reject_cpp17_input '#if 9223372036854775808
+#endif' "$@"
+reject_cpp17_input '#if 0 && 18446744073709551616ULL
+#endif' "$@"

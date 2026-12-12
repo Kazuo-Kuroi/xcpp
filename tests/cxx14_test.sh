@@ -3,10 +3,13 @@
 set -eu
 
 xcpp=${1:-./src/xcpp}
+if [ "$#" -ne 0 ]; then
+    shift
+fi
 LC_ALL=C
 export LC_ALL
 
-actual=$("$xcpp" -P -+ -V201402L - <<'INPUT'
+actual=$("$xcpp" -P "$@" -+ -V201402L - <<'INPUT'
 #define STRINGIZE(x) #x
 #define PASTE(a, b) a ## b
 #if __cplusplus != 201402L
@@ -48,7 +51,7 @@ fi
 
 for literal in "1'u" "0x'F" "0b'1" "0b1'2" "1''2" 0b 0x 1lul 1lL 0b1uLl; do
     if printf '#if %s\n#endif\n' "$literal" |
-            "$xcpp" -P -+ -V201402L - >/dev/null 2>&1; then
+            "$xcpp" -P "$@" -+ -V201402L - >/dev/null 2>&1; then
         printf 'Accepted invalid integer %s\n' "$literal" >&2
         exit 1
     fi
@@ -63,5 +66,5 @@ reject_binary()
     fi
 }
 
-reject_binary -+ -V201103L
-reject_binary -V201112L
+reject_binary "$@" -+ -V201103L
+reject_binary "$@" -V201112L

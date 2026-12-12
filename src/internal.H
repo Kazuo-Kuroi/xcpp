@@ -468,6 +468,7 @@ extern int      scan_token( int c, char ** out_pp, char * out_end);
                 /* Get the next token           */
 extern char *   scan_quote( int delim, char * out, char * out_end, int diag);
                 /* Scan a quoted literal        */
+#define CXX17_OPERATOR(name) (cplus_val >= CPLUS17_VERSION && id_operator( name))
 extern int      id_operator( const char * name);
                 /* Check identifier-like ops    */
 extern void     expanding( const char * name, int to_be_freed);

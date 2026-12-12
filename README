@@ -23,6 +23,10 @@ documentation inherited from mcpp.
 Validation status
 -----------------
 
+Run make check after configuring to build xcpp and run the C++14, C++17,
+header-probe, and macro-expansion regression scripts. A GCC-specific build
+also runs the legacy DejaGnu suite if configured with a GCC testsuite.
+
 - The standalone C++14 build matched GCC and Clang on 204 targeted cases
   with digraphs and trigraphs enabled. These cases cover conditional
   expressions, digit separators, binary literals, integer suffixes, and
@@ -61,7 +65,10 @@ C++17 preprocessing conformance plan
    #ifdef and defined, and dependency output. Extend search coverage to
    platform-specific include paths.
 
-4. Verify and release. Compare C++17 token output, conditional branches,
+4. Verify and release. The first macro-expansion audit covers argument
+   prescan, stringizing, token pasting and empty arguments, recursive
+   suppression, variadics, and rescanning across replacement boundaries.
+   Compare C++17 token output, conditional branches,
    and required diagnostics against GCC and Clang. Run the standalone,
    library, and GCC-integrated checks, plus the C95 and DejaGnu suites.
    Review outstanding legacy failures, record any implementation-defined

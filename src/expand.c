@@ -2031,8 +2031,14 @@ static char *   rescan(
                 if ((is_able = is_able_repl( inner)) == NO
                         || (xcpp_mode == STD && is_able == READ_OVER
                                 && c != IN_SRC && ! compat_mode)) {
-                    if (xcpp_mode == POST_STD || c != IN_SRC)
+                    if (xcpp_mode == POST_STD || c != IN_SRC) {
                         memmove( tp + 1, tp, (size_t) (out_p++ - tp));
+                    } else if (len > 1) {
+                        /* Replace the source marker and discard its index. */
+                        memmove( tp + 1, tp + len, (size_t) (out_p - tp - len));
+                        out_p -= len - 1;
+                        *out_p = EOS;
+                    }
                     *tp = DEF_MAGIC;        /* Mark not to replace  */
                 }                           /* Else not a macro call*/
             }
@@ -2455,12 +2461,17 @@ static int  collect_args(
     int     args;               /* Number of arguments expected     */
     int     nargs = 0;                  /* Number of collected args */
     int     var_arg = defp->nargs & VA_ARGS;    /* Variable args    */
+    int     allow_omitted_varargs = cplus_val < CPLUS17_VERSION;
+
     int     more_to_come = FALSE;       /* Next argument is expected*/
     LOCATION *  locs;           /* Location of args in source file  */
     LOCATION *  loc;                            /* Current locs     */
     MAGIC_SEQ   mgc_prefix;     /* MAC_INF seqs and spaces preceding an arg */
     int     c;
 
+#if COMPILER == GNUC
+    allow_omitted_varargs = allow_omitted_varargs || ! ansi;
+#endif
     if (xcpp_debug & EXPAND)
         dump_unget( "collect_args entry");
     args = (defp->nargs == DEF_PRAGMA) ? 1 : (defp->nargs & ~AVA_ARGS);
@@ -2567,7 +2578,8 @@ static int  collect_args(
             diag_macro( CWARN, empty_arg, sequence, 0L, NULL, defp, NULL);
     } else if (nargs != args) {         /* Wrong number of arguments*/
         if (xcpp_mode != OLD_PREP || (warn_level & 1)) {
-            if ((standard && var_arg && (nargs == args - 1))
+            if ((standard && var_arg && nargs == args - 1
+                            && allow_omitted_varargs)
                                 /* Absence of variable arguments    */
                         || (xcpp_mode == OLD_PREP)) {
                 if (warn_level & 1)

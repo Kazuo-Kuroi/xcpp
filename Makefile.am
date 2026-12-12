@@ -5,8 +5,10 @@ AUTOMAKE_OPTIONS = foreign
 SUBDIRS = src
 
 if REPLACE_CPP
-SUBDIRS += tests .
+SUBDIRS += . tests
 man_page = xcpp-gcc
+check_cpp14_flags = -undef
+check_cpp17_flags = -undef -std=c++17
 else
 man_page = xcpp
 endif
@@ -22,6 +24,14 @@ EXTRA_DIST = $(top_srcdir)/contributing.md $(top_srcdir)/LICENSE $(top_srcdir)/I
   $(top_srcdir)/cpp-test $(top_srcdir)/test-t    \
   $(top_srcdir)/test-c $(top_srcdir)/test-l $(top_srcdir)/tool  \
   $(top_srcdir)/doc $(top_srcdir)/doc-jp
+
+check-local:
+	$(SHELL) "$(srcdir)/tests/cxx14_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp14_flags)
+	$(SHELL) "$(srcdir)/tests/cxx17_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp17_flags)
+	$(SHELL) "$(srcdir)/tests/has_include_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp17_flags)
+	$(SHELL) "$(srcdir)/tests/cxx17_macro_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp17_flags)
+
+.PHONY: check-local
 
 if ! REPLACE_CPP 
 install-exec-hook:
