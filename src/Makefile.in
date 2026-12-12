@@ -664,11 +664,11 @@ uninstall-am: uninstall-binPROGRAMS uninstall-cc1PROGRAMS \
 	uninstall-libLTLIBRARIES
 
 
-@XCPP_LIB_TRUE@main.lo directive.lo eval.lo expand.lo mbohar.lo support.lo system.lo	\
+@XCPP_LIB_TRUE@$(libxcpp_la_OBJECTS) \
 @XCPP_LIB_TRUE@    : system.H internal.H xcpp_lib.h xcpp_out.h
 @XCPP_LIB_TRUE@system.H    :   configed.H
 
-@XCPP_LIB_FALSE@main.o directive.o eval.o expand.o mbohar.o support.o system.o    :     \
+@XCPP_LIB_FALSE@$(xcpp_OBJECTS): \
 @XCPP_LIB_FALSE@    system.H internal.H xcpp_out.h
 @XCPP_LIB_FALSE@system.H    :   configed.H
 

@@ -229,6 +229,7 @@ typedef struct defbuf {
 typedef struct fileinfo {
         char *          bptr;       /* Current pointer into buffer  */
         long            line;       /* Current line number of file  */
+        int             first_line; /* Start of physical source file */
         FILE *          fp;         /* Source file if non-null      */
         long            pos;        /* Position next to #include    */
         struct fileinfo *   parent; /* Link to includer             */

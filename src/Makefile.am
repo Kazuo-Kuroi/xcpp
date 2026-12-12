@@ -12,7 +12,7 @@ libxcpp_la_SOURCES = system.H configed.H internal.H main.c directive.c  \
 libxcpp_la_LDFLAGS = -no-undefined -version-info 3:0:3
 include_HEADERS = xcpp_lib.h xcpp_out.h
 
-main.lo directive.lo eval.lo expand.lo mbohar.lo support.lo system.lo	\
+$(libxcpp_la_OBJECTS) \
     : system.H internal.H xcpp_lib.h xcpp_out.h
 system.H    :   configed.H
 
@@ -23,7 +23,7 @@ xcpp_SOURCES = system.H configed.H internal.H main.c directive.c eval.c \
     expand.c mbchar.c support.c system.c xcpp_out.h
 xcpp_CFLAGS = $(AM_CFLAGS)		## dummy to avoid conflict with XCPP_LIB
 
-main.o directive.o eval.o expand.o mbohar.o support.o system.o    :     \
+$(xcpp_OBJECTS): \
     system.H internal.H xcpp_out.h
 system.H    :   configed.H
 

@@ -2472,6 +2472,16 @@ static char *   read_lines(
                 cfatal( "Too long logical line"             /* _F_  */
                         , NULL, 0L, NULL);
         }
+        if (infile->first_line) {
+            infile->first_line = FALSE;
+            if (cplus_val >= CPLUS17_VERSION && (mbchar & UTF8) && len >= 3
+                    && memcmp( ptr, "\357\273\277", 3) == 0) {
+                len -= 3;
+                memmove( ptr, ptr + 3, len + 1);
+                if (len == 0)
+                    break;
+            }
+        }
         if (*(ptr + len - 1) != '\n') { /* Unterminated source line */
             if (in_raw_string) {
                 strcpy( ptr + len, "\n");   /* Supplement <newline> */
@@ -2877,6 +2887,7 @@ FILEINFO *  get_file(
     file->buffer = xmalloc( bufsize);
     file->bptr = file->buffer;              /* Initialize line ptr  */
     file->buffer[ 0] = EOS;                 /* Force first read     */
+    file->first_line = TRUE;
     file->line = 0L;                        /* (Not used just yet)  */
     file->fp = NULL;                        /* No file yet          */
     file->pos = 0L;                         /* No pos to remember   */

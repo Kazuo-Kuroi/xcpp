@@ -13,16 +13,19 @@ Section                         Regression evidence and open checks
 ------------------------------  -----------------------------------------------
 [lex.phases], [lex.comment]     cxx17_test.sh covers splices, multiline
                                 comments, raw string newlines, and line
-                                attribution. Check EOF normalization and
-                                document source encoding and newline mapping.
+                                attribution. Also checks a leading UTF-8 BOM
+                                with explicit UTF-8 input and a missing final
+                                newline. Other source mappings remain open.
 [lex.pptoken], [lex.digraph],   cxx17_test.sh covers digraphs, trigraph
 [lex.ppnumber], [lex.ccon],      compatibility, UTF-8 character literals,
 [lex.string]                    raw strings, and hexadecimal pp-numbers.
-                                Audit maximal munch, literal suffixes, raw
-                                delimiter boundaries, and diagnostic cases.
+                                Tests the 16-character raw delimiter limit.
+                                Continue auditing maximal munch and suffixes.
 [lex.charset], [lex.name]       cxx17_test.sh covers a UCN in a UTF-8
-                                character literal. Check identifier ranges,
-                                surrogate rejection, and input encodings.
+                                character literal, surrogate rejection, and
+                                rejection of a basic character UCN in an
+                                identifier. Other identifier ranges and
+                                encodings remain open.
 [lex.header], [cpp.include]     has_include_test.sh checks quoted and angle
                                 lookup, macro operands, and whether a probe
                                 changes dependency output. Test actual
@@ -33,8 +36,11 @@ Section                         Regression evidence and open checks
                                 literal bounds, and header queries. Signed
                                 arithmetic checks cover overflow, the signed
                                 minimum, and short-circuited overflow.
-                                Expand tests for unsigned conversions,
-                                skipped groups, and #elif.
+                                Shift boundary, skipped-group, and #elif
+                                tests are present. For invalid shift counts,
+                                xcpp uses zero and emits its shift warning
+                                according to the warning level. Audit more
+                                unsigned conversion combinations.
 [cpp.replace], [cpp.subst],     cxx17_macro_test.sh covers prescan, recursion,
 [cpp.stringize], [cpp.concat],  stringizing, token pasting, variadics, and
 [cpp.rescan], [cpp.scope]       rescanning into following tokens. Next check
@@ -46,10 +52,10 @@ Section                         Regression evidence and open checks
                                 Standard mode requires a quoted s-char
                                 sequence and rejects raw-string filenames.
                                 Audit the remaining predefined macros.
-[cpp.error], [cpp.pragma],      Check required #error diagnostics and the
-[cpp.pragma.op], [cpp.null]     _Pragma destringizing and execution path.
-                                Document implementation-specific pragmas and
-                                test the null directive.
+[cpp.error], [cpp.pragma],      cxx17_test.sh checks active #error, the null
+[cpp.pragma.op], [cpp.null]     directive, and macro-generated _Pragma with
+                                escaped quotes. An inventory of supported
+                                target-specific pragmas remains open.
 
 Release verification
 --------------------

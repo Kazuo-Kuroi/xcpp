@@ -205,3 +205,62 @@ reject_cpp17_input '#if (-9223372036854775807LL - 1) - 1
 #error short-circuited multiplication
 #endif
 INPUT
+
+"$xcpp" -P "$@" - >/dev/null <<'INPUT'
+#if (1ULL << 63) != 9223372036854775808ULL || (8 >> 2) != 2
+#error valid shifts
+#endif
+#if 0 && (1 << -1)
+#error short-circuited left shift
+#endif
+#if !(1 || (1U >> 64))
+#error short-circuited right shift
+#endif
+#if 1 << -1
+#error negative shift count fallback
+#endif
+#if 1U >> 64
+#error oversized shift count fallback
+#endif
+INPUT
+
+actual=$(printf '\357\273\277#define NUMBER 7\nNUMBER' |
+    "$xcpp" -P "$@" -e utf8 -)
+if [ "$(printf '%s' "$actual" | tr -d '[:space:]')" != 7 ]; then
+    printf 'Failed to normalize a UTF-8 BOM or missing final newline.\n' >&2
+    exit 1
+fi
+
+actual=$("$xcpp" -P "$@" - <<'INPUT'
+#
+#define DO_PRAGMA(x) _Pragma(#x)
+DO_PRAGMA(message("xcpp audit"))
+#if 0
+#error skipped directive
+#elif 1
+active_branch
+#else
+#error wrong branch
+#endif
+INPUT
+)
+expected=$(printf '#pragma message("xcpp audit")\nactive_branch')
+if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; then
+    printf 'Unexpected pragma or conditional output:\n%s\n' "$actual" >&2
+    exit 1
+fi
+
+reject_cpp17_input '#if U'\''\uD800'\''
+#endif' "$@"
+reject_cpp17_input '#if U\u0041
+#endif' "$@"
+reject_cpp17_input 'R"abcdefghijklmnopq(a)abcdefghijklmnopq"' "$@"
+
+actual=$(printf '%s\n' 'R"abcdefghijklmnop(a)abcdefghijklmnop"' |
+    "$xcpp" -P "$@" -)
+if [ "$actual" != 'R"abcdefghijklmnop(a)abcdefghijklmnop"' ]; then
+    printf 'Failed to recognize a valid 16-character raw string delimiter.\n' >&2
+    exit 1
+fi
+
+reject_cpp17_input '#error required diagnostic' "$@"

@@ -1535,13 +1535,18 @@ static VAL_SIGN *   eval_eval(
         }
         valp->sign = sign1 = sign2 = UNSIGNED;
     }
-    if ((op == OP_SL || op == OP_SR)
-            && ((! skip && (warn_level & 1)) || (skip && (warn_level & 8)))) {
-        if (v2 < 0L || v2 >= sizeof (expr_t) * CHARBIT)
-            cwarn( "Illegal shift count %.0s\"%ld\"%s"      /* _W1_ _W8_    */
-                , NULL, (long) v2, skip ? non_eval : NULL);
+    if (op == OP_SL || op == OP_SR) {
+        if (v2 < 0L || (uexpr_t) v2 >= sizeof (expr_t) * CHARBIT) {
+            if ((! skip && (warn_level & 1)) || (skip && (warn_level & 8)))
+                cwarn( "Illegal shift count %.0s\"%ld\"%s"
+                        , NULL, (long) v2, skip ? non_eval : NULL);
+            /* Never evaluate an out-of-range host shift. */
+            valp->val = 0;
+            valp->sign = sign1;
+            return  valp;
+        }
 #if HAVE_LONG_LONG
-        else if (! stdc3 && v2 >= sizeof (long) * CHARBIT
+        if (! stdc3 && (uexpr_t) v2 >= sizeof (long) * CHARBIT
                 && ((! skip && (warn_level & w_level))
                     || (skip && (warn_level & 8))))
             cwarn(
@@ -1648,7 +1653,7 @@ static expr_t   eval_signed(
             goto  range_err;
         v1 -= v2;
         break;
-    case OP_SL:     v1 <<= v2;          break;
+    case OP_SL:     v1 = (expr_t) ((uexpr_t) v1 << v2); break;
     case OP_SR:
         if (v1 < 0L
                 && ((!skip && (warn_level & 1))
