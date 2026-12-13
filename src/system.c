@@ -4026,16 +4026,20 @@ static void cur_file(
  */
 {
     const char *    name;
+    int             spelled = file->filename_spelled;
 
     if (xcpp_debug & MACRO_CALL) {  /* In macro notification mode   */
         if (sharp_file)                         /* Main input file  */
             name = file->filename;
-        else                /* Output full-path-list, normalized    */
+        else {              /* Output full-path-list, normalized    */
             name = cur_fullname;
+            spelled = FALSE;
+        }
     } else {                /* Usually, the path not "normalized"   */
         if (sharp_file) {                       /* Main input file  */
             name = file->filename;
-        } else if (str_eq( file->filename, file->real_fname)) {
+        } else if ((cplus_val < CPLUS17_VERSION || ! spelled)
+                && str_eq( file->filename, file->real_fname)) {
             sprintf( work_buf, "%s%s", *(file->dirp), cur_fname);
             name = work_buf;
         } else {            /* Changed by '#line fname' directive   */
@@ -4047,7 +4051,14 @@ static void cur_file(
             free( sharp_filename);
         sharp_filename = save_string( name);
     }
-    xcpp_fprintf( OUT, " \"%s\"", name);
+    if (cplus_val >= CPLUS17_VERSION) {
+        char *  quoted = quote_filename( name, spelled);
+
+        xcpp_fprintf( OUT, " %s", quoted);
+        free( quoted);
+    } else {
+        xcpp_fprintf( OUT, " \"%s\"", name);
+    }
 #if COMPILER == GNUC
     if (! std_line_prefix) {
         if (flag) {

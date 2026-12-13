@@ -948,13 +948,18 @@ static DEFBUF * def_special(
     case DEF_NOARGS_DYNAMIC - 2:            /* __FILE__             */
         for (file = infile; file != NULL; file = file->parent) {
             if (file->fp != NULL) {
-                sprintf( work_buf, "\"%s\"", file->filename);
-                if (str_eq( work_buf, defp->repl))
+                char *  quoted = quote_filename( file->filename
+                        , cplus_val < CPLUS17_VERSION || file->filename_spelled);
+
+                if (str_eq( quoted, defp->repl)) {
+                    free( quoted);
                     break;                          /* No change    */
+                }
                 defp->nargs = DEF_NOARGS;   /* Enable to redefine   */
                 prevp = look_prev( defp->name, &cmp);
                 defp = install_macro( "__FILE__", DEF_NOARGS_DYNAMIC - 2, ""
-                        , work_buf, prevp, cmp, 0); /* Re-define    */
+                        , quoted, prevp, cmp, 0); /* Re-define      */
+                free( quoted);
                 break;     
             }
         }

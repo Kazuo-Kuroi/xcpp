@@ -507,6 +507,7 @@ static long do_line( void)
     VAL_SIGN *      valp;
     const char *    digits;
     char *  save;
+    int     filename_spelled = TRUE;
     int     c;
 
     if ((c = skip_ws()) == '\n') {
@@ -579,8 +580,9 @@ static long do_line( void)
             goto  not_fname;
     }
 #if COMPILER == GNUC
-    if (memcmp( workp - 3, "//", 2) == 0) { /* "/cur-dir//"         */
-        save = infile->filename;    /* Do not change the file name  */
+    if (workp - work_buf >= 4 && memcmp( workp - 3, "//", 2) == 0) {
+        save = save_string( infile->filename);  /* GCC "/cur-dir//" */
+        filename_spelled = infile->filename_spelled;
     } else
 #endif
     {
@@ -610,6 +612,7 @@ static long do_line( void)
 
     if (infile->filename)
         free( infile->filename);
+    infile->filename_spelled = filename_spelled;
     infile->filename = save;                /* New file name        */
             /* Note that this does not change infile->real_fname    */
     return  (long) valp->val;               /* New line number      */

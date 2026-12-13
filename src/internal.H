@@ -241,6 +241,7 @@ typedef struct fileinfo {
         const char *    real_fname; /* Real file name               */
         const char *    full_fname; /* Real full path list          */
         char *          filename;   /* File/macro name (maybe changed)      */
+        int             filename_spelled; /* #line string literal contents */
         char *          buffer;     /* Buffer of current input line */
 #if XCPP_LIB
         /* Save output functions during push/pop of #includes   */
@@ -496,6 +497,7 @@ extern char *   (xmalloc)( size_t size);
 extern char *   (xrealloc)( char * ptr, size_t size);
                 /* Reallocate memory or die     */
 extern long     presumed_line( size_t offset);
+extern char *   quote_filename( const char * name, int spelled);
 extern LINE_COL *   get_src_location( LINE_COL * p_line_col);
                 /* Get location on source file  */
 extern void     cfatal( const char * format, const char * arg1, long arg2

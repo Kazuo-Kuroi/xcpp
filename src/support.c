@@ -2877,6 +2877,46 @@ char *  save_string(
     return  result;
 }
 
+char *  quote_filename( const char * name, int spelled)
+/*
+ * Return a string literal for a source path or the spelling from #line.
+ */
+{
+    char *  quoted = xmalloc( strlen( name) * 4 + 3);
+    char *  out = quoted;
+
+    *out++ = '"';
+    if (spelled) {
+        out = stpcpy( out, name);
+    } else {
+        while (*name) {
+            int     c = *name++ & UCHARMAX;
+
+#if MBCHAR
+            if (char_type[ c] & mbchk) {
+                char *  rest = (char *) name;
+
+                *out++ = c;
+                mb_read( c, &rest, &out);
+                name = rest;
+                continue;
+            }
+#endif
+            if (c == '\\' || c == '"') {
+                *out++ = '\\';
+                *out++ = c;
+            } else if (iscntrl( c)) {
+                out += sprintf( out, "\\%03o", (unsigned) c);
+            } else {
+                *out++ = c;
+            }
+        }
+    }
+    *out++ = '"';
+    *out = EOS;
+    return  quoted;
+}
+
 FILEINFO *  get_file(
     const char *    name,                   /* File or macro name   */
     const char *    src_dir,                /* Source file directory*/
@@ -2895,6 +2935,7 @@ FILEINFO *  get_file(
     file->bptr = file->buffer;              /* Initialize line ptr  */
     file->buffer[ 0] = EOS;                 /* Force first read     */
     file->first_line = TRUE;
+    file->filename_spelled = FALSE;
     file->line = 0L;                        /* (Not used just yet)  */
     file->fp = NULL;                        /* No file yet          */
     file->pos = 0L;                         /* No pos to remember   */

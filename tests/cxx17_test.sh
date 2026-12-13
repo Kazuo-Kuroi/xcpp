@@ -285,3 +285,50 @@ INPUT
 
 reject_cpp17_input '#if 1 ? (0 ? 7 : 1 / 0) : 8
 #endif' "$@"
+
+actual=$("$xcpp" -P "$@" - <<'INPUT'
+#line 50 "mapped\\folder\"name.cpp"
+__FILE__
+#line 60 ""
+__FILE__
+INPUT
+)
+expected=$(cat <<'OUTPUT'
+"mapped\\folder\"name.cpp"
+""
+OUTPUT
+)
+if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; then
+    printf 'Unexpected __FILE__ after #line:\n%s\n' "$actual" >&2
+    exit 1
+fi
+
+case "$(uname -s)" in
+    Linux|Darwin|FreeBSD)
+        scratch=$(mktemp -d)
+        trap 'rm -rf "$scratch"' EXIT
+        file=$scratch/'one"two\three.cpp'
+        printf '__FILE__\n' > "$file"
+        spelling=$(printf '%s' "$file" | sed 's/[\\"]/\\&/g')
+        actual=$("$xcpp" "$@" "$file")
+        if ! printf '%s\n' "$actual" | grep -Fqx "\"$spelling\"" ||
+                ! printf '%s\n' "$actual" | grep -F " 1 \"$spelling\"" >/dev/null; then
+            printf 'File macro or line marker escaped a path incorrectly:\n%s\n' "$actual" >&2
+            exit 1
+        fi
+        ;;
+esac
+
+actual=$("$xcpp" -P "$@" - <<'INPUT'
+#if __STDC_HOSTED__ != 1
+#error expected the default hosted mode
+#endif
+__DATE__
+__TIME__
+INPUT
+)
+if ! printf '%s\n' "$actual" | grep -Eq '^"[A-Z][a-z]{2} [ 0-9][0-9] [0-9]{4}"$' ||
+        ! printf '%s\n' "$actual" | grep -Eq '^"[0-9]{2}:[0-9]{2}:[0-9]{2}"$'; then
+    printf 'Unexpected predefined date or time:\n%s\n' "$actual" >&2
+    exit 1
+fi
