@@ -479,6 +479,7 @@ extern int      skip_ws( void);
                 /* Skip over white-spaces       */
 extern int      scan_token( int c, char ** out_pp, char * out_end);
                 /* Get the next token           */
+extern const char * header_name_end( const char * name, int delim);
 extern char *   scan_quote( int delim, char * out, char * out_end, int diag);
                 /* Scan a quoted literal        */
 #define CXX17_OPERATOR(name) (cplus_val >= CPLUS17_VERSION && id_operator( name))

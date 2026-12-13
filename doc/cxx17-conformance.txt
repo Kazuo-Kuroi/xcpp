@@ -52,7 +52,10 @@ Section                         Regression evidence and open checks
                                 Direct angle headers preserve repeated
                                 slashes, spaces, and literal punctuation.
                                 Surrounding comments are still processed.
-                                Platform-specific paths remain open.
+                                Direct quoted headers preserve backslashes
+                                before platform path mapping. Tests check
+                                literal backslash filenames on Unix hosts.
+                                Other platform-specific paths remain open.
 [cpp.cond]                      cxx17_test.sh and has_include_test.sh cover
                                 alternative operators, defined, integer
                                 literal bounds, and header queries. Signed

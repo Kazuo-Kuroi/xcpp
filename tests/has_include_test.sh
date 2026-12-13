@@ -187,6 +187,30 @@ if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != ordinary_comment 
     exit 1
 fi
 
+cat > "$scratch/source/quoted.cpp" <<'INPUT'
+#if __has_include("missing\unit.h")
+#error an absent quoted header was found
+#endif
+INPUT
+"$xcpp" -P "$@" "$scratch/source/quoted.cpp" >/dev/null
+
+# Backslashes can be ordinary filename characters on these hosts.
+case "$(uname -s)" in
+    Linux|Darwin|FreeBSD|NetBSD|OpenBSD)
+        printf '#define LITERAL_PATH 1\n' > "$scratch/source/literal\unit.h"
+        cat > "$scratch/source/literal.cpp" <<'INPUT'
+#if 0
+#elif __has_include /* header probe */ ("literal\unit.h")
+%: /* directive */ include "literal\unit.h" // trailing comment
+#endif
+#ifndef LITERAL_PATH
+#error literal backslash path was not included
+#endif
+INPUT
+        "$xcpp" -P "$@" "$scratch/source/literal.cpp" >/dev/null
+        ;;
+esac
+
 for operand in '()' '("")' '(123)' '(<probe.h)' '("probe.h" extra)' '(<probe.h>' ''; do
     if printf '#if __has_include%s\n#endif\n' "$operand" |
             "$xcpp" -P "$@" -I "$scratch/include" - >/dev/null 2>&1; then

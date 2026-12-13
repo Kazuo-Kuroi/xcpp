@@ -480,20 +480,6 @@ int     is_has_include( const char * name)
             && str_eq( name, "__has_include");
 }
 
-static int  direct_angle_header( void)
-/*
- * A direct angle header must be followed by the operator's closing ')'.
- */
-{
-    const char *    p = strpbrk( infile->bptr, ">\n");
-
-    if (! p || *p++ != '>')
-        return  FALSE;
-    while (char_type[ *p & UCHARMAX] & HSP)
-        p++;
-    return  *p == ')';
-}
-
 static int  eval_has_include( void)
 /*
  * Read one __has_include operand. A header already spelled with delimiters
@@ -510,50 +496,65 @@ static int  eval_has_include( void)
     if (c != '(')
         goto  bad_delimiter;
     c = skip_ws();
-    if (c == '<' && infile->fp && direct_angle_header()) {
-        end = scan_quote( c, header, header + PATHMAX, FALSE);
-        if (end == NULL || end[-1] != '>')
-            goto  bad_operand;
-        end[-1] = EOS;
-        memmove( header, header + 1, end - header - 1);
-    } else {
-        token_type = get_unexpandable( c, FALSE);
-        if (token_type == STR && work_buf[ 0] == '"' && workp[-1] == '"') {
-            size_t  len = workp - work_buf - 2;
-            if (len >= PATHMAX)
-                goto  bad_operand;
-            memcpy( header, work_buf + 1, len);
-            end = header + len;
-            *end = EOS;
-            quoted = TRUE;
-        } else if (token_type == OPE && openum == OP_LT) {
-            for (;;) {
-                size_t  len;
+    if ((c == '<' || c == '"') && infile->fp) {
+        const char *    close = header_name_end( infile->bptr, c);
 
-                while (char_type[ c = get_ch()] & HSP) {
-                    if (c != TOK_SEP) {
-                        if (end == header + PATHMAX - 1)
-                            goto  bad_operand;
-                        *end++ = c;
-                    }
-                }
-                token_type = get_unexpandable( c, FALSE);
-                if (token_type == NO_TOKEN)
+        if (close) {
+            const char *    after = close + 1;
+
+            while (char_type[ *after & UCHARMAX] & HSP)
+                after++;
+            if (*after == ')') {
+                size_t  len = close - infile->bptr;
+
+                if (len >= PATHMAX)
                     goto  bad_operand;
-                if (token_type == OPE && openum == OP_GT)
-                    break;
-                len = workp - work_buf;
-                if (len >= (size_t) (header + PATHMAX - end))
-                    goto  bad_operand;
-                memcpy( end, work_buf, len);
-                end += len;
+                memcpy( header, infile->bptr, len);
+                header[ len] = EOS;
+                infile->bptr += len + 1;
+                quoted = c == '"';
+                goto  got_header;
             }
-            *end = EOS;
-        } else {
-            goto  bad_operand;
         }
     }
 
+    token_type = get_unexpandable( c, FALSE);
+    if (token_type == STR && work_buf[ 0] == '"' && workp[-1] == '"') {
+        size_t  len = workp - work_buf - 2;
+        if (len >= PATHMAX)
+            goto  bad_operand;
+        memcpy( header, work_buf + 1, len);
+        end = header + len;
+        *end = EOS;
+        quoted = TRUE;
+    } else if (token_type == OPE && openum == OP_LT) {
+        for (;;) {
+            size_t  len;
+
+            while (char_type[ c = get_ch()] & HSP) {
+                if (c != TOK_SEP) {
+                    if (end == header + PATHMAX - 1)
+                        goto  bad_operand;
+                    *end++ = c;
+                }
+            }
+            token_type = get_unexpandable( c, FALSE);
+            if (token_type == NO_TOKEN)
+                goto  bad_operand;
+            if (token_type == OPE && openum == OP_GT)
+                break;
+            len = workp - work_buf;
+            if (len >= (size_t) (header + PATHMAX - end))
+                goto  bad_operand;
+            memcpy( end, work_buf, len);
+            end += len;
+        }
+        *end = EOS;
+    } else {
+        goto  bad_operand;
+    }
+
+got_header:
     c = skip_ws();
     if (c != ')' || *header == EOS)
         goto  bad_delimiter;

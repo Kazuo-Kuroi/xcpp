@@ -2133,10 +2133,20 @@ long    presumed_line( size_t offset)
     return  src_line;
 }
 
-static int  starts_angle_header( const char * start, const char * end)
+const char *    header_name_end( const char * name, int delim)
 /*
- * The parsed prefix ends just before '<'. Inside a header name, characters
- * that would otherwise begin a comment or quoted literal belong to the name.
+ * Look for the closing delimiter of a directly written header name.
+ */
+{
+    const char *    end = strpbrk( name, delim == '<' ? ">\n" : "\"\n");
+
+    return  end && *end != '\n' ? end : NULL;
+}
+
+static int  starts_header_name( const char * start, const char * end)
+/*
+ * The parsed prefix ends just before '<' or '"'. Inside a header name,
+ * characters that would begin a comment or escape belong to the name.
  */
 {
     static const char   has_include[] = "__has_include";
@@ -2271,26 +2281,24 @@ static char *   parse_line( void)
 #endif
         }
 
-        switch (c) {
-        case '<':
-            if (xcpp_mode == STD && cplus_val >= CPLUS17_VERSION
-                    && starts_angle_header( temp, tp)) {
-                char *  close = strpbrk( sp, ">\n");
+        if ((c == '<' || c == '"') && xcpp_mode == STD
+                && cplus_val >= CPLUS17_VERSION && starts_header_name( temp, tp)) {
+            const char *    close = header_name_end( sp, c);
 
-                if (close && *close == '>') {
-                    size_t  len = close - sp + 1;
+            if (close) {
+                size_t  len = close - sp + 1;
 
-                    if (len + 1 > (size_t) (limit - tp))
-                        cfatal( "Too long header name", NULL, 0L, NULL);
-                    *tp++ = c;
-                    memcpy( tp, sp, len);
-                    tp += len;
-                    sp = close + 1;
-                    break;
-                }
+                if (len + 1 > (size_t) (limit - tp))
+                    cfatal( "Too long header name", NULL, 0L, NULL);
+                *tp++ = c;
+                memcpy( tp, sp, len);
+                tp += len;
+                sp += len;
+                continue;
             }
-            *tp++ = c;
-            break;
+        }
+
+        switch (c) {
         case '/':
             switch (*sp++) {
             case '*':                       /* Start of a comment   */

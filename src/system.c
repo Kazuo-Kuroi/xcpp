@@ -3214,11 +3214,24 @@ int     do_include(
     }
     fname = infile->bptr - 1;       /* Current token for diagnosis  */
 
-    if (cplus17 && delim == '<')
-        goto  angle_header;  /* A directly spelled header is a single token. */
+    if (cplus17 && (delim == '<' || delim == '"')) {
+        const char *    close = header_name_end( infile->bptr, delim);
+        size_t  len;
+
+        if (! close)
+            goto  not_header;
+        len = close - infile->bptr + 1;
+        if (len >= PATHMAX)
+            cfatal( toolong_fname, "", 0L, fname);
+        work_buf[ 0] = delim;
+        memcpy( work_buf + 1, infile->bptr, len);
+        workp = work_buf + len + 1;
+        infile->bptr += len;
+        goto  found_name;
+    }
 
     if (standard && ((char_type[ delim] & LET)
-            || (cplus17 && delim != '"'))) {   /* Maybe macro  */
+            || cplus17)) {                        /* Maybe macro  */
         int     c;
         char    *hp;
 
@@ -3255,7 +3268,6 @@ int     do_include(
     if (token_type != OPE || openum != OP_LT)
         goto  not_header;
 
-angle_header:
     workp = scan_quote( delim, work_buf, work_buf + PATHMAX, TRUE);
     if (workp == NULL)                      /* Missing closing '>'  */
         goto  syntax_error;
