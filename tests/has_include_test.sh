@@ -142,6 +142,7 @@ printf '#define PATH_ENTERED 1\n' > "$scratch/source/path.h"
 printf '#define PATH_ENTERED 1\n' > "$scratch/include/path.h"
 
 for operand in '"dir./../path.h"' '<repeated/../path.h>' \
+        '<repeated//../path.h>' \
         "<$scratch/include/repeated/../../include/path.h>" \
         "\"$scratch/include/repeated//../path.h\"" \
         "\"$scratch/source/dir./../path.h\""; do
@@ -156,6 +157,35 @@ for operand in '"dir./../path.h"' '<repeated/../path.h>' \
 INPUT
     "$xcpp" -P "$@" -I "$scratch/include" "$scratch/source/paths.cpp" >/dev/null
 done
+
+printf '#define DOUBLE_SPACE_HEADER 1\n' > "$scratch/include/two  spaces.h"
+cat > "$scratch/source/slashes.cpp" <<'INPUT'
+#if 0
+#elif (1 < 2) && __has_include /* operand */ ( <repeated//../path.h> ) // trailing
+%: /* directive */ include /* header */ <repeated//../path.h> /* trailing */
+#endif
+#ifndef PATH_ENTERED
+#error comment handling around the direct angle header changed lookup
+#endif
+#if __has_include(<missing/*path.h>) || __has_include(<missing"quote.h>)
+#error an absent header with literal punctuation was found
+#endif
+#if !__has_include(<two  spaces.h>)
+#error probe changed the header name spacing
+#endif
+#include <two  spaces.h>
+#ifndef DOUBLE_SPACE_HEADER
+#error include changed the header name spacing
+#endif
+#if (1 < 2) // An ordinary less-than operator leaves a trailing comment.
+ordinary_comment
+#endif
+INPUT
+actual=$("$xcpp" -P "$@" -I "$scratch/include" "$scratch/source/slashes.cpp")
+if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != ordinary_comment ]; then
+    printf 'Unexpected output around angle headers and comments:\n%s\n' "$actual" >&2
+    exit 1
+fi
 
 for operand in '()' '("")' '(123)' '(<probe.h)' '("probe.h" extra)' '(<probe.h>' ''; do
     if printf '#if __has_include%s\n#endif\n' "$operand" |

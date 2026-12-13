@@ -2133,6 +2133,59 @@ long    presumed_line( size_t offset)
     return  src_line;
 }
 
+static int  starts_angle_header( const char * start, const char * end)
+/*
+ * The parsed prefix ends just before '<'. Inside a header name, characters
+ * that would otherwise begin a comment or quoted literal belong to the name.
+ */
+{
+    static const char   has_include[] = "__has_include";
+    const char *    directive;
+    const char *    operand;
+    size_t          len;
+    int             prev;
+
+    while (start < end && (char_type[ *start & UCHARMAX] & HSP))
+        start++;
+    if (start < end && *start == '#')
+        start++;
+    else if (option_flags.dig && end - start >= 2
+            && start[ 0] == '%' && start[ 1] == ':')
+        start += 2;
+    else
+        return  FALSE;
+    while (start < end && (char_type[ *start & UCHARMAX] & HSP))
+        start++;
+    directive = start;
+    while (start < end && (char_type[ *start & UCHARMAX] & (LET | DIG)))
+        start++;
+    len = start - directive;
+    while (start < end && (char_type[ *start & UCHARMAX] & HSP))
+        start++;
+    if ((len == 7 && memcmp( directive, "include", 7) == 0)
+            || (len == 12 && memcmp( directive, "include_next", 12) == 0))
+        return  start == end;
+    if (! ((len == 2 && memcmp( directive, "if", 2) == 0)
+            || (len == 4 && memcmp( directive, "elif", 4) == 0)))
+        return  FALSE;
+
+    while (start < end && (char_type[ end[ -1] & UCHARMAX] & HSP))
+        end--;
+    if (start == end || *--end != '(')
+        return  FALSE;
+    while (start < end && (char_type[ end[ -1] & UCHARMAX] & HSP))
+        end--;
+    if ((size_t) (end - start) < sizeof (has_include) - 1)
+        return  FALSE;
+    operand = end - (sizeof (has_include) - 1);
+    if (memcmp( operand, has_include, sizeof (has_include) - 1) != 0)
+        return  FALSE;
+    if (operand == start)
+        return  TRUE;
+    prev = operand[ -1] & UCHARMAX;
+    return  prev < 0x80 && ! (char_type[ prev] & (LET | DIG));
+}
+
 static char *   parse_line( void)
 /*
  * ANSI (ISO) C: translation phase 3.
@@ -2219,6 +2272,25 @@ static char *   parse_line( void)
         }
 
         switch (c) {
+        case '<':
+            if (xcpp_mode == STD && cplus_val >= CPLUS17_VERSION
+                    && starts_angle_header( temp, tp)) {
+                char *  close = strpbrk( sp, ">\n");
+
+                if (close && *close == '>') {
+                    size_t  len = close - sp + 1;
+
+                    if (len + 1 > (size_t) (limit - tp))
+                        cfatal( "Too long header name", NULL, 0L, NULL);
+                    *tp++ = c;
+                    memcpy( tp, sp, len);
+                    tp += len;
+                    sp = close + 1;
+                    break;
+                }
+            }
+            *tp++ = c;
+            break;
         case '/':
             switch (*sp++) {
             case '*':                       /* Start of a comment   */

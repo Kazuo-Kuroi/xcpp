@@ -49,9 +49,10 @@ Section                         Regression evidence and open checks
                                 Relative and absolute paths cover parent
                                 directory components, repeated separators,
                                 and directory names ending in a dot.
-                                Repeated slashes in direct angle headers
-                                still hit comment parsing. Platform-specific
-                                paths remain open.
+                                Direct angle headers preserve repeated
+                                slashes, spaces, and literal punctuation.
+                                Surrounding comments are still processed.
+                                Platform-specific paths remain open.
 [cpp.cond]                      cxx17_test.sh and has_include_test.sh cover
                                 alternative operators, defined, integer
                                 literal bounds, and header queries. Signed
