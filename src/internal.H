@@ -62,6 +62,11 @@
  * These magic characters must be control characters which can't be used
  * in source file.
  */
+/* Preserve the spelling of digraph operators in C++17 replacement lists. */
+#define ST_QUOTE_D      0x16
+#define CAT_D           0x17
+#define IS_ST_QUOTE(c)  ((c) == ST_QUOTE || (c) == ST_QUOTE_D)
+#define IS_CAT(c)       ((c) == CAT || (c) == CAT_D)
 /* for '#pragma XCPP debug macro_call' and -K option in STD mode.   */
 #define MAC_INF         0x18        /* Magic for macro informations */
 /* In STD and POST_STD modes (IN_SRC and TOK_SEP are for STD mode only).    */

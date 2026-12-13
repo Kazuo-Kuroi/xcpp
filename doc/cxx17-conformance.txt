@@ -60,9 +60,15 @@ Section                         Regression evidence and open checks
                                 Audit more unsigned conversion combinations.
 [cpp.replace], [cpp.subst],     cxx17_macro_test.sh covers prescan, recursion,
 [cpp.stringize], [cpp.concat],  stringizing, token pasting, variadics, and
-[cpp.rescan], [cpp.scope]       rescanning into following tokens. Next check
-                                mixed placemarkers and chained pastes,
-                                redefinition equivalence, and #undef scope.
+[cpp.rescan], [cpp.scope]       rescanning into following tokens. Chained
+                                pastes cover empty and multi-token arguments.
+                                Redefinition tests check equivalent whitespace
+                                and distinct spellings of # and ##.
+                                Stringizing checks backslash escaping for
+                                UCNs in quoted literals. Scope tests cover
+                                #undef followed by redefinition. Comparison
+                                of alternate parameter reference spellings
+                                in replacement lists remains open.
 [cpp.line], [cpp.predefined]    cxx17_test.sh checks version and presumed
                                 source location, decimal #line operands, and
                                 invalid filename prefixes and suffixes.

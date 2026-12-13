@@ -650,7 +650,7 @@ operat: out = scan_op( c, out);         /* Operator or punctuator   */
             /* Mbchar cheking has been done in scan_quote() and others. */
         }
 #endif
-        if ((standard && (c == CAT || c == ST_QUOTE)) || (char_type[ c] & SPA))
+        if ((standard && (IS_CAT( c) || IS_ST_QUOTE( c))) || (char_type[ c] & SPA))
             token_type = SEP;       /* Token separator or magic char*/
         else
             token_type = SPE;
@@ -3198,7 +3198,9 @@ static void do_msg(
                     break;              /* Skip magic characters    */
                 /* Else fall through    */
             case RT_END:
+            case CAT_D:
             case CAT:
+            case ST_QUOTE_D:
             case ST_QUOTE:
             case DEF_MAGIC:
                 if (! standard)
@@ -3445,14 +3447,16 @@ void    dump_string(
                 chr = "<MAGIC>";
                 break;
             }       /* Else fall through    */
+        case CAT_D:
         case CAT:
             if (standard) {
-                chr = "##";
+                chr = c == CAT_D ? "%:%:" : "##";
                 break;
             }       /* Else fall through    */
+        case ST_QUOTE_D:
         case ST_QUOTE:
             if (standard) {
-                chr = "#";
+                chr = c == ST_QUOTE_D ? "%:" : "#";
                 break;
             }       /* Else fall through    */
         case RT_END:

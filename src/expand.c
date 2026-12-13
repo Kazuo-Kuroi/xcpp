@@ -1015,6 +1015,7 @@ static int  prescan(
     while (c = get_ch(), file == infile) {  /* To the end of repl   */
 
         switch (c) {
+        case ST_QUOTE_D:
         case ST_QUOTE:
             skip_ws();      /* Skip spaces and the returned MAC_PARM*/
             c = get_ch() - 1;               /* Parameter number     */
@@ -1023,6 +1024,7 @@ static int  prescan(
                                     /* Stringize without expansion  */
             horiz_space = NULL;
             break;
+        case CAT_D:
         case CAT:
             if (*prev_token == DEF_MAGIC || *prev_token == IN_SRC) {
                 /* Rare case yet possible after catenate()  */
@@ -1151,6 +1153,7 @@ static char *   catenate(
 
     /* Catenate */
     switch (c) {
+    case ST_QUOTE_D:
     case ST_QUOTE:          /* First stringize and then catenate    */
         skip_ws();                  /* Skip MAC_PARM, ST_QUOTE      */
         c = get_ch() - 1;
@@ -1710,7 +1713,8 @@ static char *   stringize(
                     *out_p++ = '\\';        /* Insert '\\'          */
                 } else if (c == '\\') {
 #if OK_UCN
-                    if (raw || xcpp_mode == POST_STD || ! stdc3
+                    if (raw || cplus_val >= CPLUS17_VERSION
+                            || xcpp_mode == POST_STD || ! stdc3
                             || (*workp != 'u' && *workp != 'U'))
                                             /* Not UCN              */
 #endif

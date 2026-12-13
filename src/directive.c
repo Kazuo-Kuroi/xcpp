@@ -54,7 +54,7 @@ static int      get_repl( const char * macroname);
                 /* Get replacement text embedding parameter number  */
 static char *   is_formal( const char * name, int conv);
                 /* If formal parameter, save the number     */
-static char *   def_stringization( char * repl_cur);
+static char *   def_stringization( char * repl_cur, int marker);
                 /* Define stringization     */
 static char *   mgtoken_save( const char * macroname);
                 /* Prefix DEF_MAGIC to macro name in repl-text      */
@@ -1020,26 +1020,29 @@ static int  get_repl(
                     cerror( "No token before ##"            /* _E_  */
                             , NULL, 0L, NULL);
                     return  FALSE;
-                } else if (*prev_token == CAT) {
+                } else if (IS_CAT( *prev_token)) {
                     cerror( "## after ##", NULL, 0L, NULL); /* _E_  */
                     return  FALSE;
-                } else if (prev_prev_token && *prev_prev_token == CAT) {
+                } else if (prev_prev_token && IS_CAT( *prev_prev_token)) {
                     multi_cats = TRUE;
-                } else if (prev_prev_token && *prev_prev_token == ST_QUOTE
+                } else if (prev_prev_token && IS_ST_QUOTE( *prev_prev_token)
                         && (warn_level & 4)) {      /* # parm ##    */
                     cwarn( mixed_ops, NULL, 0L, NULL);
                 }
                 repl_cur = token_p;
-                *repl_cur++ = CAT;          /* Convert to CAT       */
+                *repl_cur++ = cplus_val >= CPLUS17_VERSION && c == '%'
+                        ? CAT_D : CAT;
                 break;
             case OP_STR:                    /* #                    */
                 if (nargs < 0)              /* In object-like macro */
                     break;                  /* '#' is an usual char */
-                if (prev_token && *prev_token == CAT
+                if (prev_token && IS_CAT( *prev_token)
                         && (warn_level & 4))        /* ## #         */
                     cwarn( mixed_ops, NULL, 0L, NULL);
                 repl_cur = token_p;         /* Overwrite on #       */
-                if ((temp = def_stringization( repl_cur)) == NULL) {
+                if ((temp = def_stringization( repl_cur,
+                        cplus_val >= CPLUS17_VERSION && c == '%'
+                            ? ST_QUOTE_D : ST_QUOTE)) == NULL) {
                     return  FALSE;          /* Error                */
                 } else {
                     repl_cur = temp;
@@ -1086,7 +1089,7 @@ static int  get_repl(
                         cwarn(
                             "GCC2-spec variadic macro is defined"   /* _W2_ */
                                     , NULL, 0L, NULL);
-                    if (prev_token && *prev_token == CAT
+                    if (prev_token && IS_CAT( *prev_token)
                             && prev_prev_token && *prev_prev_token == ',')
                         /* ", ## __VA_ARGS__" is sequence peculiar  */
                         /* to GCC3-spec variadic macro.             */
@@ -1127,7 +1130,7 @@ static int  get_repl(
 
     unget_ch();                             /* For syntax check     */
     if (standard) {
-        if (token_p && *token_p == CAT) {
+        if (token_p && IS_CAT( *token_p)) {
             cerror( "No token after ##", NULL, 0L, NULL);   /* _E_  */
             return  FALSE;
         }
@@ -1253,7 +1256,7 @@ static char *   is_formal(
     return  NULL;                           /* Not a formal param   */
 }
 
-static char *   def_stringization( char * repl_cur)
+static char *   def_stringization( char * repl_cur, int marker)
 /*
  * Define token stringization.
  * We store a magic cookie (which becomes surrouding " on expansion) preceding
@@ -1265,7 +1268,7 @@ static char *   def_stringization( char * repl_cur)
     int     c;
     char *  temp;
 
-    *repl_cur++ = ST_QUOTE;                 /* Prefix               */
+    *repl_cur++ = marker;                 /* Prefix               */
     if (char_type[ c = get_ch()] & HSP) {   /* There is a space     */
         *repl_cur++ = ' ';
         while (char_type[ c = get_ch()] & HSP)      /* Skip excessive spaces*/
@@ -1629,15 +1632,17 @@ static void dump_repl(
                 xcpp_fputc( c, FP2DEST( fp));
             /* Else skip    */
             break;
+        case CAT_D:
         case CAT:
             if (standard)
-                xcpp_fputs( "##", FP2DEST( fp));
+                xcpp_fputs( c == CAT_D ? "%:%:" : "##", FP2DEST( fp));
             else
                 xcpp_fputc( c, FP2DEST( fp));
             break;
+        case ST_QUOTE_D:
         case ST_QUOTE:
             if (standard)
-                xcpp_fputs( "#", FP2DEST( fp));
+                xcpp_fputs( c == ST_QUOTE_D ? "%:" : "#", FP2DEST( fp));
             else
                 xcpp_fputc( c, FP2DEST( fp));
             break;

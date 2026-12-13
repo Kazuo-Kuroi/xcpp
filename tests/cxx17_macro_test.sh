@@ -56,6 +56,11 @@ STR(TRIPLE(,a,b))
 STR(TRIPLE(a,b,))
 STR(TRIPLE(,,))
 STR(TRIPLE(,a,))
+STR(TRIPLE(first ab,,cd last))
+#define DIG_JOIN(a,b,c) a %:%: b ## c
+STR(DIG_JOIN(he,,llo))
+#define DIG_STR(x) %:x
+DIG_STR(hello)
 #define EQ(a,b) a/**/+ b
 #define EQ(a,b) a + /* equivalent whitespace */ b
 STR(EQ(1,2))
@@ -98,6 +103,9 @@ x\U00000301
 UCN_PARM(19)
 STR_(\u00E9)
 STR_(\U000000e9)
+STR_("\u00e9")
+STR_('\u00e9')
+STR_(R"(\u00e9)")
 #define \u00e9 7
 #if !defined(é) || é != 7
 #error raw lookup did not match UCN
@@ -150,6 +158,9 @@ expected=$(cat <<'OUTPUT'
 "ab"
 ""
 "a"
+"first abcd last"
+"hello"
+"hello"
 "1 + 2"
 "first"
 "SWITCH()"
@@ -173,6 +184,9 @@ expected=$(cat <<'OUTPUT'
 19
 "\u00E9"
 "\U000000e9"
+"\"\\u00e9\""
+"'\\u00e9'"
+"R\"(\\u00e9)\""
 11
 9
 13
@@ -218,5 +232,22 @@ actual=$(printf '%s\n' '#define S(...) #__VA_ARGS__' 'S(1.R"(a")' |
     "$xcpp" -P "$@" -)
 if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != '"1.R\"(a\""' ]; then
     printf 'A preprocessing number was mistaken for a raw string prefix.\n' >&2
+    exit 1
+fi
+
+diagnostics=$("$xcpp" -P -W1 "$@" - 2>&1 >/dev/null <<'INPUT'
+#define SPELL(x) #x
+#define SPELL(x) %:x
+#define SPELL(x) %:x
+#define JOIN(x,y) x%:%:y
+#define JOIN(x,y) x##y
+#define JOIN(x,y) x##y
+#define SPACE(x,y) x/**/+ y
+#define SPACE(x,y) x + /* equivalent whitespace */ y
+INPUT
+)
+count=$(printf '%s\n' "$diagnostics" | awk '/warning: The macro is redefined/ {n++} END {print n+0}')
+if [ "$count" -ne 2 ]; then
+    printf 'Expected two warnings for macro operator spelling changes:\n%s\n' "$diagnostics" >&2
     exit 1
 fi
