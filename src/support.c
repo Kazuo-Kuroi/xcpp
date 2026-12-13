@@ -1155,8 +1155,9 @@ static char *   scan_raw_string(
  *   Return the next output pointer, or NULL on error when 'diag' is TRUE.
  */
 {
-    const char * const  d_chars     /* Punctuators allowed in a delimiter   */
-            = "_{}[]#<>%:;.?*+-/^&|~!=,\"'";
+    const char * const  d_chars     /* Basic source characters in a delimiter */
+            = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+              "_{}[]#<>%:;.?*+-/^&|~!=,\"'";
     const char * const  skip_line = ", skipped the line";   /* _E_  */
     char        term[ 19];          /* ')' + delimiter + '"'        */
     size_t      tlen = 0;
@@ -1181,8 +1182,7 @@ static char *   scan_raw_string(
      * set other than space, parentheses, backslash and control characters.
      */
     while ((c = raw_getc( revert)) != '(') {
-        if (tlen > 16 || c == EOS
-                || ! ((char_type[ c] & (LET | DIG)) || strchr( d_chars, c))) {
+        if (tlen > 16 || c == EOS || ! strchr( d_chars, c)) {
             if (c == '\n' || c == EOS)
                 unget_ch();
             *out_p = EOS;

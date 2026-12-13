@@ -284,11 +284,29 @@ reject_cpp17_input '#if U'\''\uD800'\''
 reject_cpp17_input '#if U\u0041
 #endif' "$@"
 reject_cpp17_input 'R"abcdefghijklmnopq(a)abcdefghijklmnopq"' "$@"
+reject_cpp17_input 'R"$(a)$"' "$@"
 
 actual=$(printf '%s\n' 'R"abcdefghijklmnop(a)abcdefghijklmnop"' |
     "$xcpp" -P "$@" -)
 if [ "$actual" != 'R"abcdefghijklmnop(a)abcdefghijklmnop"' ]; then
     printf 'Failed to recognize a valid 16-character raw string delimiter.\n' >&2
+    exit 1
+fi
+
+actual=$(cat <<'INPUT' | "$xcpp" -P "$@" -
+R"_%9(a)_%9"
+R"'"(a)'""
+R"($)"
+INPUT
+)
+expected=$(cat <<'OUTPUT'
+R"_%9(a)_%9"
+R"'"(a)'""
+R"($)"
+OUTPUT
+)
+if [ "$actual" != "$expected" ]; then
+    printf 'Unexpected raw string delimiter or content handling:\n%s\n' "$actual" >&2
     exit 1
 fi
 
