@@ -29,8 +29,13 @@ Section                         Regression evidence and open checks
 [lex.charset], [lex.name]       cxx17_test.sh covers a UCN in a UTF-8
                                 character literal, surrogate rejection, and
                                 rejection of a basic character UCN in an
-                                identifier. Other identifier ranges and
-                                encodings remain open.
+                                identifier. cxx17_macro_test.sh checks
+                                equivalent \u and \U macro and parameter
+                                names, stringizing their original spelling,
+                                and a combining character allowed only
+                                after the first identifier character.
+                                Raw UTF-8 identifiers and additional
+                                source mappings remain open.
 [lex.header], [cpp.include]     has_include_test.sh checks quoted and angle
                                 lookup, macro operands, and whether a probe
                                 changes dependency output. Test actual

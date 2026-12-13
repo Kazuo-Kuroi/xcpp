@@ -1561,8 +1561,8 @@ static char *   scan_ucn(
                 unget_ch();
                 return  NULL;
         }
+        *out++ = cplus_val >= CPLUS17_VERSION ? c : tolower( c);
         c = tolower( c);
-        *out++ = c;
         c = (isdigit( c) ? (c - '0') : (c - 'a' + 10));
         value = (value << 4) | c;
     }

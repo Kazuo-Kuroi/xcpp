@@ -82,6 +82,22 @@ STR_(1'e+2)
 STR_(<::thing)
 STR_(<:::thing)
 STR_(<::>)
+#define \u00e9 7
+#if !defined(\U000000E9) || \U000000E9 != 7
+#error Equivalent UCNs must name the same macro
+#endif
+#undef \U000000E9
+#ifdef \u00e9
+#error Undefining the alternate spelling must remove the macro
+#endif
+#define \U000003B1 11
+\u03b1
+#define x\u0301 9
+x\U00000301
+#define UCN_PARM(\u00E9) \U000000e9
+UCN_PARM(19)
+STR_(\u00E9)
+STR_(\U000000e9)
 INPUT
 )
 expected=$(cat <<'OUTPUT'
@@ -128,6 +144,11 @@ expected=$(cat <<'OUTPUT'
 "<::thing"
 "<:::thing"
 "<::>"
+11
+9
+19
+"\u00E9"
+"\U000000e9"
 OUTPUT
 )
 if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; then
@@ -146,6 +167,8 @@ reject()
 }
 
 reject '#define F(x) #y' "$@"
+reject '#define F(\u00e9, \U000000E9) 1' "$@"
+reject '#define \u0301x 1' "$@"
 reject '#define F(x) ## x' "$@"
 reject '#define F(x) x ##
 F(1)' "$@"

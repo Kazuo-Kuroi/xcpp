@@ -1144,6 +1144,60 @@ static int  get_repl(
     return  TRUE;
 }
 
+/*
+ * Read one identifier character for C++17 macro name comparison. Keep the
+ * original spelling in the token buffer for stringization and output.
+ */
+static unsigned long    macro_name_char(
+    const char **   name,
+    const char *    end
+)
+{
+    const char *    cp = *name;
+    unsigned long   value = (unsigned char) *cp++;
+    int     digits, i, c;
+
+    *name = cp;
+    if (value != '\\' || cp == end)
+        return  value;
+    digits = *cp == 'u' ? 4 : *cp == 'U' ? 8 : 0;
+    if (digits == 0 || end - cp <= digits)
+        return  value;
+
+    value = 0;
+    for (i = 1; i <= digits; i++) {
+        c = (unsigned char) cp[ i];
+        if (! isxdigit( c))
+            return  '\\';
+        c = tolower( c);
+        value = (value << 4) | (isdigit( c) ? c - '0' : c - 'a' + 10);
+    }
+    *name = cp + digits + 1;
+    return  value;
+}
+
+static int  macro_name_cmp(
+    const char *    left,
+    size_t          left_len,
+    const char *    right,
+    size_t          right_len
+)
+{
+    const char *    left_end = left + left_len;
+    const char *    right_end = right + right_len;
+    unsigned long   lch, rch;
+
+    while (left < left_end && right < right_end) {
+        lch = macro_name_char( &left, left_end);
+        rch = macro_name_char( &right, right_end);
+        if (lch != rch)
+            return  lch < rch ? -1 : 1;
+    }
+    if (left < left_end)
+        return  1;
+    return  right < right_end ? -1 : 0;
+}
+
 static char *   is_formal(
     const char *    name,
     int         conv                    /* Convert to magic number? */
@@ -1163,9 +1217,11 @@ static char *   is_formal(
     len = strlen( name);
     for (i = 0; i < (nargs & ~AVA_ARGS); i++) {     /* For each parameter   */
         parm = parms[ i];
-        if ((len == parm.len
-                /* Note: parms[].name are comma separated  */
-                    && memcmp( name, parm.name, parm.len) == 0)
+        /* parms[].name are comma separated. */
+        if ((cplus_val >= CPLUS17_VERSION
+                    ? macro_name_cmp( name, len, parm.name, parm.len) == 0
+                    : len == parm.len
+                        && memcmp( name, parm.name, parm.len) == 0)
                 || (standard && (nargs & VA_ARGS)
                     && i == (nargs & ~AVA_ARGS) - 1 && conv
                     && str_eq( name, va_arg))) {    /* __VA_ARGS__  */
@@ -1226,7 +1282,10 @@ static char *   mgtoken_save( const char * macroname)
 {
     char *   repl_cur;
 
-    if (str_eq( macroname, identifier)) {   /* Macro name in body   */
+    if (cplus_val >= CPLUS17_VERSION
+            ? macro_name_cmp( macroname, strlen( macroname),
+                    identifier, strlen( identifier)) == 0
+            : str_eq( macroname, identifier)) {
         repl_cur = token_p;                 /* Overwrite on token   */
         *repl_cur++ = DEF_MAGIC;            /* Save magic marker    */
         repl_cur = stpcpy( repl_cur, identifier);
@@ -1365,17 +1424,26 @@ DEFBUF **   look_prev(
     DEFBUF **   prevp;
     DEFBUF *    dp;
     size_t      s_name;
-    int         hash;
+    unsigned long   hash = 0;
+    int         cplus17 = cplus_val >= CPLUS17_VERSION;
 
-    for (hash = 0, np = name; *np != EOS; )
-        hash += *np++;
-    hash += s_name = (size_t)(np - name);
-    s_name++;
+    s_name = strlen( name);
+    if (cplus17) {
+        for (np = name; np < name + s_name; )
+            hash += macro_name_char( &np, name + s_name) + 1;
+    } else {
+        for (np = name; *np != EOS; )
+            hash += *np++;
+        hash += s_name;
+    }
     prevp = & symtab[ hash & SBMASK];
     *cmp = -1;                              /* Initialize           */
 
     while ((dp = *prevp) != NULL) {
-        if ((*cmp = memcmp( dp->name, name, s_name)) >= 0)
+        *cmp = cplus17
+                ? macro_name_cmp( dp->name, strlen( dp->name), name, s_name)
+                : strncmp( dp->name, name, s_name + 1);
+        if (*cmp >= 0)
             break;
         prevp = &dp->link;
     }
