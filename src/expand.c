@@ -958,7 +958,7 @@ static DEFBUF * def_special(
                 defp->nargs = DEF_NOARGS;   /* Enable to redefine   */
                 prevp = look_prev( defp->name, &cmp);
                 defp = install_macro( "__FILE__", DEF_NOARGS_DYNAMIC - 2, ""
-                        , quoted, prevp, cmp, 0); /* Re-define      */
+                        , quoted, "", prevp, cmp, 0); /* Re-define      */
                 free( quoted);
                 break;     
             }

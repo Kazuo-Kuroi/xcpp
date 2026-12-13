@@ -70,6 +70,13 @@ STR(SWITCH())
 STR(SWITCH())
 #define SWITCH() second
 STR(SWITCH())
+#define SAVED(é) \u00e9
+#pragma XCPP push_macro("SAVED")
+#undef SAVED
+#define SAVED(x) x + 1
+STR(SAVED(31))
+#pragma XCPP pop_macro("SAVED")
+STR(SAVED(31))
 #define CROSS(x) x CROSS
 STR(CROSS(CROSS)(3))
 #define R should_not_expand
@@ -165,6 +172,8 @@ expected=$(cat <<'OUTPUT'
 "first"
 "SWITCH()"
 "second"
+"31 + 1"
+"31"
 "CROSS CROSS(3)"
 "1.R\"(a\""
 "0x1.R\"(a\""
@@ -249,5 +258,27 @@ INPUT
 count=$(printf '%s\n' "$diagnostics" | awk '/warning: The macro is redefined/ {n++} END {print n+0}')
 if [ "$count" -ne 2 ]; then
     printf 'Expected two warnings for macro operator spelling changes:\n%s\n' "$diagnostics" >&2
+    exit 1
+fi
+
+diagnostics=$("$xcpp" -P -W1 "$@" - 2>&1 >/dev/null <<'INPUT'
+#define PICK(\u00e9) \u00e9
+#define PICK(\u00e9) \U000000E9
+#define PICK(\u00e9) \U000000E9
+#define QUOTE(é) #é
+#define QUOTE(é) #\u00e9
+#define PASTE(é) pre ## é
+#define PASTE(é) pre ## \u00e9
+#define RESTORED(é) \u00e9
+#pragma XCPP push_macro("RESTORED")
+#undef RESTORED
+#define RESTORED(x) x + 1
+#pragma XCPP pop_macro("RESTORED")
+#define RESTORED(é) \u00e9
+INPUT
+)
+count=$(printf '%s\n' "$diagnostics" | awk '/warning: The macro is redefined/ {n++} END {print n+0}')
+if [ "$count" -ne 3 ]; then
+    printf 'Expected three warnings for parameter reference spelling changes:\n%s\n' "$diagnostics" >&2
     exit 1
 fi

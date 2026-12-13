@@ -214,13 +214,16 @@
  * The DEFBUF structure stores information about #defined macros.
  * Note that DEFBUF->parmnames is parameter names catenated with commas,
  * which is saved for the check of redefinition for STD mode.
- * 'parmnames' and 'repl' are allocated to the area succeding to name.
+ * Parameter names, replacement text, and parameter reference spellings
+ * are stored in the same allocation after the name.
  */
 typedef struct defbuf {
         struct defbuf * link;       /* Pointer to next def in chain */
         short           nargs;      /* Number of parameters         */
         char *          parmnames;  /* -> Parameter names catenated by ','  */
         char *          repl;       /* Pointer to replacement text  */
+        char *          parmrefs;   /* Parameter spellings in replacement text */
+        size_t          size;       /* Size of this allocation      */
         const char *    fname;      /* Macro is defined in the source file  */
         long            mline;      /*          at the line.        */
         char            push;       /* Push level indicator         */
@@ -426,8 +429,8 @@ extern DEFBUF * look_and_install( const char * name, int numargs
         , const char * parmnames, const char * repl);
                 /* Look and insert macro def.   */
 extern DEFBUF * install_macro( const char * name, int numargs
-        , const char * parmnames, const char * repl, DEFBUF ** prevp, int cmp
-        , int predefine);
+        , const char * parmnames, const char * repl, const char * parmrefs
+        , DEFBUF ** prevp, int cmp, int predefine);
                 /* Install a def to symbol table*/
 extern int      undefine( const char * name);
                 /* Delete from symbol table     */

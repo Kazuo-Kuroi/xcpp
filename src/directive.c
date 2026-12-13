@@ -50,11 +50,17 @@ static long     do_line( void);
                 /* Process #line directive          */
 static int      get_parm( void);
                 /* Get parameters of macro, its nargs, names, lengths       */
-static int      get_repl( const char * macroname);
+typedef struct parm_spellings {
+    size_t  len;
+    char    text[ NMACWORK];
+} PARM_SPELLINGS;
+
+static int      get_repl( const char * macroname, PARM_SPELLINGS * spellings);
                 /* Get replacement text embedding parameter number  */
 static char *   is_formal( const char * name, int conv);
                 /* If formal parameter, save the number     */
-static char *   def_stringization( char * repl_cur, int marker);
+static char *   def_stringization( char * repl_cur, int marker,
+                        PARM_SPELLINGS * spellings);
                 /* Define stringization     */
 static char *   mgtoken_save( const char * macroname);
                 /* Prefix DEF_MAGIC to macro name in repl-text      */
@@ -705,6 +711,7 @@ DEFBUF *    do_define(
  */
 {
     const char * const  predef = "\"%s\" shouldn't be redefined";   /* _E_  */
+    PARM_SPELLINGS  spellings;
     char    repl_list[ NMACWORK + IDMAX];   /* Replacement text     */
     char    macroname[ IDMAX + 1];  /* Name of the macro defining   */
     DEFBUF *    defp;               /* -> Old definition            */
@@ -777,12 +784,14 @@ DEFBUF *    do_define(
     }
     strcpy( macroname, identifier);         /* Remember the name    */
 
+    spellings.len = 0;
+    spellings.text[ 0] = EOS;
     in_define = TRUE;                       /* Recognize '#', '##'  */
     if (get_parm() == FALSE) {              /* Get parameter list   */
         in_define = FALSE;
         return  NULL;                       /* Syntax error         */
     }
-    if (get_repl( macroname) == FALSE) {    /* Get replacement text */
+    if (get_repl( macroname, &spellings) == FALSE) {    /* Get replacement text */
         in_define = FALSE;
         return  NULL;                       /* Syntax error         */
     }
@@ -800,6 +809,7 @@ DEFBUF *    do_define(
     if (redefined) {
         if (dnargs != nargs || ! str_eq( defp->repl, repl_list)
                 || (xcpp_mode == STD && ! str_eq( defp->parmnames, work_buf))
+                || ! str_eq( defp->parmrefs, spellings.text)
                 ) {             /* Warn if differently redefined    */
             if (warn_level & 1) {
                 cwarn(
@@ -812,8 +822,8 @@ DEFBUF *    do_define(
             return  defp;
         }
     }                                   /* Else new or re-definition*/
-    defp = install_macro( macroname, nargs, work_buf, repl_list, prevp, cmp
-            , predefine);
+    defp = install_macro( macroname, nargs, work_buf, repl_list, spellings.text
+            , prevp, cmp, predefine);
     if ((xcpp_debug & MACRO_CALL) && src_line) {
                                     /* Get location on source file  */        
         LINE_COL    s_line_col, e_line_col;
@@ -964,8 +974,28 @@ ret:
     return  TRUE;
 }
 
-static int  get_repl( 
-    const char * macroname
+static void save_parm_spelling( PARM_SPELLINGS * spellings)
+/*
+ * Keep each parameter token's spelling for the redefinition check.
+ * The replacement text itself uses parameter indices for substitution.
+ */
+{
+    size_t  len;
+
+    if (cplus_val < CPLUS17_VERSION || xcpp_mode != STD)
+        return;
+    len = strlen( identifier);
+    if (len + 2 > sizeof (spellings->text) - spellings->len)
+        cfatal( "Too long macro replacement list", NULL, 0L, NULL);
+    memcpy( spellings->text + spellings->len, identifier, len);
+    spellings->len += len;
+    spellings->text[ spellings->len++] = ',';
+    spellings->text[ spellings->len] = EOS;
+}
+
+static int  get_repl(
+    const char *    macroname,
+    PARM_SPELLINGS * spellings
 )
 /*
  *   Get replacement text i.e. names of formal parameters are converted to
@@ -1042,7 +1072,7 @@ static int  get_repl(
                 repl_cur = token_p;         /* Overwrite on #       */
                 if ((temp = def_stringization( repl_cur,
                         cplus_val >= CPLUS17_VERSION && c == '%'
-                            ? ST_QUOTE_D : ST_QUOTE)) == NULL) {
+                            ? ST_QUOTE_D : ST_QUOTE, spellings)) == NULL) {
                     return  FALSE;          /* Error                */
                 } else {
                     repl_cur = temp;
@@ -1080,6 +1110,7 @@ static int  get_repl(
                 if ((temp = mgtoken_save( macroname)) != NULL)
                     repl_cur = temp;        /* Macro name           */
             } else {                        /* Parameter name       */
+                save_parm_spelling( spellings);
                 repl_cur = temp;
 #if COMPILER == GNUC
                 if (xcpp_mode == STD && (nargs & VA_ARGS)
@@ -1256,7 +1287,11 @@ static char *   is_formal(
     return  NULL;                           /* Not a formal param   */
 }
 
-static char *   def_stringization( char * repl_cur, int marker)
+static char *   def_stringization(
+    char *  repl_cur,
+    int     marker,
+    PARM_SPELLINGS * spellings
+)
 /*
  * Define token stringization.
  * We store a magic cookie (which becomes surrouding " on expansion) preceding
@@ -1277,8 +1312,8 @@ static char *   def_stringization( char * repl_cur, int marker)
     token_p = repl_cur;                     /* Remember the pointer */
     if (scan_token( c, &repl_cur, repl_end) == NAM) {
         if ((temp = is_formal( identifier, TRUE)) != NULL) {
-            repl_cur = temp;
-            return  repl_cur;
+            save_parm_spelling( spellings);
+            return  temp;
         }
     }
     cerror( "Not a formal parameter \"%s\"", token_p, 0L, NULL);    /* _E_  */
@@ -1480,7 +1515,7 @@ DEFBUF *    look_and_install(
     int         cmp;    /* Result of comparison of new name and old */
 
     prevp = look_prev( name, &cmp);
-    defp = install_macro( name, numargs, parmnames, repl, prevp, cmp, 0);
+    defp = install_macro( name, numargs, parmnames, repl, "", prevp, cmp, 0);
     return  defp;
 }
 
@@ -1489,6 +1524,7 @@ DEFBUF *    install_macro(
     int     numargs,                        /* The numbers of parms */
     const char *    parmnames,  /* Names of parameters concatenated */
     const char *    repl,                   /* Replacement text     */
+    const char *    parmrefs,               /* Spelled parameter references */
     DEFBUF **  prevp,           /* The place to insert definition   */
     int     cmp,        /* Result of comparison of new name and old */
     int     predefine   /* Predefined macro without leading '_'     */
@@ -1503,7 +1539,7 @@ DEFBUF *    install_macro(
 {
     DEFBUF *    dp;
     DEFBUF *    defp;
-    size_t      s_name, s_parmnames, s_repl;
+    size_t      s_name, s_parmnames, s_repl, s_parmrefs, size;
 
     defp = *prevp;                  /* Old definition, if cmp == 0  */
     if (cmp == 0 && defp->nargs < DEF_NOARGS - 1)
@@ -1520,8 +1556,10 @@ DEFBUF *    install_macro(
     else
         s_parmnames = 0;
     s_repl = strlen( repl) + 1;
-    dp = (DEFBUF *)
-        xmalloc( sizeof (DEFBUF) + s_name + s_parmnames + s_repl);
+    s_parmrefs = strlen( parmrefs) + 1;
+    size = sizeof (DEFBUF) + s_name + s_parmnames + s_repl + s_parmrefs;
+    dp = (DEFBUF *) xmalloc( size);
+    dp->size = size;
     if (cmp || (standard && (*prevp)->push)) {  /* New definition   */
         dp->link = defp;                /* Insert to linked list    */
         *prevp = dp;
@@ -1531,17 +1569,15 @@ DEFBUF *    install_macro(
         free( defp);
     }
     dp->nargs = predefine ? predefine : numargs;
-    if (standard) {
-        dp->push = 0;
-        dp->parmnames = (char *)dp + sizeof (DEFBUF) + s_name;
-        dp->repl = dp->parmnames + s_parmnames;
-        if (xcpp_mode == STD)
-            memcpy( dp->parmnames, parmnames, s_parmnames);
-    } else {
-        dp->repl = (char *)dp + sizeof (DEFBUF) + s_name;
-    }
+    dp->push = 0;
+    dp->parmnames = (char *) dp + sizeof (DEFBUF) + s_name;
+    dp->repl = dp->parmnames + s_parmnames;
+    dp->parmrefs = dp->repl + s_repl;
+    if (s_parmnames)
+        memcpy( dp->parmnames, parmnames, s_parmnames);
     memcpy( dp->name, name, s_name + 1);
     memcpy( dp->repl, repl, s_repl);
+    memcpy( dp->parmrefs, parmrefs, s_parmrefs);
     /* Remember where the macro is defined  */
     dp->fname = cur_fullname;   /* Full-path-list of current file   */
     dp->mline = src_line;
@@ -1599,13 +1635,18 @@ static void dump_repl(
     size_t  i;
     int     c;
     const char *    cp;
+    const char *    parmref = dp->parmrefs;
 
     for (cp = dp->repl; (c = *cp++ & UCHARMAX) != EOS; ) {
 
         switch (c) {
         case MAC_PARM:                              /* Parameter    */
             c = (*cp++ & UCHARMAX) - 1;
-            if (standard) {
+            if (*parmref) {
+                while (*parmref != ',')
+                    xcpp_fputc( *parmref++, FP2DEST( fp));
+                parmref++;
+            } else if (standard) {
                 PARM    parm = parms[ c];
                 if ((numargs & VA_ARGS) && c == (numargs & ~AVA_ARGS) - 1) {
                     xcpp_fputs( gcc2_va ? parm.name : "__VA_ARGS__"

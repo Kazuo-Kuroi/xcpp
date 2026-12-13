@@ -66,9 +66,10 @@ Section                         Regression evidence and open checks
                                 and distinct spellings of # and ##.
                                 Stringizing checks backslash escaping for
                                 UCNs in quoted literals. Scope tests cover
-                                #undef followed by redefinition. Comparison
-                                of alternate parameter reference spellings
-                                in replacement lists remains open.
+                                #undef followed by redefinition. Also covers
+                                alternate parameter reference spellings in
+                                ordinary, stringized, and pasted tokens,
+                                and identical redefinition after macro restore.
 [cpp.line], [cpp.predefined]    cxx17_test.sh checks version and presumed
                                 source location, decimal #line operands, and
                                 invalid filename prefixes and suffixes.

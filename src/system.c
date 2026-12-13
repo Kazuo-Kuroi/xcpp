@@ -4450,7 +4450,7 @@ static void push_or_pop(
     DEFBUF *        defp;
     DEFBUF *        dp;
     int             cmp;
-    size_t          s_name, s_def;
+    size_t          s_name;
 
     if (skip_ws() == '('
             && scan_token( skip_ws(), (tp = work_buf, &tp), work_end) == STR
@@ -4473,12 +4473,11 @@ static void push_or_pop(
                     return;
                 }
                 /* Else the current definition exists.  Push it     */
-                s_def = sizeof (DEFBUF) + 3 + s_name
-                        + strlen( defp->repl) + strlen( defp->fname);
-                if (xcpp_mode == STD)
-                    s_def += strlen( defp->parmnames);
-                dp = (DEFBUF *) xmalloc( s_def);
-                memcpy( dp, defp, s_def);   /* Copy the definition  */
+                dp = (DEFBUF *) xmalloc( defp->size);
+                memcpy( dp, defp, defp->size);
+                dp->parmnames = (char *) dp + (defp->parmnames - (char *) defp);
+                dp->repl = (char *) dp + (defp->repl - (char *) defp);
+                dp->parmrefs = (char *) dp + (defp->parmrefs - (char *) defp);
                 dp->link = *prevp;          /* Insert to linked-list*/
                 *prevp = dp;                /*      the pushed def  */
                 prevp = &dp->link;          /* Next link to search  */
