@@ -129,16 +129,8 @@ static const char   opdope[ OP_END + 1] = {
 #define OP_QUE_PREC     0024    /* From right to left grouping      */
 #define OP_UNOP_PREC    0154            /*      ditto               */
 
-/*
- * S_ANDOR and S_QUEST signal "short-circuit" boolean evaluation, so that
- *      #if FOO != 0 && 10 / FOO ...
- * doesn't generate an error message.  They are stored in optab.skip.
- */
-#define S_ANDOR         2
-#define S_QUEST         1
-
 static VAL_SIGN     ev;     /* Current value and signedness     */
-static int          skip = 0;   /* 3-way signal of skipping expr*/
+static int          skip;   /* Current expression is unevaluated */
 static const char * const   non_eval
         = " (in non-evaluated sub-expression)";             /* _W8_ */
 
@@ -398,14 +390,14 @@ expr_t  eval_if( void)
                  */
                 if ((op == OP_ANA && ! skip_cur)
                         || (op == OP_ORO && skip_cur)) {
-                    opp->skip = S_ANDOR;    /* And/or skip starts   */
+                    opp->skip = TRUE;
                     if (skip_cur)           /* Evaluate non-zero    */
                         valp[-1].val = 1L;  /*   value to 1         */
-                } else if (op == OP_QUE) {  /* Start of ?: operator */
-                    opp->skip = (op1 & S_ANDOR) | (!skip_cur ? S_QUEST : 0);
-                } else if (op == OP_COL) {  /* : inverts S_QUEST    */
-                    opp->skip = (op1 & S_ANDOR)
-                              | (((op1 & S_QUEST) != 0) ? 0 : S_QUEST);
+                } else if (op == OP_QUE) {
+                    opp->skip = op1 || ! skip_cur;
+                } else if (op == OP_COL && opp[-1].op == OP_QUE) {
+                    /* Switch branches without clearing an enclosing skip. */
+                    opp->skip = opp[-2].skip || ! op1;
                 } else {                    /* Other operators leave*/
                     opp->skip = op1;        /*  skipping unchanged. */
                 }
@@ -461,10 +453,7 @@ expr_t  eval_if( void)
                             , opname[ op1]);
                     dump_stack( opstack, opp, value, valp);
                 }
-                if (op1 == OP_COL)
-                    skip = 0;
-                else
-                    skip = skip_cur;
+                skip = (op1 == OP_COL) ? opp->skip : skip_cur;
                 valp = eval_eval( valp, op1);
                 if (valp->sign == VAL_ERROR)
                     return  0L;     /* Out of range or divide by 0  */
@@ -1677,7 +1666,7 @@ static expr_t   eval_signed(
          * If v1 has the "true" value, v2 has the "false" value.
          * The top of the value stack has the test.
          */
-        v1 = (--*valpp)->val ? v1 : v2;
+        v1 = (--valp)->val ? v1 : v2;
         break;
     default:
         cfatal( illeg_op, op_name, 0L, NULL);

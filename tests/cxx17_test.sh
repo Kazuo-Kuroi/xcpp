@@ -264,3 +264,24 @@ if [ "$actual" != 'R"abcdefghijklmnop(a)abcdefghijklmnop"' ]; then
 fi
 
 reject_cpp17_input '#error required diagnostic' "$@"
+
+"$xcpp" -P "$@" - >/dev/null <<'INPUT'
+#if (0 ? (1 ? 1 / 0 : 1 / 0) : 7) != 7
+#error nested conditional in a skipped true branch
+#endif
+#if (1 ? 7 : (0 ? 1 / 0 : 1 / 0)) != 7
+#error nested conditional in a skipped false branch
+#endif
+#if (0 ? 2 : 1 ? 7 : 1 / 0) != 7
+#error right-associative conditional expression
+#endif
+#if 0 && (1 ? 1 / 0 : 1 / 0)
+#error conditional in a skipped logical operand
+#endif
+#if (1 ? -1 : (0 ? 3U : 4)) != 18446744073709551615ULL
+#error unsigned conversion from an unevaluated branch
+#endif
+INPUT
+
+reject_cpp17_input '#if 1 ? (0 ? 7 : 1 / 0) : 8
+#endif' "$@"

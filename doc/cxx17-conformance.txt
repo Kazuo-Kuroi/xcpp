@@ -37,10 +37,13 @@ Section                         Regression evidence and open checks
                                 arithmetic checks cover overflow, the signed
                                 minimum, and short-circuited overflow.
                                 Shift boundary, skipped-group, and #elif
-                                tests are present. For invalid shift counts,
-                                xcpp uses zero and emits its shift warning
-                                according to the warning level. Audit more
-                                unsigned conversion combinations.
+                                tests are present. Nested conditional tests
+                                cover skipped operands, right associativity,
+                                signed result selection, and unsigned
+                                conversion from the unselected operand.
+                                For invalid shift counts, xcpp uses zero
+                                and warns according to the warning level.
+                                Audit more unsigned conversion combinations.
 [cpp.replace], [cpp.subst],     cxx17_macro_test.sh covers prescan, recursion,
 [cpp.stringize], [cpp.concat],  stringizing, token pasting, variadics, and
 [cpp.rescan], [cpp.scope]       rescanning into following tokens. Next check
