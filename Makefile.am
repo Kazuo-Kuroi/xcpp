@@ -31,6 +31,7 @@ EXTRA_DIST = $(top_srcdir)/contributing.md $(top_srcdir)/LICENSE $(top_srcdir)/I
 check-local:
 	$(SHELL) "$(srcdir)/tests/cxx14_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp14_flags)
 	XCPP_EXPECT_NEW_ALIGNMENT=`sed -n 's/^#define XCPP_DEFAULT_NEW_ALIGNMENT "\(.*\)"$$/\1/p' src/config.h` \
+	    XCPP_EXPECT_CHAR_UNSIGNED=`sed -n 's/^#define XCPP_TARGET_CHAR_UNSIGNED \([01]\)$$/\1/p' src/config.h` \
 	    $(SHELL) "$(srcdir)/tests/cxx17_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp17_flags)
 	$(SHELL) "$(srcdir)/tests/has_include_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp17_flags)
 	$(SHELL) "$(srcdir)/tests/cxx17_macro_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp17_flags)

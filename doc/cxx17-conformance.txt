@@ -61,8 +61,11 @@ Section                         Regression evidence and open checks
                                 arithmetic and char16_t or char32_t in #if
                                 arithmetic and conditional conversions.
                                 Also rejects invalid literal forms within
-                                short-circuited operands. Target-dependent
-                                plain char evaluation remains open.
+                                short-circuited operands. Plain char and
+                                u8 character literals use the configured
+                                target's signedness with -fsigned-char and
+                                -funsigned-char overrides. Tests check both
+                                values and arithmetic under each option.
 [cpp.replace], [cpp.subst],     cxx17_macro_test.sh covers prescan, recursion,
 [cpp.stringize], [cpp.concat],  stringizing, token pasting, variadics, and
 [cpp.rescan], [cpp.scope]       rescanning into following tokens. Chained

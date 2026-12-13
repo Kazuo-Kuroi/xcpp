@@ -1067,6 +1067,16 @@ num_err:
     return  & ev;
 }
 
+static expr_t   plain_char_value( uexpr_t value)
+/*
+ * Interpret the code unit with the target's plain char representation.
+ */
+{
+    if (! target_char_unsigned && value > UCHARMAX / 2)
+        return  -1 - (expr_t) (UCHARMAX - value);
+    return  (expr_t) value;
+}
+
 static VAL_SIGN *   eval_char(
     char * const    token
 )
@@ -1116,8 +1126,8 @@ static VAL_SIGN *   eval_char(
             cerror( "Invalid UTF-8 character constant %s", token, 0L, NULL);
             ev.sign = VAL_ERROR;
         } else {
-            ev.val = (char) cl;
-            ev.sign = SIGNED;
+            ev.val = plain_char_value( (uexpr_t) cl);
+            ev.sign = target_char_unsigned ? UNSIGNED : SIGNED;
         }
         return  & ev;
     }
@@ -1228,8 +1238,13 @@ static VAL_SIGN *   eval_char(
         }
     }
 
-    if (i == 0)         /* Constant of single (character or wide-character) */
+    if (i == 0) {       /* Single character or wide character */
+        if (cplus_val >= CPLUS17_VERSION && ! wide && value <= UCHARMAX) {
+            ev.val = plain_char_value( value);
+            ev.sign = target_char_unsigned ? UNSIGNED : SIGNED;
+        }
         return  & ev;
+    }
 
     if (cplus11 && (prefix == 'u' || prefix == 'U')) {
         /* C++11 forbids multi-character char16_t or char32_t literal   */

@@ -768,6 +768,28 @@ else
     AC_MSG_RESULT( [unavailable])
 fi
 
+AC_MSG_CHECKING( [whether the target C++17 preprocessor uses unsigned plain char])
+xcpp_char_unsigned=`$xcpp_target_cxx $CPPFLAGS $CXXFLAGS $arch_opt \
+    -std=c++17 -E -P -x c++ - 2>/dev/null <<'XCPP_CHAR_EOF'
+#if __cplusplus >= 201703L
+# if ('\0' - 1) < 0
+0
+# else
+1
+# endif
+#endif
+XCPP_CHAR_EOF
+` || xcpp_char_unsigned=unavailable
+xcpp_char_unsigned=`printf '%s\n' "$xcpp_char_unsigned" | tr -d '[:space:]'`
+case "$xcpp_char_unsigned" in
+    0|1)
+        AC_DEFINE_UNQUOTED( [XCPP_TARGET_CHAR_UNSIGNED], [$xcpp_char_unsigned],
+            [Define to 1 if the target C++17 preprocessor uses unsigned plain char.])
+        ;;
+    *) xcpp_char_unsigned=unavailable ;;
+esac
+AC_MSG_RESULT( [$xcpp_char_unsigned])
+
 AC_ARG_WITH( [gcc-testsuite-dir],
     AC_HELP_STRING( [--with-gcc-testsuite-dir=directory],
         [specify the gcc testsuite directory to do make check.

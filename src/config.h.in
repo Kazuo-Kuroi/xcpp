@@ -227,3 +227,6 @@
 
 /* Define the target compiler's C++17 default new alignment spelling. */
 #undef XCPP_DEFAULT_NEW_ALIGNMENT
+
+/* Define to 1 if the target C++17 preprocessor uses unsigned plain char. */
+#undef XCPP_TARGET_CHAR_UNSIGNED

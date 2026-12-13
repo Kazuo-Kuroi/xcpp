@@ -21839,6 +21839,31 @@ fi
 { echo "$as_me:$LINENO: result: $xcpp_new_alignment" >&5
 echo "${ECHO_T}$xcpp_new_alignment" >&6; }
 
+{ echo "$as_me:$LINENO: checking whether the target C++17 preprocessor uses unsigned plain char" >&5
+echo $ECHO_N "checking whether the target C++17 preprocessor uses unsigned plain char... $ECHO_C" >&6; }
+xcpp_char_unsigned=`$xcpp_target_cxx $CPPFLAGS $CXXFLAGS $arch_opt \
+    -std=c++17 -E -P -x c++ - 2>/dev/null <<'XCPP_CHAR_EOF'
+#if __cplusplus >= 201703L
+# if ('\0' - 1) < 0
+0
+# else
+1
+# endif
+#endif
+XCPP_CHAR_EOF
+` || xcpp_char_unsigned=unavailable
+xcpp_char_unsigned=`printf '%s\n' "$xcpp_char_unsigned" | tr -d '[:space:]'`
+case "$xcpp_char_unsigned" in
+    0|1)
+        cat >>confdefs.h <<_ACEOF
+#define XCPP_TARGET_CHAR_UNSIGNED $xcpp_char_unsigned
+_ACEOF
+        ;;
+    *) xcpp_char_unsigned=unavailable ;;
+esac
+{ echo "$as_me:$LINENO: result: $xcpp_char_unsigned" >&5
+echo "${ECHO_T}$xcpp_char_unsigned" >&6; }
+
 # Check whether --with-gcc-testsuite-dir was given.
 if test "${with_gcc_testsuite_dir+set}" = set; then
   withval=$with_gcc_testsuite_dir; if test x${withval+set} = xset; then

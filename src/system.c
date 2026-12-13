@@ -235,6 +235,8 @@ static int      xcpp_opterr = 1;
 static int      xcpp_optopt;
 static char *   xcpp_optarg;
 
+int             target_char_unsigned;
+static int      char_signedness_set;    /* Explicit option overrides target */
 static int      mb_changed = FALSE;     /* Flag of -e option        */
 static char     cur_work_dir[ PATHMAX + 1];     /* Current working directory*/
 
@@ -450,6 +452,12 @@ void    do_options(
     argv0 = argv[ 0];
     nflag = unset_sys_dirs = show_path = sflag = trad = FALSE;
     arch[ 0] = 0;
+#ifdef XCPP_TARGET_CHAR_UNSIGNED
+    target_char_unsigned = XCPP_TARGET_CHAR_UNSIGNED;
+#else
+    target_char_unsigned = CHAR_MIN == 0;
+#endif
+    char_signedness_set = FALSE;
     gval = sse = 0;
     set_cplus_dir = TRUE;
 
@@ -649,8 +657,17 @@ plus:
             if (! integrated_cpp)
                 usage( opt);
             break;                          /* Ignore this option   */
+#endif
         case 'f':
-            if (memcmp( xcpp_optarg, "input-charset=", 14) == 0) {
+            if (str_eq( xcpp_optarg, "unsigned-char")
+                    || str_eq( xcpp_optarg, "no-signed-char")) {
+                target_char_unsigned = char_signedness_set = TRUE;
+            } else if (str_eq( xcpp_optarg, "signed-char")
+                    || str_eq( xcpp_optarg, "no-unsigned-char")) {
+                target_char_unsigned = FALSE;
+                char_signedness_set = TRUE;
+#if COMPILER == GNUC
+            } else if (memcmp( xcpp_optarg, "input-charset=", 14) == 0) {
                 /* Treat -finput-charset= as the same option as -e  */
                 if (set_encoding( xcpp_optarg + 14, FALSE, 0) == NULL)
                     usage( opt);
@@ -679,10 +696,14 @@ plus:
             } else if (str_eq( xcpp_optarg, "no-show-column")) {
                 ;                           /* Ignore this option   */
             } else if (! integrated_cpp) {
+#else
+            } else {
+#endif
                 usage( opt);
             }
             break;
 
+#if COMPILER == GNUC
         case 'g':
             if (!isdigit( *xcpp_optarg)
                     && str_eq( argv[ xcpp_optind - 2], "-g"))
@@ -830,6 +851,7 @@ plus:
 
 #if COMPILER == MSC
         case 'J':
+            target_char_unsigned = char_signedness_set = TRUE;
             look_and_install( "_CHAR_UNSIGNED", DEF_NOARGS_PREDEF, null, "1");
             break;
 #endif
@@ -1479,6 +1501,7 @@ static void usage(
 "-D <macro(args)>[=<replace>]    Define <macro(args)> as <replace>.\n",
 "-e <encoding>   Change the default multi-byte character encoding to one of:\n",
 "            euc_jp, gb2312, ksc5601, big5, sjis, iso2022_jp, utf8.\n",
+"-fsigned-char, -funsigned-char    Override plain char signedness in C++17 #if.\n",
 
 #if SYSTEM == SYS_MAC
 "-F <framework>      Add <framework> to top of framework directory list.\n",
@@ -1664,7 +1687,7 @@ static void set_opt_list(
 #endif
 
 #if COMPILER == GNUC
-    "$A:a:cd:Ef:g:i:l:r:s:t:u:O:p:q:wx:",
+    "$A:a:cd:Eg:i:l:r:s:t:u:O:p:q:wx:",
 #elif COMPILER == MSC
     "Aa:F:G:JR:T:XZ:uw",
 #elif   COMPILER == LCC
@@ -1683,7 +1706,7 @@ static void set_opt_list(
 
     const char * const *    lp = & list[ 0];
 
-    strcpy( optlist, "23+@:e:h:jkn:o:vzCD:I:KM:NPQS:U:V:W:");
+    strcpy( optlist, "23+@:e:f:h:jkn:o:vzCD:I:KM:NPQS:U:V:W:");
                                                 /* Default options  */
     while (*lp)
         strcat( optlist, *lp++);
@@ -2796,7 +2819,10 @@ static void init_gcc_macro( void)
     char *      tp;
     int         i;
 
-    if (nflag)                                  /* -undef option    */
+    int const   read_char_signedness = cplus_val >= CPLUS17_VERSION
+            && ! char_signedness_set && ! str_eq( arch, CPU);
+
+    if (nflag && ! read_char_signedness)         /* -undef option    */
         goto  undef_special;
 
     tmp = xmalloc( strlen( INC_DIR) + strlen( "/mingw/xcpp-gcc-")
@@ -2816,7 +2842,7 @@ static void init_gcc_macro( void)
     for (i = 0; i <= 1; i++) {
         int         nargs;
 
-        if ((xcpp_mode == POST_STD || ansi) && i == 0)
+        if ((xcpp_mode == POST_STD || ansi || nflag) && i == 0)
             continue;   /* POST_STD or __STRICT_ANSI__ does not     */
                         /*      predefine non-conforming macros     */
         /* The predefined macro file    */
@@ -2826,6 +2852,8 @@ static void init_gcc_macro( void)
                 , gcc_maj_ver, gcc_min_ver, cp);
             /* Note that norm_path() append a PATH_DELIM.   */
         if ((fp = fopen( fname, "r")) == NULL) {
+            if (nflag)
+                break;
             xcpp_fprintf( ERR, "The mode for %s has not been installed.\n"
                     , arch);
             longjmp( error_exit, -1);
@@ -2833,10 +2861,18 @@ static void init_gcc_macro( void)
         nargs = i ? 0 : DEF_NOARGS_PREDEF_OLD;
             /* g*_predef_std.h has DEF_NOARGS_PREDEF or non-negative args   */
             /* while g*_predef_old.h has only DEF_NOARGS_PREDEF_OLD args    */
+        if (i && read_char_signedness)
+            target_char_unsigned = FALSE;
         while (fgets( lbuf, BUFSIZ, fp) != NULL) {
+            static const char char_unsigned[] = "#define __CHAR_UNSIGNED__ ";
             static const char alignment[] =
                     "#define __STDCPP_DEFAULT_NEW_ALIGNMENT__ ";
 
+            if (i && read_char_signedness
+                    && strncmp( lbuf, char_unsigned, sizeof (char_unsigned) - 1) == 0)
+                target_char_unsigned = TRUE;
+            if (nflag)
+                continue;
             if (cplus_val < CPLUS17_VERSION
                     && strncmp( lbuf, alignment, sizeof (alignment) - 1) == 0)
                 continue;

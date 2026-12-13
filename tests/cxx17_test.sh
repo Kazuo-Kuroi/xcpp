@@ -147,6 +147,35 @@ fi
 #endif
 INPUT
 
+check_plain_char()
+{
+    expected=$1
+    shift
+    "$xcpp" -P -W0 "-DEXPECT_CHAR_UNSIGNED=$expected" "$@" - >/dev/null <<'INPUT'
+#if EXPECT_CHAR_UNSIGNED
+# if '\xff' != 255 || u8'\xff' != 255 || '\200' != 128
+#  error incorrect unsigned char values
+# endif
+# if ('\0' - 1) < 0 || (u8'\0' - 1) < 0
+#  error incorrect unsigned char arithmetic
+# endif
+#else
+# if '\xff' != -1 || u8'\xff' != -1 || '\200' != -128
+#  error incorrect signed char values
+# endif
+# if ('\0' - 1) >= 0 || (u8'\0' - 1) >= 0
+#  error incorrect signed char arithmetic
+# endif
+#endif
+INPUT
+}
+
+if [ -n "${XCPP_EXPECT_CHAR_UNSIGNED:-}" ]; then
+    check_plain_char "$XCPP_EXPECT_CHAR_UNSIGNED" "$@"
+fi
+check_plain_char 0 "$@" -funsigned-char -fsigned-char
+check_plain_char 1 "$@" -fsigned-char -funsigned-char
+
 reject_cpp17_input()
 {
     input=$1
