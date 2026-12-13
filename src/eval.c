@@ -1150,7 +1150,7 @@ static VAL_SIGN *   eval_char(
     value = cl;
     if (prefix == 'u' && (uexpr_t) cl > 0xFFFFL) {
         /* A single code unit of char16_t cannot represent the character   */
-        if (! skip)
+        if (! skip || cplus_val >= CPLUS17_VERSION)
             goto  range_err;
         else
             erange = TRUE;
@@ -1193,7 +1193,11 @@ static VAL_SIGN *   eval_char(
 #endif
     }
 
-    ev.sign = ((expr_t) value >= 0L);
+    /* In C++17 #if, unsigned integral types act as uintmax_t. */
+    if (cplus_val >= CPLUS17_VERSION && (prefix == 'u' || prefix == 'U'))
+        ev.sign = UNSIGNED;
+    else
+        ev.sign = ((expr_t) value >= 0L);
     ev.val = value;
 
     if (erange && skip && (warn_level & 8)) {
@@ -1213,7 +1217,7 @@ static VAL_SIGN *   eval_char(
 
     if (*cp == '\'' && *(cp + 1) != EOS) {
         /* C++11 user-defined-character-literal is not allowed in #if   */
-        if (! skip) {
+        if (! skip || cplus_val >= CPLUS17_VERSION) {
             cerror( "User-defined literal %s is not allowed here"   /* _E_  */
                     , token, 0L, NULL);
             ev.sign = VAL_ERROR;
@@ -1229,7 +1233,7 @@ static VAL_SIGN *   eval_char(
 
     if (cplus11 && (prefix == 'u' || prefix == 'U')) {
         /* C++11 forbids multi-character char16_t or char32_t literal   */
-        if (! skip) {
+        if (! skip || cplus_val >= CPLUS17_VERSION) {
             cerror( "Multi-character constant %s with prefix u or U"    /* _E_  */
                     , token, 0L, NULL);
             ev.sign = VAL_ERROR;

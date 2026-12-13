@@ -57,7 +57,12 @@ Section                         Regression evidence and open checks
                                 conversion from the unselected operand.
                                 For invalid shift counts, xcpp uses zero
                                 and warns according to the warning level.
-                                Audit more unsigned conversion combinations.
+                                Additional cases check modular unsigned
+                                arithmetic and char16_t or char32_t in #if
+                                arithmetic and conditional conversions.
+                                Also rejects invalid literal forms within
+                                short-circuited operands. Target-dependent
+                                plain char evaluation remains open.
 [cpp.replace], [cpp.subst],     cxx17_macro_test.sh covers prescan, recursion,
 [cpp.stringize], [cpp.concat],  stringizing, token pasting, variadics, and
 [cpp.rescan], [cpp.scope]       rescanning into following tokens. Chained

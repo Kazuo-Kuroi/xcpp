@@ -265,7 +265,7 @@ fi
 
 reject_cpp17_input '#error required diagnostic' "$@"
 
-"$xcpp" -P "$@" - >/dev/null <<'INPUT'
+"$xcpp" -P -W0 "$@" - >/dev/null <<'INPUT'
 #if (0 ? (1 ? 1 / 0 : 1 / 0) : 7) != 7
 #error nested conditional in a skipped true branch
 #endif
@@ -281,10 +281,38 @@ reject_cpp17_input '#error required diagnostic' "$@"
 #if (1 ? -1 : (0 ? 3U : 4)) != 18446744073709551615ULL
 #error unsigned conversion from an unevaluated branch
 #endif
+#if (u'\xffff' + -65536 < 0) || (U'\xffffffff' + -4294967296LL < 0)
+#error unsigned arithmetic with char16_t and char32_t
+#endif
+#if (1 ? -1 : u'A') != ~0U || (0 ? U'A' : -1) != ~0U
+#error character literal signedness in an unevaluated branch
+#endif
+#if (~0U + 1) != 0 || (0U - 1) != ~0U || (-1U) != ~0U
+#error unsigned modular addition, subtraction, and negation
+#endif
+#if ((~0U / 2 + 1) * 2) != 0 || (~0U * 2) != (~0U - 1)
+#error unsigned modular multiplication
+#endif
 INPUT
 
 reject_cpp17_input '#if 1 ? (0 ? 7 : 1 / 0) : 8
 #endif' "$@"
+
+reject_cpp17_input "$(cat <<'INPUT'
+#if 0 && 'a'_suffix
+#endif
+INPUT
+)" "$@"
+reject_cpp17_input "$(cat <<'INPUT'
+#if 1 || u'ab'
+#endif
+INPUT
+)" "$@"
+reject_cpp17_input "$(cat <<'INPUT'
+#if 1 ? 1 : u'\U00010400'
+#endif
+INPUT
+)" "$@"
 
 actual=$("$xcpp" -P "$@" - <<'INPUT'
 #line 50 "mapped\\folder\"name.cpp"
