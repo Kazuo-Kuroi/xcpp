@@ -3209,6 +3209,7 @@ int     do_include(
     char *  fname;
     char *  filename;
     int     delim;                          /* " or <, >            */
+    int     cplus17 = xcpp_mode == STD && cplus_val >= CPLUS17_VERSION;
 
     if ((delim = skip_ws()) == '\n') {      /* No argument          */
         cerror( no_name, NULL, 0L, NULL);
@@ -3216,7 +3217,11 @@ int     do_include(
     }
     fname = infile->bptr - 1;       /* Current token for diagnosis  */
 
-    if (standard && (char_type[ delim] & LET)) {    /* Maybe macro  */
+    if (cplus17 && delim == '<')
+        goto  angle_header;  /* A directly spelled header is a single token. */
+
+    if (standard && ((char_type[ delim] & LET)
+            || (cplus17 && delim != '"'))) {   /* Maybe macro  */
         int     c;
         char    *hp;
 
@@ -3225,11 +3230,15 @@ int     do_include(
         c = delim;
         while (get_unexpandable( c, FALSE) != NO_TOKEN) {
                                 /* Expand any macros in the line    */
-            if (header + PATHMAX < hp + (int) (workp - work_buf))
+            if (workp - work_buf > header + PATHMAX - hp)
                 cfatal( toolong_fname, header, 0L, work_buf);
             hp = stpcpy( hp, work_buf);
-            while (char_type[ c = get_ch()] & HSP)
+            while (char_type[ c = get_ch()] & HSP) {
+                if (hp == header + PATHMAX)
+                    cfatal( toolong_fname, header, 0L, work_buf);
                 *hp++ = c;
+                *hp = EOS;
+            }
         }
         *hp = EOS;                          /* Ensure to terminate  */
         if (macro_line == MACRO_ERROR)      /* Unterminated macro   */
@@ -3246,12 +3255,11 @@ int     do_include(
             , work_buf + PATHMAX);
     if (token_type == STR)                  /* String literal form  */
         goto  found_name;
-    else if (token_type == OPE && openum == OP_LT)          /* '<'  */
-        workp = scan_quote( delim, work_buf, work_buf + PATHMAX, TRUE);
-                                        /* Re-construct or diagnose */
-    else                                    /* Any other token in-  */
-        goto  not_header;                   /*   cluding <=, <<, <% */
+    if (token_type != OPE || openum != OP_LT)
+        goto  not_header;
 
+angle_header:
+    workp = scan_quote( delim, work_buf, work_buf + PATHMAX, TRUE);
     if (workp == NULL)                      /* Missing closing '>'  */
         goto  syntax_error;
 

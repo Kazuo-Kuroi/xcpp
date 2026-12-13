@@ -42,9 +42,11 @@ Section                         Regression evidence and open checks
                                 Additional source mappings remain open.
 [lex.header], [cpp.include]     has_include_test.sh checks quoted and angle
                                 lookup, macro operands, and whether a probe
-                                changes dependency output. Test actual
-                                includes against the same search cases,
-                                including platform-specific paths.
+                                changes dependency output. Probe and include
+                                pairs cover quoted and angle search order,
+                                nested includers, Unicode macro operands,
+                                and a directly spelled punctuated header.
+                                Platform-specific paths remain open.
 [cpp.cond]                      cxx17_test.sh and has_include_test.sh cover
                                 alternative operators, defined, integer
                                 literal bounds, and header queries. Signed

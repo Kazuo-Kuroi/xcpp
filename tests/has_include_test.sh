@@ -80,6 +80,63 @@ case "$dependencies" in
     *) printf 'Included header is missing from the dependency list.\n' >&2; exit 1 ;;
 esac
 
+mkdir "$scratch/include/nested"
+printf '#define FROM_SOURCE 1\n' > "$scratch/source/priority.h"
+printf '#define FROM_INCLUDE 1\n' > "$scratch/include/priority.h"
+printf '#define FROM_PUNCTUATED 1\n' > "$scratch/include/=lookup.h"
+printf '#define FROM_NESTED 1\n' > "$scratch/include/nested/priority.h"
+cat > "$scratch/include/nested/outer.h" <<'INPUT'
+#if !__has_include("priority.h")
+#error probe did not search the including header directory
+#endif
+#include "priority.h"
+INPUT
+cat > "$scratch/source/lookup.cpp" <<'INPUT'
+#define \u00e9 "priority.h"
+#define \u03bb <priority.h>
+#if !__has_include(é) || !__has_include(\U000000E9)
+#error quoted probe failed through a Unicode macro name
+#endif
+#include é
+#undef FROM_SOURCE
+#include \U000000E9
+#if !defined(FROM_SOURCE) || defined(FROM_INCLUDE)
+#error quoted include did not prefer the source directory
+#endif
+#if !__has_include(λ)
+#error angle probe failed through a Unicode macro name
+#endif
+#include λ
+#if !defined(FROM_INCLUDE)
+#error angle include did not search the include path
+#endif
+#if !__has_include(<=lookup.h>)
+#error probe failed for a punctuated header name
+#endif
+#include <=lookup.h>
+#if !defined(FROM_PUNCTUATED)
+#error direct header name was split into punctuators
+#endif
+#if !__has_include(<nested/outer.h>)
+#error probe did not find the nested header
+#endif
+#include <nested/outer.h>
+#if !defined(FROM_NESTED)
+#error nested quoted include did not prefer the including header directory
+#endif
+INPUT
+
+"$xcpp" -P "$@" -I "$scratch/include" "$scratch/source/lookup.cpp" >/dev/null
+
+if "$xcpp" -P "$@" -I "$scratch/include" - >/dev/null 2>&1 <<'INPUT'
+#define INVALID <=lookup.h>
+#include INVALID
+INPUT
+then
+    printf 'Accepted a macro expansion beginning with <= as a header name.\n' >&2
+    exit 1
+fi
+
 for operand in '()' '("")' '(123)' '(<probe.h)' '("probe.h" extra)' '(<probe.h>' ''; do
     if printf '#if __has_include%s\n#endif\n' "$operand" |
             "$xcpp" -P "$@" -I "$scratch/include" - >/dev/null 2>&1; then
