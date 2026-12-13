@@ -2087,6 +2087,7 @@ static char *   parse_line( void)
     int         track_lines = TRACK_PRESUMED_LINES;
     int         c;
     int         in_ident = FALSE;
+    int         after_number = FALSE;
     int         cplus14 = standard && cplus_val >= 201402L;
 
     parsed_file = NULL;
@@ -2113,6 +2114,9 @@ static char *   parse_line( void)
     sp--;
 
     while ((c = *sp++ & UCHARMAX) != '\n') {
+        int     follows_number = after_number;
+
+        after_number = FALSE;
         if (track_lines) {
             while (edit < n_line_edits
                     && line_edits[ edit].pos <= (size_t) (sp - infile->buffer - 1)) {
@@ -2134,6 +2138,8 @@ static char *   parse_line( void)
                 tp = scan_number( c, tp, limit);
                 in_token = FALSE;
                 sp = infile->bptr;
+                in_ident = FALSE;
+                after_number = TRUE;
                 continue;
             }
             in_ident = (type & LET) || (in_ident && (type & DIG));
@@ -2223,7 +2229,8 @@ not_comment:
         case '"':                           /* String literal       */
         case '\'':                          /* Character constant   */
             infile->bptr = sp;
-            if (cplus11 && c == '"' && is_raw_prefix( temp, tp)) {
+            if (cplus11 && c == '"' && ! follows_number
+                    && is_raw_prefix( temp, tp)) {
                 char *  start = tp;
 
                 tp = scan_raw_string( tp, limit, TRUE); /* C++11    */

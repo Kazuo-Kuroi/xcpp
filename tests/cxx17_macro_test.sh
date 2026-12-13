@@ -67,6 +67,21 @@ STR(SWITCH())
 STR(SWITCH())
 #define CROSS(x) x CROSS
 STR(CROSS(CROSS)(3))
+#define R should_not_expand
+#define _tag should_not_expand
+STR(1.R"(a")
+STR(0x1.R"(a")
+STR(.1.R"(a")
+STR(1e+R"(a")
+STR_(x.R"(a"b)")
+STR(R"(a"b)"_tag)
+STR(u8"x"_tag)
+STR(u8'A'_tag)
+STR_(0x1p+2)
+STR_(1'e+2)
+STR_(<::thing)
+STR_(<:::thing)
+STR_(<::>)
 INPUT
 )
 expected=$(cat <<'OUTPUT'
@@ -100,6 +115,19 @@ expected=$(cat <<'OUTPUT'
 "SWITCH()"
 "second"
 "CROSS CROSS(3)"
+"1.R\"(a\""
+"0x1.R\"(a\""
+".1.R\"(a\""
+"1e+R\"(a\""
+"x.R\"(a\"b)\""
+"R\"(a\"b)\"_tag"
+"u8\"x\"_tag"
+"u8'A'_tag"
+"0x1p+2"
+"1'e+2"
+"<::thing"
+"<:::thing"
+"<::>"
 OUTPUT
 )
 if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; then
@@ -123,3 +151,11 @@ reject '#define F(x) x ##
 F(1)' "$@"
 reject '#define F(x) x
 F(1, 2)' "$@"
+
+# End the input here so there is no later raw delimiter to mask the error.
+actual=$(printf '%s\n' '#define S(...) #__VA_ARGS__' 'S(1.R"(a")' |
+    "$xcpp" -P "$@" -)
+if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != '"1.R\"(a\""' ]; then
+    printf 'A preprocessing number was mistaken for a raw string prefix.\n' >&2
+    exit 1
+fi
