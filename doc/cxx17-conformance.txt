@@ -62,9 +62,12 @@ Section                         Regression evidence and open checks
                                 Also checks __FILE__ and line-marker
                                 escaping, #line file-name remapping, hosted
                                 mode, and date and time macro spelling.
-                                __STDCPP_DEFAULT_NEW_ALIGNMENT__ remains
-                                open. Its value and size_t suffix must come
-                                from the target C++ implementation.
+                                make check compares the default new alignment
+                                macro with the target compiler's spelling
+                                captured at configure time. GCC integration
+                                imports the installed architecture's spelling.
+                                Targets without a working probe leave it
+                                undefined.
 [cpp.error], [cpp.pragma],      cxx17_test.sh checks active #error, the null
 [cpp.pragma.op], [cpp.null]     directive, and macro-generated _Pragma with
                                 escaped quotes. An inventory of supported

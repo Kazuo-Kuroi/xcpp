@@ -8,6 +8,7 @@ gcc_min_ver=$3
 cpp_call=$4
 CC=$5
 CXX=$6
+alignment_probe=$(cd "$(dirname "$0")/../config" && pwd)/cxx17-alignment.sh
 CPPFLAGS=`echo $7 | sed 's/^x//'`
 LN_S=$9
 inc_dir=${10}
@@ -52,9 +53,15 @@ gen_headers() {
         $CC $CPPFLAGS -E -xc $arg -dM /dev/null | sort |        \
                 grep -E ' *#define *[A-Za-z]+'                  \
                 > $hdir/gcc$gcc_maj_ver${gcc_min_ver}_predef_old.h
+        gxx_predefs=$hdir/gxx$gcc_maj_ver${gcc_min_ver}_predef_std.h
         $CXX $CPPFLAGS -E -xc++ $arg -dM /dev/null | sort |     \
-                grep ' *#define *_'                             \
-                > $hdir/gxx$gcc_maj_ver${gcc_min_ver}_predef_std.h
+                grep ' *#define *_' |                           \
+                grep -v '^#define __STDCPP_DEFAULT_NEW_ALIGNMENT__ ' \
+                > "$gxx_predefs"
+        if alignment=$(sh "$alignment_probe" $CXX $CPPFLAGS $CXXFLAGS $arg); then
+            printf '#define __STDCPP_DEFAULT_NEW_ALIGNMENT__ %s\n' "$alignment" \
+                >> "$gxx_predefs"
+        fi
         $CXX $CPPFLAGS -E -xc++ $arg -dM /dev/null | sort |     \
                 grep -E ' *#define *[A-Za-z]+'                  \
                 > $hdir/gxx$gcc_maj_ver${gcc_min_ver}_predef_old.h

@@ -749,6 +749,25 @@ fi
 fi ## replace-cpp mode
 fi ## build-cpp mode or replace-cpp mode
 
+AC_MSG_CHECKING( [for the target C++17 default new alignment])
+xcpp_target_cxx=$CXX
+if test -z "$xcpp_target_cxx"; then
+    if test "$target" = "$build"; then
+        xcpp_target_cxx=c++
+    else
+        xcpp_target_cxx=${target_alias:-$target}-g++
+    fi
+fi
+xcpp_new_alignment=`$SHELL "$srcdir/config/cxx17-alignment.sh" \
+    $xcpp_target_cxx $CPPFLAGS $CXXFLAGS $arch_opt`
+if test -n "$xcpp_new_alignment"; then
+    AC_DEFINE_UNQUOTED( [XCPP_DEFAULT_NEW_ALIGNMENT], ["$xcpp_new_alignment"],
+        [Define the target compiler's C++17 default new alignment spelling.])
+    AC_MSG_RESULT( [$xcpp_new_alignment])
+else
+    AC_MSG_RESULT( [unavailable])
+fi
+
 AC_ARG_WITH( [gcc-testsuite-dir],
     AC_HELP_STRING( [--with-gcc-testsuite-dir=directory],
         [specify the gcc testsuite directory to do make check.

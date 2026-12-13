@@ -19,7 +19,7 @@ EXTRA_DIST = $(top_srcdir)/contributing.md $(top_srcdir)/LICENSE $(top_srcdir)/I
   $(top_srcdir)/xcpp.1 $(top_srcdir)/xcpp-gcc.1    \
   $(top_srcdir)/config/cygwin_root $(top_srcdir)/config/mingw_root    \
   $(top_srcdir)/config/mb_big5 $(top_srcdir)/config/mb_jis    \
-  $(top_srcdir)/config/mb_sjis    \
+  $(top_srcdir)/config/mb_sjis $(top_srcdir)/config/cxx17-alignment.sh    \
   $(top_srcdir)/src/preproc.c $(top_srcdir)/src/noconfig.H  \
   $(top_srcdir)/src/cc1.c $(top_srcdir)/src/*set_xcpp.sh 	\
   $(top_srcdir)/src/testmain.c $(top_srcdir)/src/xcpp_lib.def	\
@@ -30,7 +30,8 @@ EXTRA_DIST = $(top_srcdir)/contributing.md $(top_srcdir)/LICENSE $(top_srcdir)/I
 
 check-local:
 	$(SHELL) "$(srcdir)/tests/cxx14_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp14_flags)
-	$(SHELL) "$(srcdir)/tests/cxx17_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp17_flags)
+	XCPP_EXPECT_NEW_ALIGNMENT=`sed -n 's/^#define XCPP_DEFAULT_NEW_ALIGNMENT "\(.*\)"$$/\1/p' src/config.h` \
+	    $(SHELL) "$(srcdir)/tests/cxx17_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp17_flags)
 	$(SHELL) "$(srcdir)/tests/has_include_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp17_flags)
 	$(SHELL) "$(srcdir)/tests/cxx17_macro_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp17_flags)
 

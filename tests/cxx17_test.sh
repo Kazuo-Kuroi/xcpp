@@ -332,3 +332,12 @@ if ! printf '%s\n' "$actual" | grep -Eq '^"[A-Z][a-z]{2} [ 0-9][0-9] [0-9]{4}"$'
     printf 'Unexpected predefined date or time:\n%s\n' "$actual" >&2
     exit 1
 fi
+
+if [ "${XCPP_EXPECT_NEW_ALIGNMENT+x}" = x ]; then
+    actual=$(printf '__STDCPP_DEFAULT_NEW_ALIGNMENT__\n' | "$xcpp" -P "$@" -)
+    expected=${XCPP_EXPECT_NEW_ALIGNMENT:-__STDCPP_DEFAULT_NEW_ALIGNMENT__}
+    if [ "$(printf '%s' "$actual" | tr -d '[:space:]')" != "$expected" ]; then
+        printf 'Expected target new alignment %s, got %s.\n' "$expected" "$actual" >&2
+        exit 1
+    fi
+fi

@@ -12,6 +12,9 @@ export LC_ALL
 actual=$("$xcpp" -P "$@" -+ -V201402L - <<'INPUT'
 #define STRINGIZE(x) #x
 #define PASTE(a, b) a ## b
+#ifdef __STDCPP_DEFAULT_NEW_ALIGNMENT__
+#error C++17 alignment macro appeared in C++14
+#endif
 #if __cplusplus != 201402L
 #error wrong C++ version
 #endif

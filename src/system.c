@@ -2096,6 +2096,12 @@ void    init_sys_macro( void)
 #elif   COMPILER == MSC
     init_msc_macro();
 #endif
+#ifdef XCPP_DEFAULT_NEW_ALIGNMENT
+    if (cplus_val >= CPLUS17_VERSION && str_eq( arch, CPU)
+            && ! look_id( "__STDCPP_DEFAULT_NEW_ALIGNMENT__"))
+        look_and_install( "__STDCPP_DEFAULT_NEW_ALIGNMENT__", DEF_NOARGS_PREDEF
+                , null, XCPP_DEFAULT_NEW_ALIGNMENT);
+#endif
     undef_macros();             /* Undefine macros specified by -U  */
     if (xcpp_debug & MACRO_CALL)
         dump_def( FALSE, TRUE);     /* Finally putout current macro names   */
@@ -2808,6 +2814,12 @@ static void init_gcc_macro( void)
             /* g*_predef_std.h has DEF_NOARGS_PREDEF or non-negative args   */
             /* while g*_predef_old.h has only DEF_NOARGS_PREDEF_OLD args    */
         while (fgets( lbuf, BUFSIZ, fp) != NULL) {
+            static const char alignment[] =
+                    "#define __STDCPP_DEFAULT_NEW_ALIGNMENT__ ";
+
+            if (cplus_val < CPLUS17_VERSION
+                    && strncmp( lbuf, alignment, sizeof (alignment) - 1) == 0)
+                continue;
             unget_string( lbuf, "gcc_predefine");
             if (skip_ws() == '#'
                 && scan_token( skip_ws(), (tp = work_buf, &tp), work_end)

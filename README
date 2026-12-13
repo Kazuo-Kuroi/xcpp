@@ -12,6 +12,13 @@ build. An experimental C++17 mode is available with -+ -V201703L
 (standalone and library) or -std=c++17 (GCC-integrated). This mode
 includes __has_include in #if and #elif. C++20 is planned after C++17.
 
+Configure with CXX and CXXFLAGS for the target C++ implementation. If
+the compiler reports __STDCPP_DEFAULT_NEW_ALIGNMENT__ in a C++17
+preprocessor macro dump, xcpp uses its literal spelling in C++17 mode.
+GCC integration records a value for each architecture it installs.
+When no matching target value is available, xcpp leaves the macro
+undefined. The probe does not run target executables.
+
 xcpp retains the BSD 2-Clause license. See LICENSE for the original
 copyright notice and the 2026 Setsuna Software L.C. notice.
 

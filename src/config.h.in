@@ -224,3 +224,6 @@
 
 /* Version number of package */
 #undef VERSION
+
+/* Define the target compiler's C++17 default new alignment spelling. */
+#undef XCPP_DEFAULT_NEW_ALIGNMENT

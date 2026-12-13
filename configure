@@ -21817,6 +21817,28 @@ fi ## replace-cpp mode
 fi ## build-cpp mode or replace-cpp mode
 
 
+{ echo "$as_me:$LINENO: checking for the target C++17 default new alignment" >&5
+echo $ECHO_N "checking for the target C++17 default new alignment... $ECHO_C" >&6; }
+xcpp_target_cxx=$CXX
+if test -z "$xcpp_target_cxx"; then
+    if test "$target" = "$build"; then
+        xcpp_target_cxx=c++
+    else
+        xcpp_target_cxx=${target_alias:-$target}-g++
+    fi
+fi
+xcpp_new_alignment=`$SHELL "$srcdir/config/cxx17-alignment.sh" \
+    $xcpp_target_cxx $CPPFLAGS $CXXFLAGS $arch_opt`
+if test -n "$xcpp_new_alignment"; then
+    cat >>confdefs.h <<_ACEOF
+#define XCPP_DEFAULT_NEW_ALIGNMENT "$xcpp_new_alignment"
+_ACEOF
+else
+    xcpp_new_alignment=unavailable
+fi
+{ echo "$as_me:$LINENO: result: $xcpp_new_alignment" >&5
+echo "${ECHO_T}$xcpp_new_alignment" >&6; }
+
 # Check whether --with-gcc-testsuite-dir was given.
 if test "${with_gcc_testsuite_dir+set}" = set; then
   withval=$with_gcc_testsuite_dir; if test x${withval+set} = xset; then

@@ -40,7 +40,7 @@ endif
 
 install-exec-hook:
 	@if test x"$(gcc_path)" = x""; then	exit 1; fi
-	@$(srcdir)/set_xcpp.sh '$(gcc_path)' $(gcc_maj_ver) $(gcc_min_ver)  \
+	@CXXFLAGS="$(CXXFLAGS)" $(srcdir)/set_xcpp.sh '$(gcc_path)' $(gcc_maj_ver) $(gcc_min_ver)  \
             '$(cpp_call)' '$(CC)' '$(CXX)' 'x$(CPPFLAGS)' 'x$(EXEEXT)'  \
 			'$(LN_S)' '$(inc_dir)' $(host_system) $(Target_Cpu) 		\
 			$(target_cc)
