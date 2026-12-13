@@ -2724,20 +2724,17 @@ static char *   norm_path(
         memmove( cp1, cp1 + 2, strlen( cp1 + 2) + 1);
                                         /* Remove "/." of "/./"     */
     cp1 = start;
-    /* Remove redundant "foo/../"   */
+    /* Remove the preceding path component, up to the root directory. */
     while ((cp1 = strstr( cp1, "/../")) != NULL) {
-        *cp1 = EOS;
-        if ((cp2 = strrchr( start, '/')) != NULL) {
-            if (*(cp1 - 1) != '.') {
-                memmove( cp2 + 1, cp1 + 4, strlen( cp1 + 4) + 1);
-                                        /* Remove "foo/../"         */
-                cp1 = cp2;
-            } else {                                /* Impossible   */
-                break;
-            }
-        } else {                                    /* Impossible   */ 
-            break;
-        }
+        cp2 = cp1;
+        while (cp2 > start && cp2[ -1] == '/')
+            cp2--;                         /* Skip repeated separators */
+        while (cp2 > start && cp2[ -1] != '/')
+            cp2--;
+        if (cp2 == start)
+            cp2++;                         /* Preserve the root separator */
+        memmove( cp2, cp1 + 4, strlen( cp1 + 4) + 1);
+        cp1 = cp2 - 1;                     /* Allow an adjacent /../ */
     }
 
 #if SPECIAL_PATH_DELIM

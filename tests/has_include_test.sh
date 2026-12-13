@@ -137,6 +137,26 @@ then
     exit 1
 fi
 
+mkdir "$scratch/include/repeated" "$scratch/source/dir."
+printf '#define PATH_ENTERED 1\n' > "$scratch/source/path.h"
+printf '#define PATH_ENTERED 1\n' > "$scratch/include/path.h"
+
+for operand in '"dir./../path.h"' '<repeated/../path.h>' \
+        "<$scratch/include/repeated/../../include/path.h>" \
+        "\"$scratch/include/repeated//../path.h\"" \
+        "\"$scratch/source/dir./../path.h\""; do
+    cat > "$scratch/source/paths.cpp" <<INPUT
+#if !__has_include($operand)
+#error normalized header probe failed
+#endif
+#include $operand
+#ifndef PATH_ENTERED
+#error normalized header was not read
+#endif
+INPUT
+    "$xcpp" -P "$@" -I "$scratch/include" "$scratch/source/paths.cpp" >/dev/null
+done
+
 for operand in '()' '("")' '(123)' '(<probe.h)' '("probe.h" extra)' '(<probe.h>' ''; do
     if printf '#if __has_include%s\n#endif\n' "$operand" |
             "$xcpp" -P "$@" -I "$scratch/include" - >/dev/null 2>&1; then
