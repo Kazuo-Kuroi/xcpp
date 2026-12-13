@@ -1155,9 +1155,18 @@ static unsigned long    macro_name_char(
 {
     const char *    cp = *name;
     unsigned long   value = (unsigned char) *cp++;
-    int     digits, i, c;
+    int     digits, i, c, bytes;
 
     *name = cp;
+    if (value >= 0x80) {
+        unsigned long   codepoint;
+
+        bytes = decode_utf8( (int) value, cp, end - cp, &codepoint);
+        if (bytes) {
+            *name = cp + bytes - 1;
+            return  codepoint;
+        }
+    }
     if (value != '\\' || cp == end)
         return  value;
     digits = *cp == 'u' ? 4 : *cp == 'U' ? 8 : 0;

@@ -448,6 +448,8 @@ extern DEFBUF * is_macro( char ** cp);
                 /* The sequence is a macro call?*/
 
 /* mbchar.c     */
+extern int      decode_utf8( int first, const char * rest, size_t available,
+                        unsigned long * value);
 extern size_t   (* mb_read)( int c1, char ** in_pp, char ** out_pp);
                 /* Read mbchar sequence         */
 extern const char *     set_encoding( char * name, char * env, int pragma);

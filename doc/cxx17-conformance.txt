@@ -34,8 +34,12 @@ Section                         Regression evidence and open checks
                                 names, stringizing their original spelling,
                                 and a combining character allowed only
                                 after the first identifier character.
-                                Raw UTF-8 identifiers and additional
-                                source mappings remain open.
+                                Also checks raw UTF-8 names against their
+                                UCN spellings, spelling during stringizing,
+                                token pasting, and malformed UTF-8.
+                                C++17 uses UTF-8 in the C or POSIX locale
+                                unless an input encoding is specified.
+                                Additional source mappings remain open.
 [lex.header], [cpp.include]     has_include_test.sh checks quoted and angle
                                 lookup, macro operands, and whether a probe
                                 changes dependency output. Test actual

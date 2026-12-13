@@ -2079,12 +2079,43 @@ static void set_pragma_op( void)
     look_and_install( name, DEF_PRAGMA, "a", tmp);
 }
 
+static void init_input_encoding( void)
+{
+    char *  env;
+    char *  variable;
+
+    if (mb_changed)                         /* Explicit input encoding */
+        return;
+    variable = "LC_ALL";
+    env = getenv( variable);
+    if (! env) {
+        variable = "LC_CTYPE";
+        env = getenv( variable);
+    }
+    if (! env) {
+        variable = "LANG";
+        env = getenv( variable);
+    }
+    if (cplus_val >= CPLUS17_VERSION
+            && (! env || str_eq( env, "C") || str_eq( env, "POSIX"))) {
+        mbchar = UTF8;                      /* C++17 input default */
+        mb_init();
+    } else if (env) {
+        set_encoding( env, variable, 0);
+    }
+}
+
 void    init_sys_macro( void)
 /*
  * Define system-specific macros and some Standard required macros
  * and undefine macros specified by -U options.
  */
 {
+    if (cplus_val && (std_val == -1L ? cplus_val : std_val) >= CPLUS17_VERSION) {
+        if (std_val != -1L)
+            cplus_val = std_val;
+        init_input_encoding();
+    }
     /* This order is important. */
     def_macros();               /* Define macros specified by -D    */
 #if COMPILER == GNUC
@@ -2112,21 +2143,10 @@ void    at_start( void)
  * Do the commands prior to processing main source file after do_options().
  */
 {
-    char *  env;
     FILEINFO *      file_saved = infile;
 
-    /*
-     * Set multi-byte character encoding according to environment variables
-     * LC_ALL, LC_CTYPE and LANG -- with preference in this order.
-     */
-    if (! mb_changed) {                     /* -m option precedes   */
-        if ((env = getenv( "LC_ALL")) != NULL)
-            set_encoding( env, "LC_ALL", 0);
-        else if ((env = getenv( "LC_CTYPE")) != NULL)
-            set_encoding( env, "LC_CTYPE", 0);
-        else if ((env = getenv( "LANG")) != NULL)
-            set_encoding( env, "LANG", 0);
-    }
+    if (cplus_val < CPLUS17_VERSION)
+        init_input_encoding();
 
 #if COMPILER == GNUC || COMPILER == MSC
     if (option_flags.dollar_in_name)

@@ -98,6 +98,30 @@ x\U00000301
 UCN_PARM(19)
 STR_(\u00E9)
 STR_(\U000000e9)
+#define \u00e9 7
+#if !defined(é) || é != 7
+#error raw lookup did not match UCN
+#endif
+#undef é
+#ifdef \u00e9
+#error raw undef did not remove UCN
+#endif
+#define λ 11
+\u03bb
+#define x́ 9
+x\U00000301
+#define 𐐀 13
+\U00010400
+#define RAW_PARM(é, \u03bb) \U000000E9 + λ
+RAW_PARM(17, 3)
+STR_(é)
+STR_(\u00e9)
+STR_(u8"x"_é)
+STR_(10é)
+#define preé 23
+CAT_(pre, é)
+#define _é 29
+WRAP(u8"x"_é)
 INPUT
 )
 expected=$(cat <<'OUTPUT'
@@ -149,6 +173,16 @@ expected=$(cat <<'OUTPUT'
 19
 "\u00E9"
 "\U000000e9"
+11
+9
+13
+17 + 3
+"é"
+"\u00e9"
+"u8\"x\"_é"
+"10é"
+23
+[u8"x"_é]
 OUTPUT
 )
 if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; then
@@ -169,6 +203,10 @@ reject()
 reject '#define F(x) #y' "$@"
 reject '#define F(\u00e9, \U000000E9) 1' "$@"
 reject '#define \u0301x 1' "$@"
+reject '#define ́x 1' "$@"
+reject '#define F(é, \u00e9) 1' "$@"
+reject "$(printf '#define \355\240\200 1')" "$@"
+reject "$(printf '#define broken\342')" "$@"
 reject '#define F(x) ## x' "$@"
 reject '#define F(x) x ##
 F(1)' "$@"

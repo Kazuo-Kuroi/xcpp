@@ -381,7 +381,9 @@ const char *    set_encoding(
         }
     }
     strcpy( norm, name);
-    if (norm[ 5] == '.')
+    if (cplus_val >= CPLUS17_VERSION && strncmp( norm, "C.", 2) == 0)
+        memmove( norm, norm + 2, strlen( norm + 2) + 1);
+    else if (strlen( norm) > 5 && norm[ 5] == '.')
         memmove( norm, norm + 5, strlen( norm + 5) + 1);
         /* Remove initial 'xxxxx.' as 'ja_JP.', 'en_US.' or any other   */
     conv_case( norm, norm + strlen( norm), LOWER);
@@ -720,6 +722,50 @@ static size_t   mb_read_iso2022_jp(
     *(--out_p) = EOS;
     *out_pp = out_p;
     return  error ? (len | MB_ERROR) : len;
+}
+
+int     decode_utf8(
+    int     first,
+    const char *    rest,
+    size_t          available,
+    unsigned long * value
+)
+/*
+ * Decode a single UTF-8 character. Return its byte length or zero on error.
+ */
+{
+    unsigned long   codepoint;
+    unsigned long   minimum;
+    int     bytes, i, c;
+
+    if (first >= 0xC2 && first <= 0xDF) {
+        bytes = 2;
+        codepoint = first & 0x1F;
+        minimum = 0x80;
+    } else if (first >= 0xE0 && first <= 0xEF) {
+        bytes = 3;
+        codepoint = first & 0x0F;
+        minimum = 0x800;
+    } else if (first >= 0xF0 && first <= 0xF4) {
+        bytes = 4;
+        codepoint = first & 0x07;
+        minimum = 0x10000;
+    } else {
+        return  0;
+    }
+    if (available < (size_t) (bytes - 1))
+        return  0;
+    for (i = 0; i < bytes - 1; i++) {
+        c = (unsigned char) rest[ i];
+        if (c < 0x80 || c > 0xBF)
+            return  0;
+        codepoint = (codepoint << 6) | (c & 0x3F);
+    }
+    if (codepoint < minimum || codepoint > 0x10FFFF
+            || (codepoint >= 0xD800 && codepoint <= 0xDFFF))
+        return  0;
+    *value = codepoint;
+    return  bytes;
 }
 
 static size_t   mb_read_utf8(
