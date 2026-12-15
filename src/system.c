@@ -3701,10 +3701,8 @@ void    add_file(
     const char *    too_many_include_nest =
             "More than %.0s%ld nesting of #include";    /* _F_ _W4_ */
 
-    //
-    // When encoding is UTF-8, skip BOM if present.
-    //
-    if(fp != NULL && ftell(fp) == 0)
+    /* C++17 handles the BOM in read_lines(), including on pipes. */
+    if (cplus_val < CPLUS17_VERSION && fp != NULL && ftell( fp) == 0)
     {
         const unsigned char UTF8_BOM[3] = {0xEF, 0xBB, 0xBF};
         unsigned char FILE_HEAD[3] = {0, 0, 0};

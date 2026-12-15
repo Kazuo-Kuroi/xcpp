@@ -260,6 +260,34 @@ if [ "$(printf '%s' "$actual" | tr -d '[:space:]')" != 7 ]; then
     exit 1
 fi
 
+actual=$(printf '#define VALUE \\\r17\r\nVALUE __LINE__\r' |
+    "$xcpp" -P -W0 "$@" -)
+if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d; s/^[[:space:]]*//; s/[[:blank:]][[:blank:]]*/ /g')" != '17 3' ]; then
+    printf 'Failed to process mixed physical line endings and a splice.\n' >&2
+    exit 1
+fi
+
+actual=$(printf 'R"(a\\\rb\r\nc)"\r__LINE__\r' |
+    "$xcpp" -P -W0 "$@" -)
+expected=$(printf 'R"(a\\\nb\nc)"\n4')
+if [ "$actual" != "$expected" ]; then
+    printf 'Failed to preserve the raw-string backslash or physical line count.\n' >&2
+    exit 1
+fi
+
+(
+    scratch=$(mktemp -d)
+    trap 'rm -rf "$scratch"' EXIT
+    printf '\357\273\277\357\273\277#define NUMBER 7\nNUMBER\n' > "$scratch/double.cpp"
+    "$xcpp" -P "$@" -e utf8 "$scratch/double.cpp" > "$scratch/file.out"
+    cat "$scratch/double.cpp" | "$xcpp" -P "$@" -e utf8 - > "$scratch/pipe.out"
+    if ! cmp -s "$scratch/pipe.out" "$scratch/file.out" ||
+            ! LC_ALL=C grep -Fq "$(printf '\357\273\277#define NUMBER 7')" "$scratch/file.out"; then
+        printf 'A UTF-8 source should consume exactly one leading BOM.\n' >&2
+        exit 1
+    fi
+)
+
 actual=$("$xcpp" -P "$@" - <<'INPUT'
 #
 #define DO_PRAGMA(x) _Pragma(#x)

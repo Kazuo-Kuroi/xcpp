@@ -15,7 +15,10 @@ Section                         Regression evidence and open checks
                                 comments, raw string newlines, and line
                                 attribution. Also checks a leading UTF-8 BOM
                                 with explicit UTF-8 input and a missing final
-                                newline. Other source mappings remain open.
+                                newline. Mixed CR, CRLF, and LF input preserves
+                                splice line numbers. A UTF-8 source consumes
+                                one BOM on files and pipes. Other source
+                                mappings remain open.
 [lex.pptoken], [lex.digraph],   cxx17_test.sh covers digraphs, trigraph
 [lex.ppnumber], [lex.ccon],      compatibility, UTF-8 character literals,
 [lex.string]                    raw strings, and hexadecimal pp-numbers.

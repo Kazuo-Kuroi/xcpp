@@ -2561,10 +2561,34 @@ static char *   read_a_comment(
 static char *   xcpp_fgets(
     char *  s,
     int     size,
-    FILE *  stream
+    FILE *  stream,
+    int *   crlf
 )
+/*
+ * Read one physical line. In C++17, CR and CRLF both end a source line.
+ */
 {
-    return fgets( s, size, stream);
+    char *  out = s;
+    int     c;
+
+    *crlf = FALSE;
+    if (cplus_val < CPLUS17_VERSION || size < 2)
+        return  fgets( s, size, stream);
+    while (--size > 0 && (c = getc( stream)) != EOF) {
+        if (c == '\r') {
+            c = getc( stream);
+            if (c == '\n')
+                *crlf = TRUE;
+            else if (c != EOF)
+                ungetc( c, stream);
+            c = '\n';
+        }
+        *out++ = c;
+        if (c == '\n')
+            break;
+    }
+    *out = EOS;
+    return  out == s ? NULL : s;
 }
 
 static char *   get_line(
@@ -2608,9 +2632,10 @@ static char *   read_lines(
     static int  cr_converted;
     int     len;                            /* Line length - alpha  */
     int     cat_line = 0;           /* Number of catenated lines    */
+    int     crlf;
 
-    while (xcpp_fgets( ptr, (int) (infile->buffer + NBUFF - ptr), infile->fp)
-            != NULL) {
+    while (xcpp_fgets( ptr, (int) (infile->buffer + NBUFF - ptr), infile->fp,
+                &crlf) != NULL) {
         /* Translation phase 1  */
         src_line++;                 /* Gotten next physical line    */
         if (standard && src_line == std_limits.line_num + 1
@@ -2652,11 +2677,11 @@ static char *   read_lines(
         if (len >= 2 && *(ptr + len - 2) == '\r') {         /* [CR+LF]      */
             *(ptr + len - 2) = '\n';
             *(ptr + --len) = EOS;
-            if (! cr_converted && (warn_level & cr_warn_level)) {
-                cwarn( "Converted [CR+LF] to [LF]"  /* _W1_ _W2_    */
-                        , NULL, 0L, NULL);
-                cr_converted = TRUE;
-            }
+            crlf = TRUE;
+        }
+        if (crlf && ! cr_converted && (warn_level & cr_warn_level)) {
+            cwarn( "Converted [CR+LF] to [LF]", NULL, 0L, NULL);
+            cr_converted = TRUE;
         }
         if (in_raw_string)
             return  ptr;        /* A line in a raw string literal as it is  */
