@@ -458,6 +458,9 @@ extern DEFBUF * is_macro( char ** cp);
                 /* The sequence is a macro call?*/
 
 /* mbchar.c     */
+#ifdef XCPP_HAVE_ICONV
+extern int      map_header_to_utf8( const char * name, char * mapped, size_t size);
+#endif
 extern int      unicode_source_encoding( int encoding);
 extern int      decode_source_char( int encoding, int first,
                         const char * rest, size_t available, unsigned long * value);

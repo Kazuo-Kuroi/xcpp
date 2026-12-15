@@ -3181,6 +3181,25 @@ static const char *     toolong_fname =
 static const char *     excess_token =
         "Excessive token sequence \"%s\"";          /* _E_, _W1_    */
 
+#if defined( XCPP_HAVE_ICONV) && SYS_FAMILY == SYS_UNIX && SYSTEM != SYS_CYGWIN
+static int  open_mapped_header( const char * name, int local, int next, int probe)
+{
+    char    mapped[ PATHMAX];
+    char *  filename;
+
+    if (xcpp_mode != STD || cplus_val < CPLUS17_VERSION
+            || ! map_header_to_utf8( name, mapped, sizeof (mapped)))
+        return  FALSE;
+    if (probe)
+        return  open_include( mapped, local, next, TRUE);
+    filename = save_string( mapped);
+    if (open_include( filename, local, next, FALSE))
+        return  TRUE;
+    free( filename);
+    return  FALSE;
+}
+#endif
+
 int     do_include(
     int     next        /* TRUE if the directive is #include_next   */
 )
@@ -3290,6 +3309,12 @@ found_name:
         }
     }
 
+#if defined( XCPP_HAVE_ICONV) && SYS_FAMILY == SYS_UNIX && SYSTEM != SYS_CYGWIN
+    if (open_mapped_header( fname, delim == '"', next, FALSE)) {
+        free( fname);
+        return  TRUE;
+    }
+#endif
 #if SYS_FAMILY == SYS_WIN
     bsl2sl( fname);
 #endif
@@ -3325,6 +3350,10 @@ int     probe_include( char * filename, int searchlocal)
  * Look for a readable header without entering it or recording a dependency.
  */
 {
+#if defined( XCPP_HAVE_ICONV) && SYS_FAMILY == SYS_UNIX && SYSTEM != SYS_CYGWIN
+    if (open_mapped_header( filename, searchlocal, FALSE, TRUE))
+        return  TRUE;
+#endif
 #if SYS_FAMILY == SYS_WIN
     bsl2sl( filename);
 #endif

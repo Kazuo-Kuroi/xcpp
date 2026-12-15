@@ -54,8 +54,8 @@ Section                         Regression evidence and open checks
                                 spellings and wide, UTF-16 and UTF-32 #if
                                 character literals to their UCN spellings.
                                 This covers single-byte Shift-JIS kana and
-                                three-byte EUC-JP. Header filename mapping
-                                and other legacy encodings remain open.
+                                three-byte EUC-JP. Other legacy encodings
+                                remain open.
 [lex.header], [cpp.include]     has_include_test.sh checks quoted and angle
                                 lookup, macro operands, and whether a probe
                                 changes dependency output. Probe and include
@@ -71,6 +71,11 @@ Section                         Regression evidence and open checks
                                 Direct quoted headers preserve backslashes
                                 before platform path mapping. Tests check
                                 literal backslash filenames on Unix hosts.
+                                On Unix builds with iconv, lookup tries a
+                                UTF-8 mapping of EUC-JP, Shift-JIS, and
+                                GB2312 header names before the original
+                                bytes. Tests cover nested headers, lookup
+                                precedence, and probe-only dependencies.
                                 Other platform-specific paths remain open.
 [cpp.cond]                      cxx17_test.sh and has_include_test.sh cover
                                 alternative operators, defined, integer

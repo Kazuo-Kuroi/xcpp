@@ -211,6 +211,64 @@ INPUT
         ;;
 esac
 
+check_header_encoding()
+{
+    encoding=$1
+    source_name=$2
+    shift 2
+
+    # The mapped and original-byte spellings deliberately name different files.
+    utf8_name=$(printf '\350\241\250')
+    utf8_probe=$(printf '\350\241\250.probe')
+    dir="$scratch/$encoding"
+    mkdir -p "$dir/$utf8_name" "$dir/$source_name"
+    printf '#include "child.h"\n' > "$dir/$utf8_name/header.h"
+    printf '#define MAPPED_HEADER 1\n' > "$dir/$utf8_name/child.h"
+    printf '#error mapped filename should take precedence\n' > "$dir/$source_name/header.h"
+    printf '#define BYTE_HEADER 1\n' > "$dir/$source_name/fallback.h"
+    printf '#error probe-only header was entered\n' > "$dir/$utf8_probe"
+
+    cat > "$dir/input.cpp" <<INPUT
+#define HEADER <$source_name/header.h>
+#if !__has_include(HEADER) || !__has_include("$source_name.probe")
+#error mapped header probe failed
+#endif
+#include HEADER
+#if !defined(MAPPED_HEADER)
+#error mapped header or relative child was not included
+#endif
+#if !__has_include("$source_name/fallback.h")
+#error original-byte header probe failed
+#endif
+#include "$source_name/fallback.h"
+#ifndef BYTE_HEADER
+#error original-byte header was not included
+#endif
+INPUT
+
+    "$xcpp" -P "$@" -e "$encoding" -I "$dir" "$dir/input.cpp" >/dev/null
+    dependencies=$("$xcpp" -M "$@" -e "$encoding" -I "$dir" "$dir/input.cpp")
+    case "$dependencies" in
+        *"$utf8_probe"*)
+            printf 'Mapped probe-only header appeared in the dependency list.\n' >&2
+            exit 1 ;;
+    esac
+    case "$dependencies" in
+        *"$utf8_name/header.h"*"$utf8_name/child.h"*) ;;
+        *) printf 'Mapped headers are missing from the dependency list.\n' >&2; exit 1 ;;
+    esac
+}
+
+if [ "${XCPP_EXPECT_LEGACY_UCN:-}" = 1 ]; then
+    case "$(uname -s)" in
+        Linux|FreeBSD|NetBSD|OpenBSD)
+            check_header_encoding euc_jp "$(printf '\311\275')" "$@"
+            check_header_encoding sjis "$(printf '\225\\')" "$@"
+            check_header_encoding gb2312 "$(printf '\261\355')" "$@"
+            ;;
+    esac
+fi
+
 for operand in '()' '("")' '(123)' '(<probe.h)' '("probe.h" extra)' '(<probe.h>' ''; do
     if printf '#if __has_include%s\n#endif\n' "$operand" |
             "$xcpp" -P "$@" -I "$scratch/include" - >/dev/null 2>&1; then

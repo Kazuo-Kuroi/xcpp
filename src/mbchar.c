@@ -739,14 +739,65 @@ static size_t   mb_read_iso2022_jp(
     return  error ? (len | MB_ERROR) : len;
 }
 
+#ifdef XCPP_HAVE_ICONV
+static const char * legacy_source_charset( int encoding)
+{
+    switch (encoding) {
+    case EUC_JP: return  "EUC-JP";
+    case SJIS:   return  "CP932";
+    case GB2312: return  "GB2312";
+    default:     return  NULL;
+    }
+}
+#endif
+
 int     unicode_source_encoding( int encoding)
 {
-    return  encoding == UTF8
+    if (encoding == UTF8)
+        return  TRUE;
 #ifdef XCPP_HAVE_ICONV
-            || encoding == EUC_JP || encoding == SJIS || encoding == GB2312
+    return  legacy_source_charset( encoding) != NULL;
+#else
+    return  FALSE;
 #endif
-            ;
 }
+
+#ifdef XCPP_HAVE_ICONV
+int     map_header_to_utf8(
+    const char *    name,
+    char *          mapped,
+    size_t          size
+)
+/*
+ * Convert a header from its source encoding to the Unix UTF-8 spelling.
+ */
+{
+    const char *    charset = legacy_source_charset( mbchar);
+    const char *    scan = name;
+    iconv_t         cd;
+    char *          in = (char *) name;
+    char *          out = mapped;
+    size_t          left, room, result;
+
+    if (! charset || size == 0)
+        return  FALSE;
+    while (*scan && (unsigned char) *scan < 0x80)
+        scan++;
+    if (! *scan)
+        return  FALSE;
+    cd = iconv_open( "UTF-8", charset);
+    if (cd == (iconv_t) -1)
+        return  FALSE;
+    left = strlen( name);
+    room = size - 1;
+    result = iconv( cd, (void *) &in, &left, &out, &room);
+    iconv_close( cd);
+    if (result == (size_t) -1 || left)
+        return  FALSE;
+    *out = EOS;
+    return  TRUE;
+}
+#endif
 
 int     decode_source_char(
     int     encoding,
@@ -763,7 +814,7 @@ int     decode_source_char(
         return  decode_utf8( first, rest, available, value);
 #ifdef XCPP_HAVE_ICONV
     {
-        const char *    charset;
+        const char *    charset = legacy_source_charset( encoding);
         iconv_t         cd;
         char            input[ 3], output[ 4];
         char *          in = input;
@@ -774,15 +825,12 @@ int     decode_source_char(
 
         switch (encoding) {
         case EUC_JP:
-            charset = "EUC-JP";
             bytes = first == 0x8F ? 3 : 2;
             break;
         case SJIS:
-            charset = "CP932";
             bytes = first >= 0xA1 && first <= 0xDF ? 1 : 2;
             break;
         case GB2312:
-            charset = "GB2312";
             bytes = 2;
             break;
         default:
