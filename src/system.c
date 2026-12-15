@@ -2528,7 +2528,6 @@ static char *   norm_path(
     char *  cp2;
     char *  abs_path;
     int     len;                            /* Should not be size_t */
-    size_t  start_pos = 0;
     char    slbuf1[ PATHMAX+1];             /* Working buffer       */
 #if SYS_FAMILY == SYS_UNIX
     char    slbuf2[ PATHMAX+1]; /* Working buffer for dereferencing */
@@ -2639,7 +2638,8 @@ static char *   norm_path(
         memmove( cp1, cp1 + 4, len - 4 + 1);    /* Remove "/usr"    */
         len -= 4;
     }
-    if (*cp1 == '/' && (len < 10 || memcmp( cp1, cygdrive, 10) != 0)) {
+    if (*cp1 == '/' && cp1[ 1] != '/'
+            && (len < 10 || memcmp( cp1, cygdrive, 10) != 0)) {
         /* /dir, not /cygdrive/     */
         if (! root_dir_len) {           /* Should be initialized    */
             /* Convert "X:\DIR-list" to "/cygdrive/x/dir-list"      */
@@ -2685,7 +2685,7 @@ static char *   norm_path(
         memmove( cp1, cp1 + 4, len - 4 + 1);    /* Remove "/usr"    */
         len -= 4;
     }
-    if (*cp1 == '/') {                  /* /dir or /                */
+    if (*cp1 == '/' && cp1[ 1] != '/') { /* Local /dir or /, not UNC */
         if (! root_dir_len) {           /* Should be initialized    */
             root_dir_len = strlen( MSYS_ROOT_DIRECTORY);
             root_dir = xmalloc( root_dir_len + 1);
@@ -2701,9 +2701,8 @@ static char *   norm_path(
 #endif
 
 #if SYS_FAMILY == SYS_WIN
-    if (*(cp1 + 1) == ':')
+    if (*cp1 && cp1[ 1] == ':')
         start = cp1 += 2;               /* Next to the drive letter */
-    start_pos = 2;
 #endif
     if (len == 1 && *norm_name == '/')              /* Only "/"     */
         return  norm_name;
@@ -2717,9 +2716,23 @@ static char *   norm_path(
         strcpy( cp1, start);
         free( norm_name);
         norm_name = abs_path;
-        start = cp1 = norm_name + start_pos;
+        start = cp1 = norm_name;
+#if SYS_FAMILY == SYS_WIN
+        if (*cp1 && cp1[ 1] == ':')
+            start = cp1 += 2;
+#endif
     }
 
+#if SYS_FAMILY == SYS_WIN || SYSTEM == SYS_CYGWIN
+    if (start[ 0] == '/' && start[ 1] == '/' && start[ 2] != '/') {
+        char *  server_end = strchr( start + 2, '/');
+        char *  share_end = server_end ? strchr( server_end + 1, '/') : NULL;
+
+        /* The server and share form the root of a UNC path. */
+        if (share_end)
+            start = cp1 = share_end;
+    }
+#endif
     while ((cp1 = strstr( cp1, "/./")) != NULL)
         memmove( cp1, cp1 + 2, strlen( cp1 + 2) + 1);
                                         /* Remove "/." of "/./"     */
