@@ -1068,6 +1068,30 @@ num_err:
     return  & ev;
 }
 
+static expr_t   eval_multibyte_char( char ** cp, int prefix)
+{
+    int     c = (unsigned char) **cp;
+
+    if (cplus_val >= CPLUS17_VERSION && mbchar != UTF8
+            && unicode_source_encoding( mbchar)
+            && (prefix == 'u' || prefix == 'U' || prefix == 'L')) {
+        unsigned long   value;
+        int     bytes = decode_source_char( mbchar, c, *cp + 1, 3, &value);
+
+        if (! bytes) {
+            cerror( "Invalid multibyte character constant", NULL, 0L, NULL);
+            return  -1L;
+        }
+        *cp += bytes;
+        return  (expr_t) value;
+    }
+    {
+        expr_t  value = mb_eval( cp);
+
+        return  prefix == 'u' || prefix == 'U' ? mb_to_ucs( value) : value;
+    }
+}
+
 static expr_t   plain_char_value( uexpr_t value)
 /*
  * Interpret the code unit with the target's plain char representation.
@@ -1148,9 +1172,11 @@ static VAL_SIGN *   eval_char(
         bits = mbits;
     }
     if (char_type[ *cp & UCHARMAX] & mbchk) {
-        cl = mb_eval( &cp);
-        if (prefix == 'u' || prefix == 'U')
-            cl = mb_to_ucs( cl);
+        cl = eval_multibyte_char( &cp, prefix);
+        if (cl == -1L) {
+            ev.sign = VAL_ERROR;
+            return  &ev;
+        }
         bits = mbits;
     } else if ((cl = eval_one( &cp, wide, mbits, (ucn8 = FALSE, &ucn8)))
                 == -1L) {
@@ -1169,12 +1195,14 @@ static VAL_SIGN *   eval_char(
 
     for (i = 0; *cp != '\'' && *cp != EOS; i++) {
         if (char_type[ *cp & UCHARMAX] & mbchk) {
-            cl = mb_eval( &cp);
+            cl = eval_multibyte_char( &cp, prefix);
+            if (cl == -1L) {
+                ev.sign = VAL_ERROR;
+                return  &ev;
+            }
             if (cl == 0)
                 /* Shift-out sequence of multi-byte or wide character   */
                 continue;
-            if (prefix == 'u' || prefix == 'U')
-                cl = mb_to_ucs( cl);
             bits = mbits;
         } else {
             cl = eval_one( &cp, wide, mbits, (ucn8 = FALSE, &ucn8));

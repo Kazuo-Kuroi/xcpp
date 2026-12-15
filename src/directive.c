@@ -1184,7 +1184,8 @@ static int  get_repl(
  */
 static unsigned long    macro_name_char(
     const char **   name,
-    const char *    end
+    const char *    end,
+    int             encoding
 )
 {
     const char *    cp = *name;
@@ -1195,7 +1196,7 @@ static unsigned long    macro_name_char(
     if (value >= 0x80) {
         unsigned long   codepoint;
 
-        bytes = decode_utf8( (int) value, cp, end - cp, &codepoint);
+        bytes = decode_source_char( encoding, (int) value, cp, end - cp, &codepoint);
         if (bytes) {
             *name = cp + bytes - 1;
             return  codepoint;
@@ -1223,7 +1224,8 @@ static int  macro_name_cmp(
     const char *    left,
     size_t          left_len,
     const char *    right,
-    size_t          right_len
+    size_t          right_len,
+    int             left_encoding
 )
 {
     const char *    left_end = left + left_len;
@@ -1231,8 +1233,8 @@ static int  macro_name_cmp(
     unsigned long   lch, rch;
 
     while (left < left_end && right < right_end) {
-        lch = macro_name_char( &left, left_end);
-        rch = macro_name_char( &right, right_end);
+        lch = macro_name_char( &left, left_end, left_encoding);
+        rch = macro_name_char( &right, right_end, mbchar);
         if (lch != rch)
             return  lch < rch ? -1 : 1;
     }
@@ -1262,7 +1264,7 @@ static char *   is_formal(
         parm = parms[ i];
         /* parms[].name are comma separated. */
         if ((cplus_val >= CPLUS17_VERSION
-                    ? macro_name_cmp( name, len, parm.name, parm.len) == 0
+                    ? macro_name_cmp( name, len, parm.name, parm.len, mbchar) == 0
                     : len == parm.len
                         && memcmp( name, parm.name, parm.len) == 0)
                 || (standard && (nargs & VA_ARGS)
@@ -1331,7 +1333,7 @@ static char *   mgtoken_save( const char * macroname)
 
     if (cplus_val >= CPLUS17_VERSION
             ? macro_name_cmp( macroname, strlen( macroname),
-                    identifier, strlen( identifier)) == 0
+                    identifier, strlen( identifier), mbchar) == 0
             : str_eq( macroname, identifier)) {
         repl_cur = token_p;                 /* Overwrite on token   */
         *repl_cur++ = DEF_MAGIC;            /* Save magic marker    */
@@ -1477,7 +1479,7 @@ DEFBUF **   look_prev(
     s_name = strlen( name);
     if (cplus17) {
         for (np = name; np < name + s_name; )
-            hash += macro_name_char( &np, name + s_name) + 1;
+            hash += macro_name_char( &np, name + s_name, mbchar) + 1;
     } else {
         for (np = name; *np != EOS; )
             hash += *np++;
@@ -1488,7 +1490,8 @@ DEFBUF **   look_prev(
 
     while ((dp = *prevp) != NULL) {
         *cmp = cplus17
-                ? macro_name_cmp( dp->name, strlen( dp->name), name, s_name)
+                ? macro_name_cmp( dp->name, strlen( dp->name), name, s_name,
+                        dp->name_encoding)
                 : strncmp( dp->name, name, s_name + 1);
         if (*cmp >= 0)
             break;
@@ -1560,6 +1563,7 @@ DEFBUF *    install_macro(
     size = sizeof (DEFBUF) + s_name + s_parmnames + s_repl + s_parmrefs;
     dp = (DEFBUF *) xmalloc( size);
     dp->size = size;
+    dp->name_encoding = mbchar;
     if (cmp || (standard && (*prevp)->push)) {  /* New definition   */
         dp->link = defp;                /* Insert to linked list    */
         *prevp = dp;

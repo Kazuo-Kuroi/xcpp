@@ -230,3 +230,6 @@
 
 /* Define to 1 if the target C++17 preprocessor uses unsigned plain char. */
 #undef XCPP_TARGET_CHAR_UNSIGNED
+
+/* Define if iconv is available. */
+#undef XCPP_HAVE_ICONV

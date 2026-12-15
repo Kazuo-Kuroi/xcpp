@@ -85,14 +85,15 @@ static char *   scan_number_prestd( int c, char * out, char * out_end);
                 /* scan_number() for pre-Standard mode  */
 #if OK_UCN
 static char *   scan_ucn( int cnt, char * out, int id_pos);
-static int      utf8_id_byte( int c);
-static int      scan_utf8_id_char( int c, int id_pos);
+static int      source_id_byte( int c);
+static int      scan_source_id_char( int c, int id_pos);
 static void     check_id_char( unsigned long value, int id_pos);
                 /* Scan an UCN sequence         */
 #endif
 static int      str_prefix( int c, char ** out_pp, int * raw);
                 /* Scan a prefix of a literal   */
-static int      is_raw_prefix( const char * start, const char * end);
+static int      is_raw_prefix( const char * start, const char * end,
+                        const char * mb_end);
                 /* Check a prefix of raw string */
 static char *   scan_raw_string( char * out, char * out_end, int diag);
                 /* Scan a raw string literal    */
@@ -598,7 +599,7 @@ ident:
             ch = get_ch();
             if ((char_type[ ch] & LET)
 #if OK_UCN
-                    || utf8_id_byte( ch)
+                    || source_id_byte( ch)
                     || (ch == '\\' && xcpp_mode == STD
                         && (*infile->bptr == 'u' || *infile->bptr == 'U'))
 #endif
@@ -631,7 +632,7 @@ operat: out = scan_op( c, out);         /* Operator or punctuator   */
         break;
     default:                /* Special tokens or special characters */
 #if OK_UCN
-        if (utf8_id_byte( c))
+        if (source_id_byte( c))
             goto  ident;
         if (xcpp_mode == STD && c == '\\' && stdc2) {
             ch = get_ch();
@@ -741,7 +742,8 @@ static int  str_prefix(
 
 static int  is_raw_prefix(
     const char *    start,              /* Start of the parsed line */
-    const char *    end                 /* Just before the '"'      */
+    const char *    end,                /* Just before the '"'      */
+    const char *    mb_end              /* End of last Shift-JIS character */
 )
 /*
  * Check whether the text ending at 'end' is a prefix of raw string literal
@@ -758,13 +760,15 @@ static int  is_raw_prefix(
         p--;
     else if (p - start >= 2 && *(p - 2) == 'u' && *(p - 1) == '8')
         p -= 2;
+    if (p == mb_end)
+        return  FALSE;
     if (p > start) {
         c = *(p - 1) & UCHARMAX;
         /* The prefix should not be a part of a preceding identifier,   */
         /* pp-number or user-defined literal.                           */
         if ((char_type[ c] & (LET | DIG)) || c == '"' || c == '\''
 #if OK_UCN
-                || utf8_id_byte( c)
+                || source_id_byte( c)
 #endif
                 )
             return  FALSE;
@@ -807,9 +811,9 @@ static void scan_id(
 #if OK_UCN
         int     id_pos = bp == id_start ? UCN_ID_FIRST : UCN_ID_REST;
 
-        if (utf8_id_byte( c)) {
+        if (source_id_byte( c)) {
             const char *    rest = infile->bptr;
-            int     bytes = scan_utf8_id_char( c, id_pos);
+            int     bytes = scan_source_id_char( c, id_pos);
 
             if (! truncated && limit - bp >= bytes) {
                 *bp++ = c;
@@ -872,7 +876,7 @@ next_c:
         c = get_ch();
     } while ((char_type[ c] & (LET | DIG))      /* Letter or digit  */
 #if OK_UCN
-            || utf8_id_byte( c)
+            || source_id_byte( c)
             || (xcpp_mode == STD && c == '\\' && stdc2)
 #endif
 #if OK_MBIDENT
@@ -1335,9 +1339,9 @@ static char *   scan_number(
                 c = get_ch();
             }
 #if OK_UCN
-        } else if (utf8_id_byte( c)) {
+        } else if (source_id_byte( c)) {
             const char *    rest = infile->bptr;
-            int     bytes = scan_utf8_id_char( c, UCN_ID_REST);
+            int     bytes = scan_source_id_char( c, UCN_ID_REST);
 
             memcpy( out_p, rest, bytes - 1);
             out_p += bytes - 1;
@@ -1386,7 +1390,7 @@ static char *   scan_number(
         }
     } while ((char_type[ c] & (DIG | DOT | LET))    /* Digit, dot or letter */
 #if OK_UCN
-            || utf8_id_byte( c)
+            || source_id_byte( c)
             || (xcpp_mode == STD && c == '\\' && stdc3)
 #endif
 #if OK_MBIDENT
@@ -1579,19 +1583,20 @@ static int  in_ucn_ranges(
     return  FALSE;
 }
 
-static int  utf8_id_byte( int c)
+static int  source_id_byte( int c)
 {
     return  c >= 0x80 && xcpp_mode == STD && cplus_val >= CPLUS17_VERSION
-            && mbchar == UTF8;
+            && unicode_source_encoding( mbchar);
 }
 
-static int  scan_utf8_id_char( int c, int id_pos)
+static int  scan_source_id_char( int c, int id_pos)
 {
     unsigned long   value;
-    int     bytes = decode_utf8( c, infile->bptr, 3, &value);
+    int     bytes = decode_source_char( mbchar, c, infile->bptr, 3, &value);
 
     if (! bytes) {
-        cerror( "Illegal UTF-8 sequence", NULL, 0L, NULL);
+        cerror( mbchar == UTF8 ? "Illegal UTF-8 sequence"
+                : "Illegal multibyte identifier character", NULL, 0L, NULL);
         return  1;
     }
     if (infile->fp)
@@ -2219,6 +2224,7 @@ static char *   parse_line( void)
     int         edit = 0;
     int         track_lines = TRACK_PRESUMED_LINES;
     int         c;
+    const char *    mb_end = NULL;
     int         in_ident = FALSE;
     int         after_number = FALSE;
     int         cplus14 = standard && cplus_val >= 201402L;
@@ -2260,6 +2266,24 @@ static char *   parse_line( void)
             parsed_lines[ tp - temp] = input_line;
         }
 
+#if OK_UCN
+        if (mbchar == SJIS && source_id_byte( c)) {
+            unsigned long   value;
+            int     bytes = decode_source_char( mbchar, c, sp, 3, &value);
+
+            if (bytes) {
+                if (limit - tp < bytes)
+                    cfatal( "Too long source line", NULL, 0L, NULL);
+                *tp++ = c;
+                memcpy( tp, sp, bytes - 1);
+                tp += bytes - 1;
+                sp += bytes - 1;
+                mb_end = tp;
+                in_ident = TRUE;
+                continue;
+            }
+        }
+#endif
         if (cplus14) {
             int     type = char_type[ c];
 
@@ -2277,7 +2301,7 @@ static char *   parse_line( void)
             }
             in_ident = (type & LET) || (in_ident && (type & DIG));
 #if OK_UCN
-            in_ident |= utf8_id_byte( c);
+            in_ident |= source_id_byte( c);
 #endif
         }
 
@@ -2383,7 +2407,7 @@ not_comment:
         case '\'':                          /* Character constant   */
             infile->bptr = sp;
             if (cplus11 && c == '"' && ! follows_number
-                    && is_raw_prefix( temp, tp)) {
+                    && is_raw_prefix( temp, tp, mb_end)) {
                 char *  start = tp;
 
                 tp = scan_raw_string( tp, limit, TRUE); /* C++11    */

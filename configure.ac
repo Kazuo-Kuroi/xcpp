@@ -768,6 +768,30 @@ else
     AC_MSG_RESULT( [unavailable])
 fi
 
+AC_MSG_CHECKING( [for iconv source encoding conversion])
+xcpp_iconv=no
+cat >conftest.c <<'XCPP_ICONV_EOF'
+#include <iconv.h>
+int main(void) {
+    iconv_t cd = iconv_open("UTF-32BE", "EUC-JP");
+    iconv(cd, 0, 0, 0, 0);
+    return iconv_close(cd);
+}
+XCPP_ICONV_EOF
+for xcpp_iconv_lib in '' '-liconv'; do
+    if $CC $CPPFLAGS $CFLAGS $LDFLAGS -o conftest$ac_exeext conftest.c \
+        $xcpp_iconv_lib $LIBS >&5 2>&5; then
+        LIBS="$xcpp_iconv_lib $LIBS"
+        xcpp_iconv=yes
+        break
+    fi
+done
+rm -f conftest.c conftest$ac_exeext conftest.o conftest.obj
+if test "$xcpp_iconv" = yes; then
+    AC_DEFINE( [XCPP_HAVE_ICONV], [1], [Define if iconv is available.])
+fi
+AC_MSG_RESULT( [$xcpp_iconv])
+
 AC_MSG_CHECKING( [whether the target C++17 preprocessor uses unsigned plain char])
 xcpp_char_unsigned=`$xcpp_target_cxx $CPPFLAGS $CXXFLAGS $arch_opt \
     -std=c++17 -E -P -x c++ - 2>/dev/null <<'XCPP_CHAR_EOF'

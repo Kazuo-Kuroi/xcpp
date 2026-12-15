@@ -50,13 +50,12 @@ Section                         Regression evidence and open checks
                                 mixed line endings. The GCC-specific build
                                 preserves the Shift-JIS trail byte instead
                                 of applying the legacy escape pass.
-                                With these encodings,
-                                raw non-ASCII identifiers are rejected and
-                                a character such as U'表' in #if does not
-                                compare equal to U'\u8868'. GCC matches
-                                both forms after decoding the source.
-                                Header filename mapping and other legacy
-                                encodings still need verification.
+                                Builds with iconv also match raw identifier
+                                spellings and wide, UTF-16 and UTF-32 #if
+                                character literals to their UCN spellings.
+                                This covers single-byte Shift-JIS kana and
+                                three-byte EUC-JP. Header filename mapping
+                                and other legacy encodings remain open.
 [lex.header], [cpp.include]     has_include_test.sh checks quoted and angle
                                 lookup, macro operands, and whether a probe
                                 changes dependency output. Probe and include

@@ -42,6 +42,10 @@
 #include    "internal.H"
 #endif
 
+#ifdef XCPP_HAVE_ICONV
+#include <iconv.h>
+#endif
+
 /*
  * Tables of character types and multi-byte character types.
  *
@@ -631,6 +635,17 @@ static size_t   mb_read_2byte(
     char *  in_p = *in_pp;
     char *  out_p = *out_pp;
 
+    if (cplus_val >= CPLUS17_VERSION && unicode_source_encoding( mbchar)) {
+        unsigned long   value;
+        int     bytes = decode_source_char( mbchar, c1 & UCHARMAX, in_p, 3, &value);
+
+        if (! bytes)
+            return  MB_ERROR;
+        memcpy( out_p, in_p, bytes - 1);
+        *in_pp += bytes - 1;
+        *out_pp += bytes - 1;
+        return  1;
+    }
     if (! (char_type[ c1 & UCHARMAX] & mbstart))
         return  MB_ERROR;           /* Not a multi-byte character   */
 
@@ -722,6 +737,82 @@ static size_t   mb_read_iso2022_jp(
     *(--out_p) = EOS;
     *out_pp = out_p;
     return  error ? (len | MB_ERROR) : len;
+}
+
+int     unicode_source_encoding( int encoding)
+{
+    return  encoding == UTF8
+#ifdef XCPP_HAVE_ICONV
+            || encoding == EUC_JP || encoding == SJIS || encoding == GB2312
+#endif
+            ;
+}
+
+int     decode_source_char(
+    int     encoding,
+    int     first,
+    const char *    rest,
+    size_t          available,
+    unsigned long * value
+)
+/*
+ * Decode one source character without modifying the spelling of its token.
+ */
+{
+    if (encoding == UTF8)
+        return  decode_utf8( first, rest, available, value);
+#ifdef XCPP_HAVE_ICONV
+    {
+        const char *    charset;
+        iconv_t         cd;
+        char            input[ 3], output[ 4];
+        char *          in = input;
+        char *          out = output;
+        size_t          left, room = sizeof (output);
+        size_t          result;
+        int             bytes;
+
+        switch (encoding) {
+        case EUC_JP:
+            charset = "EUC-JP";
+            bytes = first == 0x8F ? 3 : 2;
+            break;
+        case SJIS:
+            charset = "CP932";
+            bytes = first >= 0xA1 && first <= 0xDF ? 1 : 2;
+            break;
+        case GB2312:
+            charset = "GB2312";
+            bytes = 2;
+            break;
+        default:
+            return  0;
+        }
+        if (available < (size_t) (bytes - 1))
+            return  0;
+        input[ 0] = first;
+        if (bytes > 1) {
+            if (! rest[ 0] || (bytes > 2 && ! rest[ 1]))
+                return  0;
+            memcpy( input + 1, rest, bytes - 1);
+        }
+        cd = iconv_open( "UTF-32BE", charset);
+        if (cd == (iconv_t) -1)
+            return  0;
+        left = bytes;
+        result = iconv( cd, (void *) &in, &left, &out, &room);
+        iconv_close( cd);
+        if (result == (size_t) -1 || left || room)
+            return  0;
+        *value = ((unsigned long) (unsigned char) output[ 0] << 24)
+                | ((unsigned long) (unsigned char) output[ 1] << 16)
+                | ((unsigned long) (unsigned char) output[ 2] << 8)
+                | (unsigned char) output[ 3];
+        return  bytes;
+    }
+#else
+    return  0;
+#endif
 }
 
 int     decode_utf8(

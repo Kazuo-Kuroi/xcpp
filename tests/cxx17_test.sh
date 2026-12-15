@@ -312,6 +312,47 @@ check_source_encoding euc_jp "$(printf '\311\275')" "$@"
 check_source_encoding sjis "$(printf '\225\\')" "$@"
 check_source_encoding gb2312 "$(printf '\261\355')" "$@"
 
+check_legacy_ucn()
+{
+    encoding=$1
+    bytes=$2
+    ucn=$3
+    shift 3
+
+    actual=$(cat <<INPUT | "$xcpp" -P -W0 "$@" -e "$encoding" -
+#define $bytes 23
+#if $ucn != 23 || U'$bytes' != U'$ucn' || u'$bytes' != u'$ucn' || L'$bytes' != L'$ucn'
+#error legacy source character did not match its UCN
+#endif
+#define F($bytes) $ucn
+F(19)
+#undef $ucn
+#define $ucn 37
+$bytes
+INPUT
+)
+    if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$(printf '19\n37')" ]; then
+        printf 'Unexpected macro expansion in %s input.\n' "$encoding" >&2
+        exit 1
+    fi
+}
+
+if [ "${XCPP_EXPECT_LEGACY_UCN:-}" = 1 ]; then
+    check_legacy_ucn euc_jp "$(printf '\311\275')" '\u8868' "$@"
+    check_legacy_ucn euc_jp "$(printf '\217\260\241')" '\u4e02' "$@"
+    check_legacy_ucn sjis "$(printf '\225\\')" '\u8868' "$@"
+    check_legacy_ucn sjis "$(printf '\266')" '\uff76' "$@"
+    check_legacy_ucn gb2312 "$(printf '\261\355')" '\u8868' "$@"
+
+    sjis=$(printf '\225\\')
+    actual=$(printf '#define S(x) #x\nS(%sR"(x")\n' "$sjis" |
+        "$xcpp" -P -W0 "$@" -e sjis - | sed '/^[[:space:]]*$/d')
+    if [ "$actual" != "$(printf '"%sR\\"(x\\""\n' "$sjis")" ]; then
+        printf 'A Shift-JIS identifier was split at its trail byte.\n' >&2
+        exit 1
+    fi
+fi
+
 actual=$("$xcpp" -P "$@" - <<'INPUT'
 #
 #define DO_PRAGMA(x) _Pragma(#x)

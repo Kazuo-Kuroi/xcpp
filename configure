@@ -21839,6 +21839,34 @@ fi
 { echo "$as_me:$LINENO: result: $xcpp_new_alignment" >&5
 echo "${ECHO_T}$xcpp_new_alignment" >&6; }
 
+{ echo "$as_me:$LINENO: checking for iconv source encoding conversion" >&5
+echo $ECHO_N "checking for iconv source encoding conversion... $ECHO_C" >&6; }
+xcpp_iconv=no
+cat >conftest.c <<'XCPP_ICONV_EOF'
+#include <iconv.h>
+int main(void) {
+    iconv_t cd = iconv_open("UTF-32BE", "EUC-JP");
+    iconv(cd, 0, 0, 0, 0);
+    return iconv_close(cd);
+}
+XCPP_ICONV_EOF
+for xcpp_iconv_lib in '' '-liconv'; do
+    if $CC $CPPFLAGS $CFLAGS $LDFLAGS -o conftest$ac_exeext conftest.c \
+        $xcpp_iconv_lib $LIBS >&5 2>&5; then
+        LIBS="$xcpp_iconv_lib $LIBS"
+        xcpp_iconv=yes
+        break
+    fi
+done
+rm -f conftest.c conftest$ac_exeext conftest.o conftest.obj
+if test "$xcpp_iconv" = yes; then
+    cat >>confdefs.h <<_ACEOF
+#define XCPP_HAVE_ICONV 1
+_ACEOF
+fi
+{ echo "$as_me:$LINENO: result: $xcpp_iconv" >&5
+echo "${ECHO_T}$xcpp_iconv" >&6; }
+
 { echo "$as_me:$LINENO: checking whether the target C++17 preprocessor uses unsigned plain char" >&5
 echo $ECHO_N "checking whether the target C++17 preprocessor uses unsigned plain char... $ECHO_C" >&6; }
 xcpp_char_unsigned=`$xcpp_target_cxx $CPPFLAGS $CXXFLAGS $arch_opt \

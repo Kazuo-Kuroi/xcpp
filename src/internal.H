@@ -219,6 +219,7 @@
  */
 typedef struct defbuf {
         struct defbuf * link;       /* Pointer to next def in chain */
+        int             name_encoding;  /* Encoding of the macro name */
         short           nargs;      /* Number of parameters         */
         char *          parmnames;  /* -> Parameter names catenated by ','  */
         char *          repl;       /* Pointer to replacement text  */
@@ -457,6 +458,9 @@ extern DEFBUF * is_macro( char ** cp);
                 /* The sequence is a macro call?*/
 
 /* mbchar.c     */
+extern int      unicode_source_encoding( int encoding);
+extern int      decode_source_char( int encoding, int first,
+                        const char * rest, size_t available, unsigned long * value);
 extern int      decode_utf8( int first, const char * rest, size_t available,
                         unsigned long * value);
 extern size_t   (* mb_read)( int c1, char ** in_pp, char ** out_pp);
