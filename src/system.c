@@ -52,6 +52,17 @@
 #include    "dir.h"
 #endif
 
+#if defined( _WIN32) && ! defined( __CYGWIN__) && SYS_FAMILY == SYS_WIN
+#define XCPP_WINDOWS_WIDE_PATHS 1
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#undef OUT                          /* Win32 parameter annotation */
+#else
+#define XCPP_WINDOWS_WIDE_PATHS 0
+#endif
+
 #include    "sys/types.h"
 #include    "sys/stat.h"                        /* For stat()       */
 #if     ! defined( S_ISREG)
@@ -3605,6 +3616,110 @@ static int  search_dir(
     return  FALSE;
 }
 
+#if XCPP_WINDOWS_WIDE_PATHS
+static unsigned int windows_source_code_page( void)
+{
+    switch (mbchar) {
+    case UTF8:    return  CP_UTF8;
+    case SJIS:    return  932;
+    case EUC_JP:  return  51932;
+    case GB2312:  return  936;
+    case KSC5601: return  949;
+    case BIGFIVE: return  950;
+    case ISO2022_JP: return  50220;
+    default:      return  CP_ACP;
+    }
+}
+
+static char *   windows_header_path(
+    const char *    dir,
+    const char *    src_dir,
+    const char *    name,
+    int             src_dir_utf8,
+    char *          utf8_name,
+    char *          utf8_src_dir
+)
+/*
+ * Directory options come from the narrow command line. A parent header's
+ * directory may already be UTF-8, and the new name uses the source encoding.
+ * Combine these components as UTF-16 before asking Windows to resolve them.
+ */
+{
+    const unsigned int  filesystem_code_page =
+            AreFileApisANSI() ? CP_ACP : CP_OEMCP;
+    const unsigned int  source_code_page = windows_source_code_page();
+    wchar_t         path[ PATHMAX], full[ PATHMAX];
+    char            utf8_path[ PATHMAX];
+    int             prefix, parent, name_len;
+    DWORD           count, attributes;
+
+    prefix = MultiByteToWideChar( filesystem_code_page, MB_ERR_INVALID_CHARS,
+            dir, -1, path, PATHMAX);
+    if (! prefix)
+        return  NULL;
+    prefix--;
+    parent = MultiByteToWideChar( src_dir_utf8 ? CP_UTF8 : filesystem_code_page,
+            MB_ERR_INVALID_CHARS, src_dir ? src_dir : "", -1,
+            path + prefix, PATHMAX - prefix);
+    if (! parent)
+        return  NULL;
+    if (! WideCharToMultiByte( CP_UTF8, 0, path + prefix, -1,
+            utf8_src_dir, PATHMAX, NULL, NULL))
+        return  NULL;
+    prefix += parent - 1;
+    name_len = MultiByteToWideChar( source_code_page,
+            source_code_page == 50220 ? 0 : MB_ERR_INVALID_CHARS,
+            name, -1, path + prefix, PATHMAX - prefix);
+    if (! name_len || ! WideCharToMultiByte( CP_UTF8, 0, path + prefix,
+            -1, utf8_name, PATHMAX, NULL, NULL))
+        return  NULL;
+
+    count = GetFullPathNameW( path, PATHMAX, full, NULL);
+    if (! count || count >= PATHMAX)
+        return  NULL;
+    attributes = GetFileAttributesW( full);
+    if (attributes == INVALID_FILE_ATTRIBUTES
+            || (attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_DEVICE)))
+        return  NULL;
+    if (! WideCharToMultiByte( CP_UTF8, 0, full, -1, utf8_path, PATHMAX,
+            NULL, NULL))
+        return  NULL;
+    {
+        char *  scan;
+
+        for (scan = utf8_path; *scan; scan++) {
+            if (*scan == '\\')
+                *scan = '/';
+        }
+    }
+    return  save_string( utf8_path);
+}
+#endif
+
+static FILE *   open_source_path( const char * path, int utf8_path)
+{
+#if XCPP_WINDOWS_WIDE_PATHS
+    if (utf8_path) {
+        wchar_t     wide[ PATHMAX];
+
+        if (! MultiByteToWideChar( CP_UTF8, MB_ERR_INVALID_CHARS, path,
+                    -1, wide, PATHMAX)) {
+            errno = EINVAL;
+            return  NULL;
+        }
+        return  _wfopen( wide, L"r");
+    }
+#else
+    (void) utf8_path;
+#endif
+    return  fopen( path, "r");
+}
+
+FILE *  reopen_source( const FILEINFO * file)
+{
+    return  open_source_path( file->full_fname, file->utf8_path);
+}
+
 static int  open_file(
     const char **   dirp,           /* Pointer to include directory */
     const char *    src_dir,        /* Source directory of includer */
@@ -3632,6 +3747,10 @@ static int  open_file(
     FILE *      fp;
     char *      fullname;
     const char *    fname;
+    int         utf8_path = FALSE;
+#if XCPP_WINDOWS_WIDE_PATHS
+    char        utf8_name[ PATHMAX], utf8_src_dir[ PATHMAX];
+#endif
 
     errno = 0;      /* Clear errno possibly set by path searching   */
 #if SYSTEM == SYS_MAC && COMPILER == GNUC
@@ -3663,24 +3782,51 @@ static int  open_file(
         fname = filename;
     }
 search:
-    fullname = norm_path( *dirp, fname, TRUE, FALSE);
+    fullname = NULL;
+#if XCPP_WINDOWS_WIDE_PATHS
+    if (cplus_val >= CPLUS17_VERSION && ! include_opt) {
+        const FILEINFO *    source = file;
+
+        while (source && ! source->fp)
+            source = source->parent;
+        fullname = windows_header_path( *dirp, src_dir, filename,
+                source && source->utf8_path, utf8_name, utf8_src_dir);
+        if (fullname) {
+            utf8_path = TRUE;
+            filename = utf8_name;
+            if (src_dir)
+                src_dir = utf8_src_dir;
+        } else if (mbchar == UTF8) {
+            const unsigned char *    scan = (const unsigned char *) filename;
+
+            while (*scan && *scan < 0x80)
+                scan++;
+            if (*scan)
+                return  FALSE;          /* Never reinterpret a UTF-8 name as ANSI. */
+        }
+    }
+#endif
+    if (! fullname)
+        fullname = norm_path( *dirp, fname, TRUE, FALSE);
                                     /* Convert to absolute path     */
     if (! fullname)                 /* Non-existent or directory    */
         return  FALSE;
     if (probe) {
-        fp = fopen( fullname, "r");
+        fp = open_source_path( fullname, utf8_path);
         free( fullname);
         if (! fp)
             return  FALSE;
         fclose( fp);
         return  TRUE;
     }
-    if (standard && included( fullname))        /* Once included    */
-        goto  true;
+    if (standard && included( fullname)) {      /* Once included    */
+        free( fullname);
+        return  TRUE;
+    }
         
     if ((max_open != 0 && max_open <= include_nest)
                             /* Exceed the known limit of open files */
-            || ((fp = fopen( fullname, "r")) == NULL && errno == EMFILE)) {
+            || ((fp = open_source_path( fullname, utf8_path)) == NULL && errno == EMFILE)) {
                             /* Reached the limit for the first time */
         if (xcpp_debug & PATH) {
 #if HOST_COMPILER == BORLANDC
@@ -3700,8 +3846,10 @@ search:
         file->pos = ftell( file->fp);
         fclose( file->fp);
         /* In case of failure, re-open the includer */
-        if ((fp = fopen( fullname, "r")) == NULL) {
-            file->fp = fopen( cur_fullname, "r");
+        if ((fp = open_source_path( fullname, utf8_path)) == NULL) {
+            file->fp = reopen_source( file);
+            if (! file->fp)
+                cfatal( "Can't reopen source file \"%s\"", file->full_fname, 0L, NULL);
             fseek( file->fp, file->pos, SEEK_SET);
             goto  false;
         }
@@ -3719,6 +3867,7 @@ search:
     if (! include_opt)
         sharp( NULL, 0);    /* Print includer's line num and fname  */
     add_file( fp, src_dir, filename, fullname, include_opt);
+    infile->utf8_path = utf8_path;
     /* Add file-info to the linked list.  'infile' has been just renewed    */
     /*
      * Remember the directory for #include_next.
@@ -3755,7 +3904,6 @@ search:
     if (mkdep && ((mkdep & MD_SYSHEADER) || ! infile->sys_header))
         put_depend( fullname);          /* Output dependency line   */
 
-true:
     return  TRUE;
 false:
     free( fullname);
@@ -3847,8 +3995,8 @@ static const char *     set_fname(
     /* Register the filename in fnamelist[] */
     fnamelen = strlen( filename);
     for (fnamep = fnamelist; fnamep < fname_end; fnamep++) {
-        if (fnamep->len == fnamelen && str_case_eq( fnamep->name, filename))
-            return  filename;           /* Already registered       */
+        if (fnamep->len == fnamelen && str_eq( fnamep->name, filename))
+            return  fnamep->name;        /* Already registered       */
     }
     fname_end->name = xmalloc( fnamelen + 1);
     filename = strcpy( fname_end->name, filename);

@@ -278,6 +278,42 @@ if [ "${XCPP_EXPECT_LEGACY_UCN:-}" = 1 ]; then
     esac
 fi
 
+check_windows_unicode_headers()
+{
+    parent=$(printf '\350\241\250')
+    child=$(printf '\360\237\214\237')
+    mkdir "$scratch/include/$parent"
+    printf '#define WINDOWS_WIDE_INCLUDED 1\n' > "$scratch/include/$parent/$child.h"
+    cat > "$scratch/include/$parent/header.h" <<INPUT
+#pragma once
+#if !__has_include("$child.h")
+#error Unicode child header probe failed
+#endif
+#include "$child.h"
+windows_wide_header
+INPUT
+
+    actual=$(cat <<INPUT | "$xcpp" -P "$@" -e utf8 -I "$scratch/include" -
+#if !__has_include(<$parent/header.h>)
+#error Unicode header probe failed
+#endif
+#include <$parent/header.h>
+#include <$parent/header.h>
+#ifndef WINDOWS_WIDE_INCLUDED
+#error Unicode child header was not read
+#endif
+INPUT
+)
+    if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != windows_wide_header ]; then
+        printf 'Unexpected Unicode Windows header output:\n%s\n' "$actual" >&2
+        exit 1
+    fi
+}
+
+case "$(uname -s)" in
+    MINGW*|MSYS*) check_windows_unicode_headers "$@" ;;
+esac
+
 for operand in '()' '("")' '(123)' '(<probe.h)' '("probe.h" extra)' '(<probe.h>' ''; do
     if printf '#if __has_include%s\n#endif\n' "$operand" |
             "$xcpp" -P "$@" -I "$scratch/include" - >/dev/null 2>&1; then

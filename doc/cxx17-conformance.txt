@@ -84,10 +84,17 @@ Section                         Regression evidence and open checks
                                 follows the startup locale independently
                                 of the source encoding. Linux-hosted target
                                 checks cover UTF-8 and legacy byte lookup.
-                                Native Windows builds use narrow file APIs,
-                                so the Windows code page still controls
-                                filename lookup. Native filesystem tests
-                                remain open.
+                                Native Windows C++17 header lookup resolves
+                                UTF-16 paths with wide file APIs. Header
+                                operands use the source encoding and
+                                command-line directories use the Windows
+                                file API code page. The regression fixture
+                                covers nested Unicode paths, including a
+                                supplementary character, and pragma once.
+                                Linux-hosted Windows API shim checks cover
+                                wide opens for UTF-8, EUC-JP, Shift-JIS, and
+                                GB2312. Native runtime validation and
+                                Unicode command-line paths remain open.
 [cpp.cond]                      cxx17_test.sh and has_include_test.sh cover
                                 alternative operators, defined, integer
                                 literal bounds, and header queries. Signed

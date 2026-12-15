@@ -2093,7 +2093,9 @@ int     get_ch( void)
         cur_fullname = infile->full_fname;
         cur_fname = infile->real_fname;     /* Restore current fname*/
         if (infile->pos != 0L) {            /* Includer was closed  */
-            infile->fp = fopen( cur_fullname, "r");
+            infile->fp = reopen_source( infile);
+            if (! infile->fp)
+                cfatal( "Can't reopen source file \"%s\"", cur_fullname, 0L, NULL);
             fseek( infile->fp, infile->pos, SEEK_SET);
         }   /* Re-open the includer and restore the file-position   */
         len = (int) (infile->bptr - infile->buffer);
@@ -3137,6 +3139,7 @@ FILEINFO *  get_file(
     file->bptr = file->buffer;              /* Initialize line ptr  */
     file->buffer[ 0] = EOS;                 /* Force first read     */
     file->first_line = TRUE;
+    file->utf8_path = FALSE;
     file->filename_spelled = FALSE;
     file->line = 0L;                        /* (Not used just yet)  */
     file->fp = NULL;                        /* No file yet          */

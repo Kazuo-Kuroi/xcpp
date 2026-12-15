@@ -238,6 +238,7 @@ typedef struct defbuf {
 typedef struct fileinfo {
         char *          bptr;       /* Current pointer into buffer  */
         long            line;       /* Current line number of file  */
+        int             utf8_path; /* Native Windows header pathname */
         int             first_line; /* Start of physical source file */
         FILE *          fp;         /* Source file if non-null      */
         long            pos;        /* Position next to #include    */
@@ -548,6 +549,7 @@ extern void     at_start( void);
 extern void     put_depend( const char * filename);
                 /* Output source dependency line*/
 extern int      do_include( int next);
+extern FILE *   reopen_source( const FILEINFO * file);
 extern int      probe_include( char * filename, int searchlocal);
 extern int      is_has_include( const char * name);
                 /* Process #include directive   */
