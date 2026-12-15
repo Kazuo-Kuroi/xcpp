@@ -45,7 +45,18 @@ Section                         Regression evidence and open checks
                                 token pasting, and malformed UTF-8.
                                 C++17 uses UTF-8 in the C or POSIX locale
                                 unless an input encoding is specified.
-                                Additional source mappings remain open.
+                                EUC-JP, Shift-JIS, and GB2312 tests check
+                                literal byte preservation, stringizing, and
+                                mixed line endings. The GCC-specific build
+                                preserves the Shift-JIS trail byte instead
+                                of applying the legacy escape pass.
+                                With these encodings,
+                                raw non-ASCII identifiers are rejected and
+                                a character such as U'表' in #if does not
+                                compare equal to U'\u8868'. GCC matches
+                                both forms after decoding the source.
+                                Header filename mapping and other legacy
+                                encodings still need verification.
 [lex.header], [cpp.include]     has_include_test.sh checks quoted and angle
                                 lookup, macro operands, and whether a probe
                                 changes dependency output. Probe and include

@@ -288,6 +288,30 @@ fi
     fi
 )
 
+check_source_encoding()
+{
+    encoding=$1
+    bytes=$2
+    shift 2
+
+    actual=$(
+        printf '#define Q(x) #x\r\n//%s\r#define A \\\r\n17\rA __LINE__\r"%s"\rR"(%s)"\rQ("%s")\n' \
+            "$bytes" "$bytes" "$bytes" "$bytes" |
+            "$xcpp" -P -W0 "$@" -e "$encoding" -
+    )
+    expected=$(printf '17 5\n"%s"\nR"(%s)"\n"\\"%s\\""\n' "$bytes" "$bytes" "$bytes")
+    if [ "$(printf '%s\n' "$actual" | sed '1s/[[:blank:]][[:blank:]]*/ /g')" != "$expected" ]; then
+        printf 'Unexpected literal text or line numbers in %s input.\n' "$encoding" >&2
+        exit 1
+    fi
+}
+
+# The same character (U+8868) in each encoding. The Shift-JIS trail byte
+# is 0x5c, including immediately before the CR on the comment line.
+check_source_encoding euc_jp "$(printf '\311\275')" "$@"
+check_source_encoding sjis "$(printf '\225\\')" "$@"
+check_source_encoding gb2312 "$(printf '\261\355')" "$@"
+
 actual=$("$xcpp" -P "$@" - <<'INPUT'
 #
 #define DO_PRAGMA(x) _Pragma(#x)

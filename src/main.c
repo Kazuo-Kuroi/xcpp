@@ -1038,7 +1038,8 @@ static int  post_preproc(
             /* Fall through */
         case STR    :
         case CHR    :
-            if (bsl_need_escape)
+            /* C++17 consumers read the multibyte source encoding directly. */
+            if (bsl_need_escape && cplus_val < CPLUS17_VERSION)
                 cp = esc_mbchar( str, cp);
             break;
 #endif  /* ! MBCHAR_IS_ESCAPE_FREE  */
