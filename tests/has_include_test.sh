@@ -217,15 +217,12 @@ check_header_encoding()
     source_name=$2
     shift 2
 
-    # The mapped and original-byte spellings deliberately name different files.
     utf8_name=$(printf '\350\241\250')
     utf8_probe=$(printf '\350\241\250.probe')
     dir="$scratch/$encoding"
-    mkdir -p "$dir/$utf8_name" "$dir/$source_name"
+    mkdir -p "$dir/$utf8_name"
     printf '#include "child.h"\n' > "$dir/$utf8_name/header.h"
     printf '#define MAPPED_HEADER 1\n' > "$dir/$utf8_name/child.h"
-    printf '#error mapped filename should take precedence\n' > "$dir/$source_name/header.h"
-    printf '#define BYTE_HEADER 1\n' > "$dir/$source_name/fallback.h"
     printf '#error probe-only header was entered\n' > "$dir/$utf8_probe"
 
     cat > "$dir/input.cpp" <<INPUT
@@ -237,6 +234,16 @@ check_header_encoding()
 #if !defined(MAPPED_HEADER)
 #error mapped header or relative child was not included
 #endif
+INPUT
+
+    # Cygwin's runtime owns the mapping of non-UTF-8 filesystem bytes.
+    # Exercise original-byte filenames on hosts that expose them directly.
+    case "$(uname -s)" in
+        Linux|FreeBSD|NetBSD|OpenBSD)
+            mkdir "$dir/$source_name"
+            printf '#error mapped filename should take precedence\n' > "$dir/$source_name/header.h"
+            printf '#define BYTE_HEADER 1\n' > "$dir/$source_name/fallback.h"
+            cat >> "$dir/input.cpp" <<INPUT
 #if !__has_include("$source_name/fallback.h")
 #error original-byte header probe failed
 #endif
@@ -245,6 +252,8 @@ check_header_encoding()
 #error original-byte header was not included
 #endif
 INPUT
+            ;;
+    esac
 
     "$xcpp" -P "$@" -e "$encoding" -I "$dir" "$dir/input.cpp" >/dev/null
     dependencies=$("$xcpp" -M "$@" -e "$encoding" -I "$dir" "$dir/input.cpp")
@@ -261,7 +270,7 @@ INPUT
 
 if [ "${XCPP_EXPECT_LEGACY_UCN:-}" = 1 ]; then
     case "$(uname -s)" in
-        Linux|FreeBSD|NetBSD|OpenBSD)
+        Linux|FreeBSD|NetBSD|OpenBSD|CYGWIN*)
             check_header_encoding euc_jp "$(printf '\311\275')" "$@"
             check_header_encoding sjis "$(printf '\225\\')" "$@"
             check_header_encoding gb2312 "$(printf '\261\355')" "$@"

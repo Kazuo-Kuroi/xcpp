@@ -3194,12 +3194,49 @@ static const char *     toolong_fname =
 static const char *     excess_token =
         "Excessive token sequence \"%s\"";          /* _E_, _W1_    */
 
-#if defined( XCPP_HAVE_ICONV) && SYS_FAMILY == SYS_UNIX && SYSTEM != SYS_CYGWIN
+#if defined( XCPP_HAVE_ICONV) && SYS_FAMILY == SYS_UNIX
+#if SYSTEM == SYS_CYGWIN
+static int  cygwin_uses_utf8_paths( void)
+/*
+ * Cygwin picks its filesystem encoding from the startup environment.
+ * An explicit source encoding (-e) does not change that choice.
+ */
+{
+    const char *    locale = getenv( "LC_ALL");
+    const char *    charset;
+    char            name[ 9];
+    size_t          len, i;
+
+    if (! locale || ! *locale)
+        locale = getenv( "LC_CTYPE");
+    if (! locale || ! *locale)
+        locale = getenv( "LANG");
+    if (! locale || ! *locale || str_eq( locale, "C") || str_eq( locale, "POSIX"))
+        return  TRUE;
+    charset = strrchr( locale, '.');
+    if (! charset)
+        return  FALSE;
+    charset++;
+    len = strcspn( charset, "@");
+    if (len >= sizeof (name))
+        return  FALSE;
+    for (i = 0; i < len; i++)
+        name[ i] = tolower( (unsigned char) charset[ i]);
+    name[ len] = EOS;
+    return  str_eq( name, "utf-8") || str_eq( name, "utf8")
+            || str_eq( name, "ascii") || str_eq( name, "us-ascii");
+}
+#endif
+
 static int  open_mapped_header( const char * name, int local, int next, int probe)
 {
     char    mapped[ PATHMAX];
     char *  filename;
 
+#if SYSTEM == SYS_CYGWIN
+    if (! cygwin_uses_utf8_paths())
+        return  FALSE;
+#endif
     if (xcpp_mode != STD || cplus_val < CPLUS17_VERSION
             || ! map_header_to_utf8( name, mapped, sizeof (mapped)))
         return  FALSE;
@@ -3322,7 +3359,7 @@ found_name:
         }
     }
 
-#if defined( XCPP_HAVE_ICONV) && SYS_FAMILY == SYS_UNIX && SYSTEM != SYS_CYGWIN
+#if defined( XCPP_HAVE_ICONV) && SYS_FAMILY == SYS_UNIX
     if (open_mapped_header( fname, delim == '"', next, FALSE)) {
         free( fname);
         return  TRUE;
@@ -3363,7 +3400,7 @@ int     probe_include( char * filename, int searchlocal)
  * Look for a readable header without entering it or recording a dependency.
  */
 {
-#if defined( XCPP_HAVE_ICONV) && SYS_FAMILY == SYS_UNIX && SYSTEM != SYS_CYGWIN
+#if defined( XCPP_HAVE_ICONV) && SYS_FAMILY == SYS_UNIX
     if (open_mapped_header( filename, searchlocal, FALSE, TRUE))
         return  TRUE;
 #endif
