@@ -157,8 +157,9 @@ Section                         Regression evidence and open checks
                                 Unicode spellings and names sharing a hash
                                 bucket.
 [cpp.line], [cpp.predefined]    cxx17_test.sh checks version and presumed
-                                source location, decimal #line operands, and
-                                invalid filename prefixes and suffixes.
+                                source location, decimal #line operands
+                                with leading zeroes and digit separators,
+                                and invalid filename prefixes and suffixes.
                                 Standard mode requires a quoted s-char
                                 sequence and rejects raw-string filenames.
                                 Also checks __FILE__ and line-marker

@@ -514,6 +514,7 @@ static long do_line( void)
     const char *    digits;
     char *  save;
     int     filename_spelled = TRUE;
+    int     cplus17 = standard && cplus_val >= CPLUS17_VERSION;
     int     c;
 
     if ((c = skip_ws()) == '\n') {
@@ -534,6 +535,10 @@ static long do_line( void)
         goto  illeg_num;
     }
     for (workp = work_buf; *workp != EOS; workp++) {
+        if (cplus17 && *workp == '\'' && workp != work_buf
+                && isdigit( workp[-1] & UCHARMAX)
+                && isdigit( workp[1] & UCHARMAX))
+            continue;
         if (! isdigit( *workp & UCHARMAX)) {
             if (standard) {
                 cerror( not_digits, work_buf, 0L, NULL);
@@ -546,8 +551,11 @@ static long do_line( void)
     digits = work_buf;
     if (standard) {
         /* A #line digit sequence is decimal even with leading zeroes. */
-        while (*digits == '0' && isdigit( digits[ 1] & UCHARMAX))
+        while (*digits == '0' && digits[ 1] != EOS) {
             digits++;
+            if (cplus17 && *digits == '\'')
+                digits++;
+        }
     }
     valp = eval_num( digits);
     if (valp->sign == VAL_ERROR) {  /* Error diagnosed by eval_num()*/
@@ -574,8 +582,7 @@ static long do_line( void)
                 goto  not_fname;
             }
         }
-        if (cplus_val >= CPLUS17_VERSION
-                && (work_buf[ 0] != '"' || workp[-1] != '"'))
+        if (cplus17 && (work_buf[ 0] != '"' || workp[-1] != '"'))
             goto  not_fname;
     } else {
         if ((c = skip_ws()) == '\n') {

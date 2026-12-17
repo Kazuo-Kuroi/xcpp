@@ -59,6 +59,23 @@ if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; th
     exit 1
 fi
 
+# C++17 [cpp.line] uses the decimal digit-sequence grammar.
+"$xcpp" -P -W0 "$@" - >/dev/null <<'INPUT'
+#define LINE 00'09
+#line LINE "separated.cpp"
+#if __LINE__ != 9
+#error separated line number with leading zeroes must be decimal
+#endif
+#line 001'000
+#if __LINE__ != 1000
+#error valid separated line number
+#endif
+#line 00'0'1
+#if __LINE__ != 1
+#error multiple separators among leading zeroes
+#endif
+INPUT
+
 for literal in "u8'ab'" "u8'\u00E9'" "u8'A'_tag" 0x1p+2; do
     if printf '#if %s\n#endif\n' "$literal" |
             "$xcpp" -P "$@" - >/dev/null 2>&1; then
@@ -307,6 +324,10 @@ reject_cpp17_input '#if 9223372036854775808
 reject_cpp17_input '#if 0 && 18446744073709551616ULL
 #endif' "$@"
 
+reject_cpp17_input "#line 12'x" "$@" -W0
+reject_cpp17_input "#line 1''2" "$@" -W0
+reject_cpp17_input "#line 0'0" "$@" -W0
+reject_cpp17_input "#line 2'147'483'648" "$@" -W0
 reject_cpp17_input '#line 42 "file"_suffix' "$@"
 reject_cpp17_input '#line 42 u8"file"' "$@"
 reject_cpp17_input '#line 42 R"(file)"' "$@"
