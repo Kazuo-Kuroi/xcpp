@@ -426,6 +426,7 @@ extern DEFBUF * do_define( int ignore_redef, int predefine);
                 /* Do #define directive         */
 extern DEFBUF * look_id( const char * name);
                 /* Look for a #define'd thing   */
+extern int      compare_macro_name( const DEFBUF * defp, const char * name);
 extern DEFBUF **    look_prev( const char * name, int * cmp);
                 /* Look for place to insert def.*/
 extern DEFBUF * look_and_install( const char * name, int numargs

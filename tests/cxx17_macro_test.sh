@@ -282,3 +282,34 @@ if [ "$count" -ne 3 ]; then
     printf 'Expected three warnings for parameter reference spelling changes:\n%s\n' "$diagnostics" >&2
     exit 1
 fi
+
+"$xcpp" -P "$@" - >/dev/null <<'INPUT'
+#define \u00e9 7
+#pragma XCPP push_macro("é")
+#undef é
+#define é 9
+#pragma XCPP push_macro("\U000000E9")
+#undef é
+#define \U000000E9 11
+#pragma XCPP pop_macro("\u00e9")
+#if é != 9
+#error first Unicode macro restore failed
+#endif
+#pragma XCPP pop_macro("\U000000E9")
+#if é != 7
+#error second Unicode macro restore failed
+#endif
+
+/* These names share a bucket with the default 1024-slot macro table. */
+#define A 17
+#define Aeeeeeeeeei 23
+#pragma XCPP push_macro("A")
+#if Aeeeeeeeeei != 23
+#error saving a macro hid another macro in its bucket
+#endif
+#undef A
+#pragma XCPP pop_macro("A")
+#if A != 17 || Aeeeeeeeeei != 23
+#error restoring a macro changed either definition
+#endif
+INPUT

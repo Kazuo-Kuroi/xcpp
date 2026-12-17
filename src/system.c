@@ -4897,7 +4897,7 @@ static void push_or_pop(
             } else {                /* #pragma pop_macro( "MACRO")  */
                 if (defp->push == 0) {      /* Current definition   */
                     if (defp->link == NULL
-                            || ! str_eq( identifier, defp->link->name)) {
+                            || compare_macro_name( defp->link, identifier) != 0) {
                         if (warn_level & 1)
                             cwarn( "\"%s\" has not been pushed"     /* _W1_ */
                                     , identifier, 0L, NULL);
@@ -4912,7 +4912,7 @@ static void push_or_pop(
             }
             while ((defp = *prevp) != NULL) {
                 /* Increment or decrement "push" count of all pushed defs   */
-                if ((cmp = memcmp( defp->name, identifier, s_name)) > 0)
+                if (compare_macro_name( defp, identifier) != 0)
                     break;
                 defp->push += direction;        /* Increment or decrement   */
                 prevp = &defp->link;

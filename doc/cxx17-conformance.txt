@@ -132,6 +132,9 @@ Section                         Regression evidence and open checks
                                 alternate parameter reference spellings in
                                 ordinary, stringized, and pasted tokens,
                                 and identical redefinition after macro restore.
+                                Nested push and pop also cover equivalent
+                                Unicode spellings and names sharing a hash
+                                bucket.
 [cpp.line], [cpp.predefined]    cxx17_test.sh checks version and presumed
                                 source location, decimal #line operands, and
                                 invalid filename prefixes and suffixes.

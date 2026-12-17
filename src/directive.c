@@ -1460,6 +1460,14 @@ DEFBUF *    look_id( const char * name)
         return ((cmp == 0) ? *prevp : NULL);
 }
 
+int     compare_macro_name( const DEFBUF * defp, const char * name)
+{
+    if (cplus_val >= CPLUS17_VERSION)
+        return  macro_name_cmp( defp->name, strlen( defp->name),
+                name, strlen( name), defp->name_encoding);
+    return  strcmp( defp->name, name);
+}
+
 DEFBUF **   look_prev(
     const char *    name,                   /* Name of the macro    */
     int *   cmp                             /* Result of comparison */
@@ -1489,10 +1497,7 @@ DEFBUF **   look_prev(
     *cmp = -1;                              /* Initialize           */
 
     while ((dp = *prevp) != NULL) {
-        *cmp = cplus17
-                ? macro_name_cmp( dp->name, strlen( dp->name), name, s_name,
-                        dp->name_encoding)
-                : strncmp( dp->name, name, s_name + 1);
+        *cmp = compare_macro_name( dp, name);
         if (*cmp >= 0)
             break;
         prevp = &dp->link;
