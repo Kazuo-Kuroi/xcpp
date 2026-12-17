@@ -703,6 +703,8 @@ check-local:
 	$(SHELL) "$(srcdir)/tests/cxx14_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp14_flags)
 	XCPP_EXPECT_NEW_ALIGNMENT=`sed -n 's/^#define XCPP_DEFAULT_NEW_ALIGNMENT "\(.*\)"$$/\1/p' src/config.h` \
 	    XCPP_EXPECT_CHAR_UNSIGNED=`sed -n 's/^#define XCPP_TARGET_CHAR_UNSIGNED \([01]\)$$/\1/p' src/config.h` \
+	    XCPP_EXPECT_WCHAR_BITS=`sed -n 's/^#define XCPP_TARGET_WCHAR_BITS \([0-9]*\)$$/\1/p' src/config.h` \
+	    XCPP_EXPECT_WCHAR_UNSIGNED=`sed -n 's/^#define XCPP_TARGET_WCHAR_UNSIGNED \([01]\)$$/\1/p' src/config.h` \
 	    XCPP_EXPECT_LEGACY_UCN=`sed -n 's/^#define XCPP_HAVE_ICONV 1$$/1/p' src/config.h` \
 	    $(SHELL) "$(srcdir)/tests/cxx17_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp17_flags)
 	XCPP_EXPECT_LEGACY_UCN=`sed -n 's/^#define XCPP_HAVE_ICONV 1$$/1/p' src/config.h` \

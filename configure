@@ -21892,6 +21892,36 @@ esac
 { echo "$as_me:$LINENO: result: $xcpp_char_unsigned" >&5
 echo "${ECHO_T}$xcpp_char_unsigned" >&6; }
 
+{ echo "$as_me:$LINENO: checking for the target C++17 wide character type" >&5
+echo $ECHO_N "checking for the target C++17 wide character type... $ECHO_C" >&6; }
+xcpp_wchar=`$xcpp_target_cxx $CPPFLAGS $CXXFLAGS $arch_opt \
+    -std=c++17 -E -P -x c++ - 2>/dev/null <<'XCPP_WCHAR_EOF'
+#if __cplusplus >= 201703L
+__WCHAR_WIDTH__
+# if (L'\0' - 1) < 0
+0
+# else
+1
+# endif
+#endif
+XCPP_WCHAR_EOF
+` || xcpp_wchar=unavailable
+xcpp_wchar=`printf '%s\n' "$xcpp_wchar" | tr -d '[:space:]'`
+case "$xcpp_wchar" in
+    160|161|320|321)
+        xcpp_wchar_bits=${xcpp_wchar%?}
+        xcpp_wchar_unsigned=${xcpp_wchar#??}
+        cat >>confdefs.h <<_ACEOF
+#define XCPP_TARGET_WCHAR_BITS $xcpp_wchar_bits
+#define XCPP_TARGET_WCHAR_UNSIGNED $xcpp_wchar_unsigned
+_ACEOF
+        xcpp_wchar="$xcpp_wchar_bits bits, unsigned=$xcpp_wchar_unsigned"
+        ;;
+    *) xcpp_wchar=unavailable ;;
+esac
+{ echo "$as_me:$LINENO: result: $xcpp_wchar" >&5
+echo "${ECHO_T}$xcpp_wchar" >&6; }
+
 # Check whether --with-gcc-testsuite-dir was given.
 if test "${with_gcc_testsuite_dir+set}" = set; then
   withval=$with_gcc_testsuite_dir; if test x${withval+set} = xset; then

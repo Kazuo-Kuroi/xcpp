@@ -231,5 +231,11 @@
 /* Define to 1 if the target C++17 preprocessor uses unsigned plain char. */
 #undef XCPP_TARGET_CHAR_UNSIGNED
 
+/* Define the target C++17 wchar_t width in bits. */
+#undef XCPP_TARGET_WCHAR_BITS
+
+/* Define to 1 if the target C++17 wchar_t is unsigned. */
+#undef XCPP_TARGET_WCHAR_UNSIGNED
+
 /* Define if iconv is available. */
 #undef XCPP_HAVE_ICONV

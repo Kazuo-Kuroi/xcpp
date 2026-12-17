@@ -814,6 +814,34 @@ case "$xcpp_char_unsigned" in
 esac
 AC_MSG_RESULT( [$xcpp_char_unsigned])
 
+AC_MSG_CHECKING( [for the target C++17 wide character type])
+xcpp_wchar=`$xcpp_target_cxx $CPPFLAGS $CXXFLAGS $arch_opt \
+    -std=c++17 -E -P -x c++ - 2>/dev/null <<'XCPP_WCHAR_EOF'
+#if __cplusplus >= 201703L
+__WCHAR_WIDTH__
+# if (L'\0' - 1) < 0
+0
+# else
+1
+# endif
+#endif
+XCPP_WCHAR_EOF
+` || xcpp_wchar=unavailable
+xcpp_wchar=`printf '%s\n' "$xcpp_wchar" | tr -d '[:space:]'`
+case "$xcpp_wchar" in
+    160|161|320|321)
+        xcpp_wchar_bits=${xcpp_wchar%?}
+        xcpp_wchar_unsigned=${xcpp_wchar#??}
+        AC_DEFINE_UNQUOTED( [XCPP_TARGET_WCHAR_BITS], [$xcpp_wchar_bits],
+            [Define the target C++17 wchar_t width in bits.])
+        AC_DEFINE_UNQUOTED( [XCPP_TARGET_WCHAR_UNSIGNED], [$xcpp_wchar_unsigned],
+            [Define to 1 if the target C++17 wchar_t is unsigned.])
+        xcpp_wchar="$xcpp_wchar_bits bits, unsigned=$xcpp_wchar_unsigned"
+        ;;
+    *) xcpp_wchar=unavailable ;;
+esac
+AC_MSG_RESULT( [$xcpp_wchar])
+
 AC_ARG_WITH( [gcc-testsuite-dir],
     AC_HELP_STRING( [--with-gcc-testsuite-dir=directory],
         [specify the gcc testsuite directory to do make check.

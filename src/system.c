@@ -252,6 +252,8 @@ static int      xcpp_optopt;
 static char *   xcpp_optarg;
 
 int             target_char_unsigned;
+int             target_wchar_bits;
+int             target_wchar_unsigned;
 static int      char_signedness_set;    /* Explicit option overrides target */
 static int      mb_changed = FALSE;     /* Flag of -e option        */
 static char     cur_work_dir[ PATHMAX + 1];     /* Current working directory*/
@@ -472,6 +474,16 @@ void    do_options(
     target_char_unsigned = XCPP_TARGET_CHAR_UNSIGNED;
 #else
     target_char_unsigned = CHAR_MIN == 0;
+#endif
+#ifdef XCPP_TARGET_WCHAR_BITS
+    target_wchar_bits = XCPP_TARGET_WCHAR_BITS;
+    target_wchar_unsigned = XCPP_TARGET_WCHAR_UNSIGNED;
+#elif SYS_FAMILY == SYS_WIN || SYSTEM == SYS_CYGWIN
+    target_wchar_bits = 16;
+    target_wchar_unsigned = TRUE;
+#else
+    target_wchar_bits = sizeof (wchar_t) * CHARBIT <= 16 ? 16 : 32;
+    target_wchar_unsigned = (wchar_t) -1 > 0;
 #endif
     char_signedness_set = FALSE;
     gval = sse = 0;
@@ -695,7 +707,10 @@ plus:
             break;                          /* Ignore this option   */
 #endif
         case 'f':
-            if (str_eq( xcpp_optarg, "unsigned-char")
+            if (str_eq( xcpp_optarg, "short-wchar")) {
+                target_wchar_bits = 16;
+                target_wchar_unsigned = TRUE;
+            } else if (str_eq( xcpp_optarg, "unsigned-char")
                     || str_eq( xcpp_optarg, "no-signed-char")) {
                 target_char_unsigned = char_signedness_set = TRUE;
             } else if (str_eq( xcpp_optarg, "signed-char")
@@ -1538,6 +1553,7 @@ static void usage(
 "-e <encoding>   Change the default multi-byte character encoding to one of:\n",
 "            euc_jp, gb2312, ksc5601, big5, sjis, iso2022_jp, utf8.\n",
 "-fsigned-char, -funsigned-char    Override plain char signedness in C++17 #if.\n",
+"-fshort-wchar   Use unsigned 16-bit wchar_t in C++17 #if.\n",
 
 #if SYSTEM == SYS_MAC
 "-F <framework>      Add <framework> to top of framework directory list.\n",

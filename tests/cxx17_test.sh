@@ -176,6 +176,44 @@ fi
 check_plain_char 0 "$@" -funsigned-char -fsigned-char
 check_plain_char 1 "$@" -fsigned-char -funsigned-char
 
+check_wide_char()
+{
+    width=$1
+    unsigned=$2
+    shift 2
+    "$xcpp" -P -W0 -e utf8 "-DEXPECT_WCHAR_BITS=$width" \
+        "-DEXPECT_WCHAR_UNSIGNED=$unsigned" "$@" - >/dev/null <<'INPUT'
+#if ((L'A' - 66) < 0) == EXPECT_WCHAR_UNSIGNED
+#error incorrect wchar_t arithmetic
+#endif
+#if EXPECT_WCHAR_BITS == 16
+# if EXPECT_WCHAR_UNSIGNED
+#  if L'\xFFFF' != 65535U
+#   error incorrect unsigned 16-bit wchar_t value
+#  endif
+# elif L'\xFFFF' != -1 || L'\x8000' != -32768
+#  error incorrect signed 16-bit wchar_t value
+# endif
+#else
+# if EXPECT_WCHAR_UNSIGNED
+#  if L'\xFFFFFFFF' != 4294967295U
+#   error incorrect unsigned 32-bit wchar_t value
+#  endif
+# elif L'\xFFFFFFFF' != -1 || L'\x80000000' != (-2147483647 - 1)
+#  error incorrect signed 32-bit wchar_t value
+# endif
+# if L'𐐀' != L'\U00010400'
+#  error supplementary UTF-8 wide literal must match its UCN spelling
+# endif
+#endif
+INPUT
+}
+
+if [ -n "${XCPP_EXPECT_WCHAR_BITS:-}" ]; then
+    check_wide_char "$XCPP_EXPECT_WCHAR_BITS" "$XCPP_EXPECT_WCHAR_UNSIGNED" "$@"
+fi
+check_wide_char 16 1 "$@" -fshort-wchar
+
 reject_cpp17_input()
 {
     input=$1
@@ -185,6 +223,17 @@ reject_cpp17_input()
         exit 1
     fi
 }
+
+reject_cpp17_input "$(cat <<'INPUT'
+#if 0 && L'\x10000'
+#endif
+INPUT
+)" "$@" -W0 -fshort-wchar
+reject_cpp17_input "$(cat <<'INPUT'
+#if 0 && L'\U00010400'
+#endif
+INPUT
+)" "$@" -W0 -fshort-wchar
 
 actual=$(printf '#define NUMBER\00017\nNUMBER\000__LINE__\n' |
     "$xcpp" -P -W0 "$@" -)
@@ -446,7 +495,7 @@ reject_cpp17_input '#error required diagnostic' "$@"
 INPUT
 
 "$xcpp" -P "$@" -e utf8 - >/dev/null <<'INPUT'
-#if L'é' != L'\u00e9' || L'表' != L'\u8868' || L'𐐀' != L'\U00010400'
+#if L'é' != L'\u00e9' || L'表' != L'\u8868'
 #error UTF-8 wide character literals must match their UCN spellings
 #endif
 #if u'表' != u'\u8868' || U'𐐀' != U'\U00010400'

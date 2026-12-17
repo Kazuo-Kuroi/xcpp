@@ -124,6 +124,10 @@ Section                         Regression evidence and open checks
                                 target's signedness with -fsigned-char and
                                 -funsigned-char overrides. Tests check both
                                 values and arithmetic under each option.
+                                Wide character literals use the configured
+                                wchar_t width and signedness. -fshort-wchar
+                                selects unsigned 16-bit wchar_t. Tests
+                                cover arithmetic and escape boundaries.
                                 UTF-8 wide, UTF-16, and UTF-32 character
                                 literals are checked against their UCN
                                 spellings in controlling expressions.

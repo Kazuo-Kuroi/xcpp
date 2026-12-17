@@ -362,6 +362,8 @@ extern long     stdc_ver;           /* Value of __STDC_VERSION__    */
 #define TRACK_PRESUMED_LINES (xcpp_mode == STD && cplus_val >= CPLUS17_VERSION)
 #define SOURCE_TOKEN_INDEXED (TRACK_PRESUMED_LINES \
         || ((xcpp_debug & MACRO_CALL) && ! in_directive))
+extern int      target_wchar_bits;
+extern int      target_wchar_unsigned;
 extern int      target_char_unsigned;  /* Plain char signedness for C++17 */
 extern long     cplus_val;          /* Value of __cplusplus for C++ */
 extern int      stdc2;      /* cplus_val or (stdc_ver >= 199901L)   */

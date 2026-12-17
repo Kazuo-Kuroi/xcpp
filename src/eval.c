@@ -1119,6 +1119,7 @@ static VAL_SIGN *   eval_char(
     int         erange = FALSE;
     int         prefix = *token;        /* 'L', 'u', 'U' or '\''    */
     int         wide = (prefix == 'L' || prefix == 'u' || prefix == 'U');
+    int         target_wchar = prefix == 'L' && cplus_val >= CPLUS17_VERSION;
     int         ucn8;
     int         i;
     int         bits, mbits, u8bits, bits_save;
@@ -1164,7 +1165,9 @@ static VAL_SIGN *   eval_char(
         mbits = CHARBIT * 2;
     if (xcpp_mode == STD && wide) {          /* Wide character constant  */
         cp++;                           /* Skip 'L', 'u' or 'U'     */
-        if (prefix == 'u')              /* char16_t constant (C11)  */
+        if (target_wchar)
+            mbits = target_wchar_bits;
+        else if (prefix == 'u')         /* char16_t constant (C11)  */
             mbits = CHARBIT * 2;
         else if (prefix == 'U')         /* char32_t constant (C11)  */
             mbits = CHARBIT * 4;
@@ -1184,8 +1187,9 @@ static VAL_SIGN *   eval_char(
     }
     bits_save = bits;
     value = cl;
-    if (prefix == 'u' && (uexpr_t) cl > 0xFFFFL) {
-        /* A single code unit of char16_t cannot represent the character   */
+    if ((prefix == 'u' || (target_wchar && mbits == 16))
+            && (uexpr_t) cl > 0xFFFFL) {
+        /* A single 16-bit code unit cannot represent the character   */
         if (! skip || cplus_val >= CPLUS17_VERSION)
             goto  range_err;
         else
@@ -1270,6 +1274,12 @@ static VAL_SIGN *   eval_char(
         if (cplus_val >= CPLUS17_VERSION && ! wide && value <= UCHARMAX) {
             ev.val = plain_char_value( value);
             ev.sign = target_char_unsigned ? UNSIGNED : SIGNED;
+        } else if (target_wchar) {
+            uexpr_t max = mbits == 16 ? 0xFFFFUL : 0xFFFFFFFFUL;
+
+            ev.sign = target_wchar_unsigned ? UNSIGNED : SIGNED;
+            if (! target_wchar_unsigned && value > max / 2)
+                ev.val = -1 - (expr_t) (max - value);
         }
         return  & ev;
     }
