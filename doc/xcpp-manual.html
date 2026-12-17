@@ -3397,9 +3397,9 @@ With <i>OK_MBIDENT</i> set to <i>FALSE</i>, multi-byte-characters cannot be used
   <tr><th><i>RESCAN_LIMIT</i> (Maximum number of nested levels of macro rescans)</th><td>64</td></tr>
   <tr><th><i>IDMAX</i> (Valid length of identifier)                             </th><td>1024</td></tr>
   <tr><th><i>INCLUDE_NEST</i> (Maximum number of #include nest level)           </th><td>256</td></tr>
-  <tr><th><i>NBUFF</i> (Maximum length of a source line) *1                     </th><td>65536</td></tr>
-  <tr><th><i>NWORK</i> (Maximum length of an output line)                       </th><td>65536</td></tr>
-  <tr><th><i>NMACWORK</i> (Size of internal buffers used for macro expansion)   </th><td>262144</td></tr>
+  <tr><th><i>NBUFF</i> (Source line buffer size) *1                             </th><td>65600</td></tr>
+  <tr><th><i>NWORK</i> (Output line work buffer size)                           </th><td>65600</td></tr>
+  <tr><th><i>NMACWORK</i> (Size of internal buffers used for macro expansion)   </th><td>262400</td></tr>
 </table>
 </blockquote>
 <p>On GCC-specific-build and Visual C-specific-build, however, <i>NMACWORK</i> is used as the maximum length of an output line.</p>

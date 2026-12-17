@@ -521,3 +521,37 @@ if [ "${XCPP_EXPECT_NEW_ALIGNMENT+x}" = x ]; then
         exit 1
     fi
 fi
+
+(
+    scratch=$(mktemp -d)
+    trap 'rm -rf "$scratch"' EXIT
+
+    awk 'BEGIN {
+        prefix = "#define AT_LIMIT "
+        printf "%s", prefix
+        for (i = length(prefix) + 2; i < 65536; i++) {
+            if (i == 32768) printf "\\\n"
+            printf " "
+        }
+        print "71"
+        print "AT_LIMIT"
+    }' > "$scratch/line.cpp"
+    actual=$("$xcpp" -P -W0 "$@" "$scratch/line.cpp")
+    if [ "$(printf '%s' "$actual" | tr -d '[:space:]')" != 71 ]; then
+        printf 'Failed to preprocess a 65536-byte logical line.\n' >&2
+        exit 1
+    fi
+
+    awk 'BEGIN {
+        for (kind = 0; kind < 2; kind++) {
+            printf "%s", kind ? "u8R\"abcdefghijklmnop(" : "\""
+            for (i = 0; i < 65536; i++) printf "a"
+            print kind ? ")abcdefghijklmnop\"" : "\""
+        }
+    }' > "$scratch/literals.cpp"
+    "$xcpp" -P -W0 "$@" "$scratch/literals.cpp" > "$scratch/literals.out"
+    if ! cmp -s "$scratch/literals.cpp" "$scratch/literals.out"; then
+        printf 'Failed to preserve 65536 bytes in a string literal.\n' >&2
+        exit 1
+    fi
+)

@@ -171,8 +171,11 @@ known limits. These limits apply to the default xcpp build.
   A Linux-hosted check verified 65536 simultaneous user macro definitions.
 - Identifier spellings are limited to 1024 bytes (IDMAX), including the
   bytes of multibyte characters or UCN spellings.
-- A logical line uses a 65536-byte buffer (NBUFF), including the final
-  newline and terminator. At most 65534 bytes fit before that newline.
+- The logical-line and default token work buffers (NBUFF and NWORK)
+  hold 65600 bytes each. The extra space accommodates a 65536-byte raw
+  string body with a prefix, a 16-character delimiter, newline, and
+  terminator. cxx17_test.sh covers that case, a regular string with the
+  same content size, and a spliced 65536-byte logical line.
 
 Release verification
 --------------------
