@@ -239,7 +239,8 @@ typedef long            expr_t;
  * NBUFF        Input buffer size after line concatenation by <backslash>
  *              <newline>.
  * NMACWORK     Internal work buffer size for macro definition and expansion.
- * IDMAX        The longest identifier length.
+ * IDMAX        Identifier limit in characters for C++17, bytes otherwise.
+ * IDMAX_BYTES  Storage for the longest spelling and source-token markers.
  * NMACPARS     The maximum number of #define parameters.
  *              NOTE: The replacement-list format allows at most 256.
  * NEXP         The maximum nesting depth of #if expressions.
@@ -265,6 +266,8 @@ typedef long            expr_t;
 #ifndef IDMAX
 #define IDMAX               0x400
 #endif
+/* Ten bytes per \U escape, plus an optional three-byte source marker. */
+#define IDMAX_BYTES         (IDMAX * 10 + 3)
 #ifndef NMACPARS
 #define NMACPARS            0x100
 #endif

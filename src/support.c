@@ -784,11 +784,12 @@ static void scan_id(
  * The caller has already read the first character of the identifier.
  */
 {
-    static char * const     limit = &identifier[ IDMAX];
+    char *      limit = identifier + IDMAX;
     static int      dollar_diagnosed = FALSE;   /* Flag of diagnosing '$'   */
 #if OK_UCN
     size_t  extra_bytes = 0;            /* Bytes beyond character count */
     int     truncated = FALSE;
+    int     count_chars = xcpp_mode == STD && cplus_val >= CPLUS17_VERSION;
 #endif
 #if OK_MBIDENT
     int     mb = 0;                     /* Count of MBCHAR  */
@@ -806,16 +807,22 @@ static void scan_id(
         c = get_ch();
     }
     id_start = bp;
+#if OK_UCN
+    if (count_chars)
+        limit = identifier + IDMAX_BYTES;
+#endif
 
     do {
 #if OK_UCN
         int     id_pos = bp == id_start ? UCN_ID_FIRST : UCN_ID_REST;
+        int     room = ! truncated
+                && (! count_chars || (size_t) (bp - id_start) - extra_bytes < IDMAX);
 
         if (source_id_byte( c)) {
             const char *    rest = infile->bptr;
             int     bytes = scan_source_id_char( c, id_pos);
 
-            if (! truncated && limit - bp >= bytes) {
+            if (room && limit - bp >= bytes) {
                 *bp++ = c;
                 memcpy( bp, rest, bytes - 1);
                 bp += bytes - 1;
@@ -843,7 +850,7 @@ static void scan_id(
                 *bp = EOS;
                 return;
             }
-            if (! truncated && limit - bp >= cnt + 2) {
+            if (room && limit - bp >= cnt + 2) {
                 memcpy( bp, spelling, cnt + 2);
                 bp += cnt + 2;
                 extra_bytes += cnt + 1;
@@ -852,8 +859,10 @@ static void scan_id(
             }
             goto  next_c;
         }
-        if (truncated)
+        if (! room) {
+            truncated = TRUE;
             goto  next_c;
+        }
 #endif  /* OK_UCN   */
         if (bp < limit)
             *bp++ = c;
@@ -887,9 +896,11 @@ next_c:
     unget_ch();
     *bp = EOS;
 
-    if ((bp >= limit
+    if ((
 #if OK_UCN
-            || truncated
+            (count_chars ? truncated : truncated || bp >= limit)
+#else
+            bp >= limit
 #endif
             ) && (warn_level & 1))        /* Limit of token   */
         cwarn( "Too long identifier truncated to \"%s\""    /* _W1_ */

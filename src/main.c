@@ -119,7 +119,7 @@
     char *      cur_fullname;
         /* Full path of current source file (i.e. infile->full_fname)       */
     int         no_source_line;     /* Do not output line in diag.  */
-    char        identifier[ IDMAX + IDMAX/8];       /* Current identifier   */
+    char        identifier[ IDMAX_BYTES + 1];       /* Current identifier   */
     int         xcpp_debug = 0;     /* != 0 if debugging now        */
 
 /*
@@ -251,7 +251,7 @@
  *      3. processing _Pragma() operator (do_pragma_op()).
  *      4. miscellaneous (init_gcc_macro(), curfile()). 
  */
-    char        work_buf[ NWORK + IDMAX];       /* Work buffer      */
+    char        work_buf[ NWORK + IDMAX_BYTES];       /* Work buffer      */
     char *      workp;              /* Pointer into work_buf[]      */
     char * const     work_end = & work_buf[ NWORK];
                                     /* End of buffer of work_buf[]  */

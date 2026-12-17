@@ -4635,7 +4635,7 @@ void    do_pragma( void)
         char *          mp_end;
         LINE_COL        line_col = { 0L, 0};
 
-        bp = mp = xmalloc( (size_t)(NMACWORK + IDMAX));
+        bp = mp = xmalloc( (size_t)(NMACWORK + IDMAX_BYTES));
                                     /* Buffer for macro expansion   */
         mp_end = mp + NMACWORK;
         tp = stpcpy( mp, identifier);
@@ -4874,6 +4874,10 @@ static void push_or_pop(
         if (is_junk())
             return;
         s_name = strlen( work_buf) - 2;
+        if (s_name > IDMAX_BYTES) {
+            cerror( "Macro name in pragma is too long", NULL, 0L, NULL);
+            return;
+        }
         *(work_buf + s_name + 1) = '\0';
         memcpy( identifier, work_buf + 1, s_name + 1);
                                             /* Remove enclosing '"' */

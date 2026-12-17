@@ -329,3 +329,20 @@ if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; th
     printf 'Unexpected expansion of the 256th macro argument:\n%s\n' "$actual" >&2
     exit 1
 fi
+
+actual=$(
+    awk -v raw="$(printf '\360\220\220\200')" 'BEGIN {
+        for (i = 1; i <= 1023; i++) {
+            encoded = encoded raw
+            escaped = escaped "\\U00010400"
+        }
+        print "#define " escaped "X 43"
+        print "#define " encoded "Y 47"
+        print "#define F(" escaped "Z) " encoded "Z"
+        print encoded "X " escaped "Y F(59)"
+    }' | "$xcpp" -P "$@" -e utf8 -
+)
+if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d; s/[[:blank:]][[:blank:]]*/ /g; s/^ //')" != '43 47 59' ]; then
+    printf 'Long UTF-8 and UCN identifiers did not remain distinct.\n' >&2
+    exit 1
+fi

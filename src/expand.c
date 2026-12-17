@@ -290,7 +290,7 @@ static char *   expand_std(
  * and return the advanced output pointer.
  */
 {
-    char    macrobuf[ NMACWORK + IDMAX];    /* Buffer for replace() */
+    char    macrobuf[ NMACWORK + IDMAX_BYTES];    /* Buffer for replace() */
     char *  out_p = out;
     size_t  len;
     int     c, c1;
@@ -749,7 +749,7 @@ static char *   replace(
         squeeze_ws( NULL, NULL, NULL);      /* Skip to '('          */
             /* Magic sequences are already read over by is_macro_call() */
         arglist = (char **) xmalloc( (nargs + 1) * sizeof (char *));
-        arglist[ 0] = xmalloc( (size_t) (NMACWORK + IDMAX * 2));
+        arglist[ 0] = xmalloc( (size_t) (NMACWORK + IDMAX_BYTES * 2));
                             /* Note: arglist[ n] may be reallocated */
                             /*   and re-written by collect_args()   */
         if ((num_args = collect_args( defp, arglist, m_num)) == ARG_ERROR) {
@@ -775,7 +775,7 @@ static char *   replace(
         }
     }
 
-    catbuf = xmalloc( (size_t) (NMACWORK + IDMAX));
+    catbuf = xmalloc( (size_t) (NMACWORK + IDMAX_BYTES));
     if (xcpp_debug & EXPAND) {
         xcpp_fprintf( DBG, "(%s)", defp->name);
         dump_string( "prescan entry", defp->repl);
@@ -801,7 +801,7 @@ static char *   replace(
     }
 
     if (nargs > 0) {    /* Function-like macro with any argument    */
-        expbuf = xmalloc( (size_t) (NMACWORK + IDMAX));
+        expbuf = xmalloc( (size_t) (NMACWORK + IDMAX_BYTES));
         if (xcpp_debug & EXPAND) {
             xcpp_fprintf( DBG, "(%s)", defp->name);
             dump_string( "substitute entry", catbuf);
@@ -2202,7 +2202,7 @@ static char *   expand_prestd(
  * and return the advanced pointer.
  */
 {
-    char    macrobuf[ NMACWORK + IDMAX];    /* Buffer for rescan_pre()      */
+    char    macrobuf[ NMACWORK + IDMAX_BYTES];    /* Buffer for rescan_pre()      */
     char *  mac_end = &macrobuf[ NMACWORK]; /* End of macrobuf[]    */
     char *  out_p;                          /* Pointer into out[]   */
     char *  mp = macrobuf;                  /* Pointer into macrobuf*/
@@ -2365,7 +2365,7 @@ static int  replace_pre(
                 diag_macro( CWARN, only_name, defp->name, 0L, NULL, defp, NULL);
             return  FALSE;
         } else {
-            arglist_pre[ 0] = xmalloc( (size_t) (NMACWORK + IDMAX * 2));
+            arglist_pre[ 0] = xmalloc( (size_t) (NMACWORK + IDMAX_BYTES * 2));
             arg_len = collect_args( defp, arglist_pre, 0);
                                             /* Collect arguments    */
             if (arg_len == ARG_ERROR) {     /* End of input         */
@@ -2491,7 +2491,7 @@ static int  collect_args(
         valid_argp = argp;
     *argp = EOS;                        /* Make sure termination    */
     arg_end = argp + NMACWORK/2;
-    seq = sequence = arg_end + IDMAX;   /* Use latter half of argp  */
+    seq = sequence = arg_end + IDMAX_BYTES;   /* Use latter half of argp  */
     seq_end = seq + NMACWORK/2;
     seq = stpcpy( seq, name);
     *seq++ = '(';

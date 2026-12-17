@@ -712,8 +712,8 @@ DEFBUF *    do_define(
 {
     const char * const  predef = "\"%s\" shouldn't be redefined";   /* _E_  */
     PARM_SPELLINGS  spellings;
-    char    repl_list[ NMACWORK + IDMAX];   /* Replacement text     */
-    char    macroname[ IDMAX + 1];  /* Name of the macro defining   */
+    char    repl_list[ NMACWORK + IDMAX_BYTES];   /* Replacement text     */
+    char    macroname[ IDMAX_BYTES + 1];  /* Name of the macro defining   */
     DEFBUF *    defp;               /* -> Old definition            */
     DEFBUF **   prevp;      /* -> Pointer to previous def in list   */
     int     c;

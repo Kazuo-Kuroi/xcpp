@@ -169,8 +169,11 @@ known limits. These limits apply to the default xcpp build.
   and arguments (NMACPARS). cxx17_macro_test.sh covers substitution,
   stringizing, token pasting, and a variadic argument at that boundary.
   A Linux-hosted check verified 65536 simultaneous user macro definitions.
-- Identifier spellings are limited to 1024 bytes (IDMAX), including the
-  bytes of multibyte characters or UCN spellings.
+- C++17 identifiers can contain 1024 characters (IDMAX). Storage
+  accommodates full multibyte and UCN spellings. cxx17_macro_test.sh
+  distinguishes names with a 1023-character common prefix and checks
+  parameter substitution using both spellings. Earlier modes retain a
+  1024-byte limit.
 - The logical-line and default token work buffers (NBUFF and NWORK)
   hold 65600 bytes each. The extra space accommodates a 65536-byte raw
   string body with a prefix, a 16-character delimiter, newline, and
