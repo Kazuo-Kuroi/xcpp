@@ -878,6 +878,10 @@ static int  get_parm( void)
     c = get_ch();
 
     if (c == '(') {                         /* With arguments?      */
+        int     limit = NMACPARS;
+
+        if (cplus_val < CPLUS17_VERSION && limit == 256)
+            limit--;
         nargs = 0;                          /* Init parms counter   */
         if (skip_ws() == ')')
             return  TRUE;                   /* Macro with 0 parm    */
@@ -885,8 +889,8 @@ static int  get_parm( void)
             unget_ch();
 
         do {                                /* Collect parameters   */
-            if (nargs >= NMACPARS) {
-                cerror( many_parms, NULL, (long) NMACPARS, NULL);
+            if (nargs >= limit) {
+                cerror( many_parms, NULL, (long) limit, NULL);
                 return  FALSE;
             }
             parms[ nargs].name = workp;     /* Save its start       */
@@ -1114,7 +1118,8 @@ static int  get_repl(
                 repl_cur = temp;
 #if COMPILER == GNUC
                 if (xcpp_mode == STD && (nargs & VA_ARGS)
-                        && *(repl_cur - 1) == (nargs & ~AVA_ARGS)) {
+                        && (*token_p == MAC_PARM_256 ? 256
+                            : (*(repl_cur - 1) & UCHARMAX)) == (nargs & ~AVA_ARGS)) {
                     if (! str_eq( identifier, "__VA_ARGS__")
                             && (warn_level & 2))
                         cwarn(
@@ -1277,8 +1282,12 @@ static char *   is_formal(
 #endif
             if (conv) {
                 repl_cur = token_p;         /* Overwrite on the name*/
-                *repl_cur++ = MAC_PARM;     /* Save the signal      */
-                *repl_cur++ = i + 1;        /* Save the parm number */
+                if (i == 255) {
+                    *repl_cur++ = MAC_PARM_256;
+                } else {
+                    *repl_cur++ = MAC_PARM;
+                    *repl_cur++ = i + 1;
+                }
                 return  repl_cur;           /* Return "gotcha"      */
             } else {
                 return  parm.name;          /* Duplicate parm name  */
@@ -1649,8 +1658,9 @@ static void dump_repl(
     for (cp = dp->repl; (c = *cp++ & UCHARMAX) != EOS; ) {
 
         switch (c) {
-        case MAC_PARM:                              /* Parameter    */
-            c = (*cp++ & UCHARMAX) - 1;
+        case MAC_PARM_256:
+        case MAC_PARM:
+            c = c == MAC_PARM_256 ? 255 : (*cp++ & UCHARMAX) - 1;
             if (*parmref) {
                 while (*parmref != ',')
                     xcpp_fputc( *parmref++, FP2DEST( fp));

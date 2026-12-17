@@ -47,7 +47,7 @@
 #define EOS             '\0'        /* End of string                */
 #define CHAR_EOF        0           /* Returned by get_ch() on eof  */
 
-#define VA_ARGS         (UCHARMAX + 1)      /* Signal of variable arguments */
+#define VA_ARGS         0x200      /* Signal of variable arguments */
 #define GVA_ARGS        (VA_ARGS * 2)       /* GCC-specific variable args   */
 #define AVA_ARGS        (VA_ARGS | GVA_ARGS)/* Any variable arguments       */
 #define DEF_PRAGMA      (-1 - AVA_ARGS)     /* _Pragma() pseudo-macro       */
@@ -79,7 +79,9 @@
 /* In OLD_PREP mode.    */
 #define COM_SEP         0x1F        /* Comment of 0-length          */
 
-#define MAC_PARM        0x7F        /* Macro parameter signal       */
+#define MAC_PARM        0x7F        /* Followed by parameter number 1..255 */
+#define MAC_PARM_256    0x15        /* Parameter 256, with no following byte */
+#define IS_MAC_PARM(c)  ((c) == MAC_PARM || (c) == MAC_PARM_256)
 
 /* Special character types  */
 #define LET             1           /* Letter (alphabet and _)      */

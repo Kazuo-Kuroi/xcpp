@@ -165,8 +165,9 @@ known limits. These limits apply to the default xcpp build.
 - Conditional inclusion allows 256 nested levels (BLK_NEST).
 - Nested includes allow 256 headers below the main file (INCLUDE_NEST).
   has_include_test.sh reaches that depth through relative includes.
-- Macro definitions support up to 255 parameters (NMACPARS). The
-  replacement-list encoding uses one nonzero byte per parameter index.
+- C++17 macro definitions and invocations support up to 256 parameters
+  and arguments (NMACPARS). cxx17_macro_test.sh covers substitution,
+  stringizing, token pasting, and a variadic argument at that boundary.
   A Linux-hosted check verified 65536 simultaneous user macro definitions.
 - Identifier spellings are limited to 1024 bytes (IDMAX), including the
   bytes of multibyte characters or UCN spellings.

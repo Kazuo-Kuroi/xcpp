@@ -3391,7 +3391,7 @@ With <i>OK_MBIDENT</i> set to <i>FALSE</i>, multi-byte-characters cannot be used
 <p>The translation limits are set as follows.</p>
 <blockquote>
 <table>
-  <tr><th><i>NMACPARS</i> (Maximum number of macro arguments)                   </th><td>255</td></tr>
+  <tr><th><i>NMACPARS</i> (Maximum number of macro arguments)                   </th><td>256 in C++17 mode, 255 in earlier modes</td></tr>
   <tr><th><i>NEXP</i> (Maximum number of nested levels of #if expressions)      </th><td>256</td></tr>
   <tr><th><i>BLK_NEST</i> (Maximum number of nested levels of #if section)      </th><td>256</td></tr>
   <tr><th><i>RESCAN_LIMIT</i> (Maximum number of nested levels of macro rescans)</th><td>64</td></tr>
@@ -4353,7 +4353,7 @@ The length of an identifier has exceeded 31 bytes.<br>
   <tr><th>Number of definable macros                                  </th><td>65536</td></tr>
 </table>
 </blockquote>
-<p>Note that <b>xcpp</b> allows the maximum number of macro parameters of 255.  So, when it reaches 256, <b>xcpp</b> issues an error.</p>
+<p>The default <b>xcpp</b> build allows 256 macro parameters in C++17 mode and 255 in earlier modes.</p>
 <p>The following warnings are excluded from class 1 and 2 because they are issued too frequently.</p>
 <ul>
 <li><samp>Converted 0x0c to a space</samp><br>

@@ -313,3 +313,19 @@ fi
 #error restoring a macro changed either definition
 #endif
 INPUT
+
+actual=$(awk 'BEGIN {
+    for (i = 1; i <= 255; i++) {
+        parameters = parameters (i == 1 ? "" : ",") "p" i
+        arguments = arguments (i == 1 ? "" : ",") (i == 255 ? "near" : "0")
+    }
+    print "#define F(" parameters ",p256) p255 p256 #p256 p256 ## Z Z ## p256 L ## #p256"
+    print "F(" arguments ",last)"
+    print "#define V(" parameters ",...) __VA_ARGS__"
+    print "V(" arguments ",last)"
+}' | "$xcpp" -P -W0 "$@" -)
+expected=$(printf 'near last "last" lastZ Zlast L"last"\nlast')
+if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; then
+    printf 'Unexpected expansion of the 256th macro argument:\n%s\n' "$actual" >&2
+    exit 1
+fi

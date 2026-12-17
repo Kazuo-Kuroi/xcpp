@@ -3536,8 +3536,9 @@ void    dump_string(
         chr = NULL;
 
         switch (c) {
+        case MAC_PARM_256:
         case MAC_PARM:
-            c = *cp++ & UCHARMAX;       /* Macro parameter number   */
+            c = c == MAC_PARM_256 ? 256 : *cp++ & UCHARMAX;
             xcpp_fprintf( DBG, "<%d>", c);
             break;
         case MAC_INF:

@@ -241,7 +241,7 @@ typedef long            expr_t;
  * NMACWORK     Internal work buffer size for macro definition and expansion.
  * IDMAX        The longest identifier length.
  * NMACPARS     The maximum number of #define parameters.
- *              NOTE: Must be NMACPARS <= UCHARMAX.
+ *              NOTE: The replacement-list format allows at most 256.
  * NEXP         The maximum nesting depth of #if expressions.
  * BLK_NEST     The number of nested #if's permitted.
  * INCLUDE_NEST The maximum nesting depth of #include.  This is needed to
@@ -266,7 +266,7 @@ typedef long            expr_t;
 #define IDMAX               0x400
 #endif
 #ifndef NMACPARS
-#define NMACPARS            0xFF
+#define NMACPARS            0x100
 #endif
 #ifndef NEXP
 #define NEXP                0x100
@@ -299,8 +299,8 @@ typedef long            expr_t;
 #define MKDEP_INIT          0x100
 #endif
 
-#if     UCHARMAX < NMACPARS
-    #error  "NMACPARS should not be greater than UCHARMAX"
+#if     NMACPARS > 0x100
+    #error  "NMACPARS should not be greater than 256"
 #endif
 
 #if     NBUFF < NWORK

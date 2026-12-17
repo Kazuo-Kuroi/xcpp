@@ -1017,8 +1017,8 @@ static int  prescan(
         switch (c) {
         case ST_QUOTE_D:
         case ST_QUOTE:
-            skip_ws();      /* Skip spaces and the returned MAC_PARM*/
-            c = get_ch() - 1;               /* Parameter number     */
+            c = skip_ws();                  /* Parameter marker     */
+            c = c == MAC_PARM_256 ? 255 : get_ch() - 1;
             prev_token = out;               /* Remember the token   */
             out = stringize( defp, arglist[ c], out);
                                     /* Stringize without expansion  */
@@ -1053,10 +1053,12 @@ static int  prescan(
             if (char_type[ *(out - 1) & UCHARMAX] & HSP)
                 horiz_space = out - 1;      /* TOK_SEP has been appended    */
             break;
+        case MAC_PARM_256:
         case MAC_PARM:
             prev_token = out;
-            *out++ = MAC_PARM;
-            *out++ = get_ch();              /* Parameter number     */
+            *out++ = c;
+            if (c == MAC_PARM)
+                *out++ = get_ch();          /* Parameter number     */
             break;
         case TOK_SEP:
         case ' ':
@@ -1105,8 +1107,8 @@ static char *   catenate(
     int     c;                      /* Value of a character         */
 
     /* Get the previous token   */
-    if (*prev_token == MAC_PARM) {          /* Formal parameter     */
-        c = (*(prev_token + 1) & UCHARMAX) - 1;     /* Parm number  */
+    if (IS_MAC_PARM( *prev_token)) {
+        c = *prev_token == MAC_PARM_256 ? 255 : (prev_token[ 1] & UCHARMAX) - 1;
         argp = arglist[ c];                 /* Actual argument      */
         out = prev_token;                   /* To overwrite         */
         if (trace_macro)
@@ -1155,12 +1157,13 @@ static char *   catenate(
     switch (c) {
     case ST_QUOTE_D:
     case ST_QUOTE:          /* First stringize and then catenate    */
-        skip_ws();                  /* Skip MAC_PARM, ST_QUOTE      */
-        c = get_ch() - 1;
+        c = skip_ws();                      /* Parameter marker     */
+        c = c == MAC_PARM_256 ? 255 : get_ch() - 1;
         out = stringize( defp, arglist[ c], out);
         break;
+    case MAC_PARM_256:
     case MAC_PARM:
-        c = get_ch() - 1;                   /* Parameter number     */
+        c = c == MAC_PARM_256 ? 255 : get_ch() - 1;
         argp = arglist[ c];                 /* Actual argument      */
         if (trace_macro)
             argp = remove_magics( argp, FALSE); /* Remove pair of magics    */
@@ -1794,8 +1797,8 @@ static char *   substitute(
     *out = EOS;                             /* Ensure to termanate  */
 
     while ((c = *in++) != EOS) {
-        if (c == MAC_PARM) {                /* Formal parameter     */
-            c = *in++ & UCHARMAX;           /* Parameter number     */
+        if (IS_MAC_PARM( c)) {
+            c = c == MAC_PARM_256 ? 256 : *in++ & UCHARMAX;
             if (xcpp_debug & EXPAND) {
                 xcpp_fprintf( DBG, " (expanding arg[%d])", c);
                 dump_string( NULL, arglist[ c - 1]);
