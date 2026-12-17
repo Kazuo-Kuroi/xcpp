@@ -151,7 +151,9 @@ Section                         Regression evidence and open checks
                                 undefined.
 [cpp.error], [cpp.pragma],      cxx17_test.sh checks active #error, the null
 [cpp.pragma.op], [cpp.null]     directive, and macro-generated _Pragma with
-                                escaped quotes. An inventory of supported
+                                escaped quotes. Destringized pragma operands
+                                replace comments while preserving quoted text.
+                                An inventory of supported
                                 target-specific pragmas remains open.
 
 Release verification

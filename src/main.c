@@ -767,6 +767,43 @@ static void xcpp_main( void)
     }                                       /* Continue until EOF   */
 }
 
+static int  remove_pragma_comments( void)
+/*
+ * Apply comment replacement to the destringized line. Scan complete tokens
+ * so slash sequences inside string and character literals are preserved.
+ */
+{
+    FILEINFO *  line = infile;
+    char *      out = work_buf;
+    int         c;
+
+    while (*line->bptr && *line->bptr != '\n') {
+        c = *line->bptr++ & UCHARMAX;
+        if (c == '/' && *line->bptr == '/')
+            break;
+        if (c == '/' && *infile->bptr == '*') {
+            char *  close = strstr( infile->bptr + 1, "*/");
+
+            if (! close) {
+                cerror( "Unterminated comment in _Pragma operand", NULL, 0L, NULL);
+                return  FALSE;
+            }
+            infile->bptr = close + 2;
+            if ((out == work_buf || !(char_type[ out[-1] & UCHARMAX] & HSP))
+                    && !(char_type[ *line->bptr & UCHARMAX] & HSP))
+                *out++ = ' ';
+        } else {
+            scan_token( c, &out, work_end);
+        }
+    }
+    while (out > work_buf && (char_type[ out[-1] & UCHARMAX] & HSP))
+        out--;
+    *out++ = '\n';
+    *out = EOS;
+    line->bptr = strcpy( line->buffer, work_buf);
+    return  TRUE;
+}
+
 static void do_pragma_op( void)
 /*
  * Execute the _Pragma() operator contained in an expanded macro.
@@ -820,7 +857,9 @@ static void do_pragma_op( void)
             }
             strcpy( workp, "\n");       /* Terminate with <newline> */
             unget_string( work_buf, NULL);
-            do_pragma();                /* Do the #pragma "line"    */
+            if (xcpp_mode != STD || cplus_val < CPLUS17_VERSION
+                    || remove_pragma_comments())
+                do_pragma();            /* Do the #pragma "line"    */
             infile->bptr += strlen( infile->bptr);      /* Clear sequence   */
             cp1 = out_ptr = output;     /* From the top of buffer   */
             prev = FALSE;

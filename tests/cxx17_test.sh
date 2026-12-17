@@ -455,6 +455,18 @@ INPUT
 )" "$@"
 
 actual=$("$xcpp" -P "$@" - <<'INPUT'
+_Pragma("/* leading */ message(\"// quoted /* text */\") // trailing")
+_Pragma("message(/* middle */ \"second\")")
+INPUT
+)
+expected=$(printf '#pragma message("// quoted /* text */")\n#pragma message( "second")')
+if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; then
+    printf 'Unexpected comment handling in _Pragma:\n%s\n' "$actual" >&2
+    exit 1
+fi
+reject_cpp17_input '_Pragma("/* unterminated")' "$@"
+
+actual=$("$xcpp" -P "$@" - <<'INPUT'
 #line 50 "mapped\\folder\"name.cpp"
 __FILE__
 #line 60 ""
