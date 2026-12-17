@@ -4094,7 +4094,9 @@ void    add_file(
     file->fp = fp;                      /* Better remember FILE *   */
     cur_fname = filename;
 
-    if (include_nest >= INCLUDE_NEST)   /* Probably recursive #include      */
+    /* include_nest counts open files before adding this file. For an
+     * included file that count is also its depth below the main file. */
+    if (include_nest > INCLUDE_NEST)
         cfatal( too_many_include_nest, NULL, (long) INCLUDE_NEST, NULL);
     if (standard && (warn_level & 4)
             && include_nest == std_limits.inc_nest + 1)

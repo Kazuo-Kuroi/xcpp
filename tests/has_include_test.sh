@@ -347,6 +347,20 @@ case "$(uname -s)" in
         ;;
 esac
 
+mkdir "$scratch/depth"
+depth=256
+printf 'maximum_include_depth\n' > "$scratch/depth/$depth.h"
+while [ "$depth" -gt 0 ]; do
+    next=$depth
+    depth=$((depth - 1))
+    printf '#include "%s.h"\n' "$next" > "$scratch/depth/$depth.h"
+done
+actual=$("$xcpp" -P "$@" "$scratch/depth/0.h")
+if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != maximum_include_depth ]; then
+    printf 'Failed to read a header 256 levels below the source file.\n' >&2
+    exit 1
+fi
+
 for operand in '()' '("")' '(123)' '(<probe.h)' '("probe.h" extra)' '(<probe.h>' ''; do
     if printf '#if __has_include%s\n#endif\n' "$operand" |
             "$xcpp" -P "$@" -I "$scratch/include" - >/dev/null 2>&1; then
