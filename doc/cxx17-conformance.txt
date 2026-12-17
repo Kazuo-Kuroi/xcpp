@@ -109,8 +109,14 @@ Section                         Regression evidence and open checks
                                 Shift boundary, skipped-group, and #elif
                                 tests are present. Nested conditional tests
                                 cover skipped operands, right associativity,
+                                including an unparenthesized third operand,
                                 signed result selection, and unsigned
                                 conversion from the unselected operand.
+                                Comma operators are accepted in parenthesized
+                                expressions and the middle operand of ?:,
+                                with the type and value of the right operand.
+                                Top-level commas are rejected (N4659
+                                [expr.const], [expr.cond], [expr.comma]).
                                 For invalid shift counts, xcpp uses zero
                                 and warns according to the warning level.
                                 Additional cases check modular unsigned

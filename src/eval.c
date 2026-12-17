@@ -86,7 +86,7 @@ static const char * const   opname[ OP_END + 1] = {
     "+",    "-",    "<<",   ">>",
     "<",    "<=",   ">",    ">=",   "==",   "!=",
     "&",    "^",    "|",    "&&",   "||",
-    "?",    ":",
+    "?",    ":",    ",",
     ")",    "(none)"
 };
 
@@ -118,7 +118,8 @@ static const char   opdope[ OP_END + 1] = {
     0141, 0141, 0131, 0131,             /* ADD, SUB, SL, SR         */
     0121, 0121, 0121, 0121, 0111, 0111, /* LT, LE, GT, GE, EQ, NE   */
     0101, 0071, 0061, 0051, 0041,       /* AND, XOR, OR, ANA, ORO   */
-    0031, 0031,                         /* QUE, COL                 */
+    /* An incoming ? can start a conditional in the third operand. */
+    0035, 0031, 0025,                   /* QUE, COL, COMMA          */
 /* Parens       */
     0013, 0023                          /* RPA, END                 */
 };
@@ -355,7 +356,13 @@ expr_t  eval_if( void)
                 , opname[ op], prec, opname[ opp->op], opp->prec, opp->skip);
 
             /* Stack coming sub-expression of higher precedence.    */
-            if (opp->prec < prec) {
+            /* A colon ends its middle operand, including any comma. */
+            if (opp->prec < prec && !(op == OP_COL && opp->op == OP_COMMA)) {
+                if (op == OP_COMMA && opp->op == OP_END) {
+                    cerror( "Unparenthesized comma in controlling expression"
+                            , NULL, 0L, NULL);
+                    return  0L;
+                }
                 if (op == OP_LPA) {
                     prec = OP_RPA_PREC;
                     if (standard && (warn_level & 4)
@@ -704,8 +711,12 @@ static int  chk_ops( void)
  */
 {
     switch (openum) {
+    case OP_1:
+        if (standard && cplus_val >= CPLUS17_VERSION && work_buf[0] == ',')
+            return  OP_COMMA;
+        /* Fall through. */
     case OP_STR:    case OP_CAT:    case OP_ELL:
-    case OP_1:      case OP_2:      case OP_3:
+    case OP_2:      case OP_3:
         cerror( "Can't use the operator \"%s\""             /* _E_  */
                 , work_buf, 0L, NULL);
         return  OP_FAIL;
@@ -1563,6 +1574,12 @@ static VAL_SIGN *   eval_eval(
         if (is_binary( op))
             dump_val( ", v2 = ", valp + 1);
         xcpp_fputc( '\n', DBG);
+    }
+
+    if (op == OP_COMMA) {
+        valp->val = v2;
+        valp->sign = sign2;
+        return  valp;
     }
 
     if (standard

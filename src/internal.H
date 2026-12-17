@@ -130,30 +130,31 @@
 #define OP_ORO          24          /* ||   */
 #define OP_QUE          25          /* ?    */
 #define OP_COL          26          /* :    */
-#define LAST_BINOP      OP_COL      /* Last binary operator         */
+#define OP_COMMA        27          /* , in C++17 #if */
+#define LAST_BINOP      OP_COMMA    /* Last binary operator         */
 /* Parenthesis  */
-#define OP_RPA          27          /* )    */
-#define OP_END          28          /* End of expression marker     */
+#define OP_RPA          28          /* )    */
+#define OP_END          29          /* End of expression marker     */
 #define OP_FAIL         (OP_END + 1)    /* For error returns        */
 
 /*
  * The following are operators used in macro definition only.
  */
 /* In STD and POST_STD modes.   */
-#define OP_STR          30          /* #    */
-#define OP_CAT          31          /* ##   */
-#define OP_ELL          32          /* ...  */
+#define OP_STR          31          /* #    */
+#define OP_CAT          32          /* ##   */
+#define OP_ELL          33          /* ...  */
 
 /*
  * The following are C source operators or punctuators,
  * not preprocessing operators.
  * Note: "sizeof", "defined" are read as identifier for convenience.
  */
-#define OP_1            33  /* Any other single byte ops or puncs   */
+#define OP_1            34  /* Any other single byte ops or puncs   */
                                     /* =, ., ;, [, ], {, }, ','     */
-#define OP_2            34  /* Any other two bytes operators        */
+#define OP_2            35  /* Any other two bytes operators        */
                     /* &=, |=, ++, +=, --, -=, ->, %=, *=, /=, ^=,  */
-#define OP_3            35  /* Three bytes operators :  <<=, >>=    */
+#define OP_3            36  /* Three bytes operators :  <<=, >>=    */
 /*
  * The following are operators spelled in digraphs.
  */

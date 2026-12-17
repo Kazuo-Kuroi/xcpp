@@ -214,6 +214,26 @@ if [ -n "${XCPP_EXPECT_WCHAR_BITS:-}" ]; then
 fi
 check_wide_char 16 1 "$@" -fshort-wchar
 
+# A constant-expression can contain a comma inside parentheses or in the
+# full expression between ? and :.
+"$xcpp" -P -W0 "$@" - >/dev/null <<'INPUT'
+#if (0, 1, 2) != 2 || (0U, -1) >= 0 || (0, 1U) - 2 < 0
+#error comma associativity or result type
+#endif
+#if (1 ? 0, 2 : 3) != 2 || (0 ? 0, 2 : 3) != 3
+#error comma in the middle operand of a conditional
+#endif
+#if (1 ? 0 ? 1 : 2, 3 ? 4 : 5 : 6) != 4
+#error comma precedence with nested conditionals
+#endif
+#if (1 ? 7 : 0 ? 1 / 0 : 2) != 7 || (0 ? 7 : 0 ? 1 : 2) != 2
+#error unparenthesized conditionals must group right-to-left
+#endif
+#if (0 ? 1 / 0, 1U : -1) < 0 || (0 && (1 / 0, 1))
+#error comma result type or short-circuiting
+#endif
+INPUT
+
 reject_cpp17_input()
 {
     input=$1
@@ -241,6 +261,13 @@ if [ "$(printf '%s\n' "$actual" | awk 'NF {print $1, $2}')" != '17 2' ]; then
     printf 'An embedded NUL interrupted the physical source line.\n' >&2
     exit 1
 fi
+
+reject_cpp17_input '#if 0, 1
+#endif' "$@" -W0
+reject_cpp17_input '#if 1 ? 0, : 2
+#endif' "$@" -W0
+reject_cpp17_input '#if (1 / 0, 1)
+#endif' "$@" -W0
 
 reject_cpp17_input 'before
 /* unterminated' "$@" -W0
