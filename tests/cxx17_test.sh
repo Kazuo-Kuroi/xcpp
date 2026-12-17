@@ -445,6 +445,18 @@ reject_cpp17_input '#error required diagnostic' "$@"
 #endif
 INPUT
 
+"$xcpp" -P "$@" -e utf8 - >/dev/null <<'INPUT'
+#if L'é' != L'\u00e9' || L'表' != L'\u8868' || L'𐐀' != L'\U00010400'
+#error UTF-8 wide character literals must match their UCN spellings
+#endif
+#if u'表' != u'\u8868' || U'𐐀' != U'\U00010400'
+#error UTF-16 and UTF-32 character literal values
+#endif
+INPUT
+
+reject_cpp17_input "$(printf "#if L'\355\240\200'\n#endif\n")" "$@" -e utf8 -W0
+reject_cpp17_input "$(printf "#if 0 && U'\300\257'\n#endif\n")" "$@" -e utf8 -W0
+
 reject_cpp17_input '#if 1 ? (0 ? 7 : 1 / 0) : 8
 #endif' "$@"
 

@@ -1072,8 +1072,7 @@ static expr_t   eval_multibyte_char( char ** cp, int prefix)
 {
     int     c = (unsigned char) **cp;
 
-    if (cplus_val >= CPLUS17_VERSION && mbchar != UTF8
-            && unicode_source_encoding( mbchar)
+    if (cplus_val >= CPLUS17_VERSION && unicode_source_encoding( mbchar)
             && (prefix == 'u' || prefix == 'U' || prefix == 'L')) {
         unsigned long   value;
         int     bytes = decode_source_char( mbchar, c, *cp + 1, 3, &value);

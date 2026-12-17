@@ -122,6 +122,9 @@ Section                         Regression evidence and open checks
                                 target's signedness with -fsigned-char and
                                 -funsigned-char overrides. Tests check both
                                 values and arithmetic under each option.
+                                UTF-8 wide, UTF-16, and UTF-32 character
+                                literals are checked against their UCN
+                                spellings in controlling expressions.
 [cpp.replace], [cpp.subst],     cxx17_macro_test.sh covers prescan, recursion,
 [cpp.stringize], [cpp.concat],  stringizing, token pasting, variadics, and
 [cpp.rescan], [cpp.scope]       rescanning into following tokens. Chained
