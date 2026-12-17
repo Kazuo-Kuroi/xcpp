@@ -2599,20 +2599,25 @@ static char *   xcpp_fgets(
     char *  s,
     int     size,
     FILE *  stream,
-    int *   crlf
+    int *   crlf,
+    int *   nul
 )
 /*
- * Read one physical line. In C++17, CR and CRLF both end a source line.
+ * Read one physical line. In C++17, CR and CRLF both end a source line,
+ * and a NUL byte is mapped to a space before tokenization.
  */
 {
     char *  out = s;
     int     c;
 
-    *crlf = FALSE;
+    *crlf = *nul = FALSE;
     if (cplus_val < CPLUS17_VERSION || size < 2)
         return  fgets( s, size, stream);
     while (--size > 0 && (c = getc( stream)) != EOF) {
-        if (c == '\r') {
+        if (c == 0) {
+            *nul = TRUE;
+            c = ' ';
+        } else if (c == '\r') {
             c = getc( stream);
             if (c == '\n')
                 *crlf = TRUE;
@@ -2669,12 +2674,14 @@ static char *   read_lines(
     static int  cr_converted;
     int     len;                            /* Line length - alpha  */
     int     cat_line = 0;           /* Number of catenated lines    */
-    int     crlf;
+    int     crlf, nul;
 
     while (xcpp_fgets( ptr, (int) (infile->buffer + NBUFF - ptr), infile->fp,
-                &crlf) != NULL) {
+                &crlf, &nul) != NULL) {
         /* Translation phase 1  */
         src_line++;                 /* Gotten next physical line    */
+        if (nul && (warn_level & 1))
+            cwarn( "NUL byte in source mapped to a space", NULL, 0L, NULL);
         if (standard && src_line == std_limits.line_num + 1
                 && (warn_level & 1))
             cwarn( "Line number %.0s\"%ld\" got beyond range"       /* _W1_ */
@@ -2981,7 +2988,9 @@ static char *   at_eof(
         return  infile->bptr = infile->buffer;
     }
     if (in_comment) {               /* End of file within a comment */
-        if (xcpp_mode != OLD_PREP && (warn_level & 1))
+        if (cplus_val >= CPLUS17_VERSION)
+            cerror( format, input, 0L, unterm_com);
+        else if (xcpp_mode != OLD_PREP && (warn_level & 1))
             cwarn( format, input, 0L, unterm_com);
         /* The partial comment line has been already read by        */
         /* read_a_comment(), so supplement the  next line.          */

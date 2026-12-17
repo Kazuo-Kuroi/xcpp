@@ -186,6 +186,16 @@ reject_cpp17_input()
     fi
 }
 
+actual=$(printf '#define NUMBER\00017\nNUMBER\000__LINE__\n' |
+    "$xcpp" -P -W0 "$@" -)
+if [ "$(printf '%s\n' "$actual" | awk 'NF {print $1, $2}')" != '17 2' ]; then
+    printf 'An embedded NUL interrupted the physical source line.\n' >&2
+    exit 1
+fi
+
+reject_cpp17_input 'before
+/* unterminated' "$@" -W0
+
 reject_cpp17_input '#define and 1' "$@"
 reject_cpp17_input '#undef not' "$@"
 reject_cpp17_input '#define F(or) or' "$@"
