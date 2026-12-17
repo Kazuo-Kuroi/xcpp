@@ -52,15 +52,20 @@
 #include    "dir.h"
 #endif
 
-#if defined( _WIN32) && ! defined( __CYGWIN__) && SYS_FAMILY == SYS_WIN
-#define XCPP_WINDOWS_WIDE_PATHS 1
+#if XCPP_WINDOWS_WIDE_PATHS
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
 #undef OUT                          /* Win32 parameter annotation */
-#else
-#define XCPP_WINDOWS_WIDE_PATHS 0
+#ifndef LOAD_LIBRARY_SEARCH_SYSTEM32
+#define LOAD_LIBRARY_SEARCH_SYSTEM32 0x00000800
+#endif
+#endif
+
+#if XCPP_WINDOWS_WIDE_PATHS
+static int  utf8_command_paths;
+static char *   windows_normalize_path( const wchar_t * path, int directory);
 #endif
 
 #include    "sys/types.h"
@@ -473,9 +478,29 @@ void    do_options(
     set_cplus_dir = TRUE;
 
     /* Get current directory for -I option and #pragma once */
-    getcwd( cur_work_dir, PATHMAX);
+#if XCPP_WINDOWS_WIDE_PATHS
+    if (utf8_command_paths) {
+        wchar_t     wide_cwd[ PATHMAX];
+        DWORD       length = GetCurrentDirectoryW( PATHMAX, wide_cwd);
+
+        if (! length || length >= PATHMAX
+                || ! WideCharToMultiByte( CP_UTF8, 0, wide_cwd, -1,
+                    cur_work_dir, PATHMAX, NULL, NULL))
+            cfatal( "Can't read the working directory", NULL, 0L, NULL);
+        {
+            char *  scan;
+
+            for (scan = cur_work_dir; *scan; scan++)
+                if (*scan == '\\')
+                    *scan = '/';
+        }
+    } else
+#endif
+    if (! getcwd( cur_work_dir, PATHMAX))
+        cfatal( "Can't read the working directory", NULL, 0L, NULL);
 #if SYS_FAMILY == SYS_WIN
-    bsl2sl( cur_work_dir);
+    if (! command_paths_are_utf8())
+        bsl2sl( cur_work_dir);
 #endif
     sprintf( cur_work_dir + strlen( cur_work_dir), "%c%c", PATH_DELIM, EOS);
         /* Append trailing path-delimiter   */
@@ -1403,9 +1428,9 @@ Version:
         set_sys_dirs( set_cplus_dir);
 
     if (mkdep_mf) {                         /* -MF overrides -MD    */
-        mkdep_fp = fopen( mkdep_mf, "w");
+        mkdep_fp = open_command_path( mkdep_mf, "w");
     } else if (mkdep_md) {
-        mkdep_fp = fopen( mkdep_md, "w");
+        mkdep_fp = open_command_path( mkdep_md, "w");
     }
     if (mkdep_mq)                           /* -MQ overrides -MT    */
         mkdep_target = mkdep_mq;
@@ -2252,7 +2277,8 @@ static char *   set_files(
     if (*in_pp == NULL) {                           /* Input file   */
         cp = argv[ xcpp_optind++];
 #if SYS_FAMILY == SYS_WIN
-        cp = bsl2sl( cp);
+        if (! command_paths_are_utf8())
+            cp = bsl2sl( cp);
 #endif
         *in_pp = cp;
     }
@@ -2260,7 +2286,8 @@ static char *   set_files(
             && *out_pp == NULL) {
         cp = argv[ xcpp_optind++];
 #if SYS_FAMILY == SYS_WIN
-        cp = bsl2sl( cp);
+        if (! command_paths_are_utf8())
+            cp = bsl2sl( cp);
 #endif
         *out_pp = cp;                               /* Output file  */
     }
@@ -2307,7 +2334,19 @@ static void parse_env(
         if (p != save)  {                   /* Variable separator   */
             sep = *p;
             *p = EOS;
-            set_a_dir( save);
+#if XCPP_WINDOWS_WIDE_PATHS
+            if (utf8_command_paths) {
+                wchar_t     wide[ PATHMAX];
+                char        utf8[ PATHMAX];
+
+                if (MultiByteToWideChar( CP_ACP, MB_ERR_INVALID_CHARS, save,
+                            -1, wide, PATHMAX)
+                        && WideCharToMultiByte( CP_UTF8, 0, wide, -1,
+                            utf8, PATHMAX, NULL, NULL))
+                    set_a_dir( utf8);
+            } else
+#endif
+                set_a_dir( save);
             if (sep == EOS)
                 break;
             save = ++p;
@@ -2560,6 +2599,17 @@ static char *   norm_path(
     struct stat     st_buf;
 #endif
 
+#if XCPP_WINDOWS_WIDE_PATHS
+    if (utf8_command_paths) {
+        wchar_t     wide[ PATHMAX];
+        const char *    path = fname ? fname : dir;
+
+        if (! MultiByteToWideChar( CP_UTF8, MB_ERR_INVALID_CHARS,
+                    path, -1, wide, PATHMAX))
+            return  NULL;
+        return  windows_normalize_path( wide, fname == NULL);
+    }
+#endif
     if (! dir || (*dir && is_full_path( fname)))
         cfatal( "Bug: Wrong argument to norm_path()"        /* _F_  */
                 , NULL, 0L, NULL);
@@ -2872,7 +2922,7 @@ static void init_gcc_macro( void)
                 , include_dir, cplus_val ? "xx" : "cc"
                 , gcc_maj_ver, gcc_min_ver, cp);
             /* Note that norm_path() append a PATH_DELIM.   */
-        if ((fp = fopen( fname, "r")) == NULL) {
+        if ((fp = open_command_path( fname, "r")) == NULL) {
             if (nflag)
                 break;
             xcpp_fprintf( ERR, "The mode for %s has not been installed.\n"
@@ -3145,7 +3195,7 @@ static char *   md_init(
     if (! mkdep_fp) {   /* Unless already opened by -MF, -MD, -MMD options  */
         if (mkdep & MD_FILE) {
             strcpy( cp, "d");
-            mkdep_fp = fopen( prefix, "w");
+            mkdep_fp = open_command_path( prefix, "w");
         } else {
             mkdep_fp = fp_out;  /* Output dependency line to normal output  */
             no_output++;                /* Without normal output    */
@@ -3636,6 +3686,7 @@ static char *   windows_header_path(
     const char *    src_dir,
     const char *    name,
     int             src_dir_utf8,
+    int             include_opt,
     char *          utf8_name,
     char *          utf8_src_dir
 )
@@ -3646,12 +3697,11 @@ static char *   windows_header_path(
  */
 {
     const unsigned int  filesystem_code_page =
-            AreFileApisANSI() ? CP_ACP : CP_OEMCP;
-    const unsigned int  source_code_page = windows_source_code_page();
-    wchar_t         path[ PATHMAX], full[ PATHMAX];
-    char            utf8_path[ PATHMAX];
+            utf8_command_paths ? CP_UTF8 : AreFileApisANSI() ? CP_ACP : CP_OEMCP;
+    const unsigned int  source_code_page = include_opt && utf8_command_paths
+            ? CP_UTF8 : windows_source_code_page();
+    wchar_t         path[ PATHMAX];
     int             prefix, parent, name_len;
-    DWORD           count, attributes;
 
     prefix = MultiByteToWideChar( filesystem_code_page, MB_ERR_INVALID_CHARS,
             dir, -1, path, PATHMAX);
@@ -3674,12 +3724,23 @@ static char *   windows_header_path(
             -1, utf8_name, PATHMAX, NULL, NULL))
         return  NULL;
 
+    return  windows_normalize_path( path, FALSE);
+}
+
+static char *   windows_normalize_path( const wchar_t * path, int directory)
+{
+    wchar_t         full[ PATHMAX];
+    char            utf8_path[ PATHMAX];
+    DWORD           count, attributes;
+    size_t          len;
+
     count = GetFullPathNameW( path, PATHMAX, full, NULL);
     if (! count || count >= PATHMAX)
         return  NULL;
     attributes = GetFileAttributesW( full);
     if (attributes == INVALID_FILE_ATTRIBUTES
-            || (attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_DEVICE)))
+            || (attributes & FILE_ATTRIBUTE_DEVICE)
+            || ((attributes & FILE_ATTRIBUTE_DIRECTORY) != 0) != directory)
         return  NULL;
     if (! WideCharToMultiByte( CP_UTF8, 0, full, -1, utf8_path, PATHMAX,
             NULL, NULL))
@@ -3692,11 +3753,18 @@ static char *   windows_header_path(
                 *scan = '/';
         }
     }
+    len = strlen( utf8_path);
+    if (directory && len && utf8_path[ len - 1] != '/') {
+        if (len + 1 >= sizeof (utf8_path))
+            return  NULL;
+        utf8_path[ len++] = '/';
+        utf8_path[ len] = EOS;
+    }
     return  save_string( utf8_path);
 }
 #endif
 
-static FILE *   open_source_path( const char * path, int utf8_path)
+static FILE *   open_path( const char * path, const char * mode, int utf8_path)
 {
 #if XCPP_WINDOWS_WIDE_PATHS
     if (utf8_path) {
@@ -3707,17 +3775,82 @@ static FILE *   open_source_path( const char * path, int utf8_path)
             errno = EINVAL;
             return  NULL;
         }
-        return  _wfopen( wide, L"r");
+        return  _wfopen( wide, *mode == 'w' ? L"w" : L"r");
     }
 #else
     (void) utf8_path;
 #endif
-    return  fopen( path, "r");
+    return  fopen( path, mode);
+}
+
+#if XCPP_WINDOWS_WIDE_PATHS && ! XCPP_LIB
+int     windows_command_main( int (* run)( int, char **))
+{
+    typedef LPWSTR * (WINAPI * SPLIT_COMMAND_LINE)( LPCWSTR, int *);
+    HMODULE     shell = LoadLibraryExW( L"shell32.dll", NULL,
+            LOAD_LIBRARY_SEARCH_SYSTEM32);
+    SPLIT_COMMAND_LINE split;
+    LPWSTR *    wide_argv;
+    char **     argv;
+    char **     owned;
+    int         argc, i, result = IO_ERROR;
+
+    if (! shell) {
+        fputs( "xcpp: cannot load the Windows command-line parser\n", stderr);
+        return  IO_ERROR;
+    }
+    split = (SPLIT_COMMAND_LINE) GetProcAddress( shell, "CommandLineToArgvW");
+    wide_argv = split ? split( GetCommandLineW(), &argc) : NULL;
+    FreeLibrary( shell);
+    if (! wide_argv) {
+        fputs( "xcpp: cannot read the Unicode command line\n", stderr);
+        return  IO_ERROR;
+    }
+
+    argv = calloc( (size_t) argc + 1, sizeof (*argv));
+    owned = calloc( (size_t) argc, sizeof (*owned));
+    if (argv && owned) {
+        for (i = 0; i < argc; i++) {
+            int size = WideCharToMultiByte( CP_UTF8, WC_ERR_INVALID_CHARS,
+                    wide_argv[ i], -1, NULL, 0, NULL, NULL);
+
+            if (! size || ! (owned[ i] = malloc( (size_t) size))
+                    || ! WideCharToMultiByte( CP_UTF8, WC_ERR_INVALID_CHARS,
+                        wide_argv[ i], -1, owned[ i], size, NULL, NULL))
+                break;
+            argv[ i] = owned[ i];
+        }
+        if (i == argc) {
+            utf8_command_paths = TRUE;
+            result = run( argc, argv);
+        }
+        for (i = 0; i < argc; i++)
+            free( owned[ i]);
+    }
+    free( argv);
+    free( owned);
+    LocalFree( wide_argv);
+    return  result;
+}
+#endif
+
+int     command_paths_are_utf8( void)
+{
+#if XCPP_WINDOWS_WIDE_PATHS
+    return  utf8_command_paths;
+#else
+    return  FALSE;
+#endif
+}
+
+FILE *  open_command_path( const char * path, const char * mode)
+{
+    return  open_path( path, mode, command_paths_are_utf8());
 }
 
 FILE *  reopen_source( const FILEINFO * file)
 {
-    return  open_source_path( file->full_fname, file->utf8_path);
+    return  open_path( file->full_fname, "r", file->utf8_path);
 }
 
 static int  open_file(
@@ -3784,18 +3917,20 @@ static int  open_file(
 search:
     fullname = NULL;
 #if XCPP_WINDOWS_WIDE_PATHS
-    if (cplus_val >= CPLUS17_VERSION && ! include_opt) {
+    if (utf8_command_paths || (cplus_val >= CPLUS17_VERSION && ! include_opt)) {
         const FILEINFO *    source = file;
 
         while (source && ! source->fp)
             source = source->parent;
         fullname = windows_header_path( *dirp, src_dir, filename,
-                source && source->utf8_path, utf8_name, utf8_src_dir);
+                source && source->utf8_path, include_opt, utf8_name, utf8_src_dir);
         if (fullname) {
             utf8_path = TRUE;
             filename = utf8_name;
             if (src_dir)
                 src_dir = utf8_src_dir;
+        } else if (utf8_command_paths) {
+            return  FALSE;
         } else if (mbchar == UTF8) {
             const unsigned char *    scan = (const unsigned char *) filename;
 
@@ -3812,7 +3947,7 @@ search:
     if (! fullname)                 /* Non-existent or directory    */
         return  FALSE;
     if (probe) {
-        fp = open_source_path( fullname, utf8_path);
+        fp = open_path( fullname, "r", utf8_path);
         free( fullname);
         if (! fp)
             return  FALSE;
@@ -3826,7 +3961,7 @@ search:
         
     if ((max_open != 0 && max_open <= include_nest)
                             /* Exceed the known limit of open files */
-            || ((fp = open_source_path( fullname, utf8_path)) == NULL && errno == EMFILE)) {
+            || ((fp = open_path( fullname, "r", utf8_path)) == NULL && errno == EMFILE)) {
                             /* Reached the limit for the first time */
         if (xcpp_debug & PATH) {
 #if HOST_COMPILER == BORLANDC
@@ -3846,7 +3981,7 @@ search:
         file->pos = ftell( file->fp);
         fclose( file->fp);
         /* In case of failure, re-open the includer */
-        if ((fp = open_source_path( fullname, utf8_path)) == NULL) {
+        if ((fp = open_path( fullname, "r", utf8_path)) == NULL) {
             file->fp = reopen_source( file);
             if (! file->fp)
                 cfatal( "Can't reopen source file \"%s\"", file->full_fname, 0L, NULL);

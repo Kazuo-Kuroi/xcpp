@@ -310,8 +310,41 @@ INPUT
     fi
 }
 
+check_windows_unicode_arguments()
+{
+    unicode=$(printf '\360\237\214\237')
+    input="$scratch/$unicode source.cpp"
+    output="$scratch/$unicode output.i"
+    includes="$scratch/$unicode includes"
+    mkdir "$includes"
+    printf '#define ARG_PATH_VALUE 71\n' > "$includes/arg-path.h"
+    cat > "$input" <<'INPUT'
+#if !__has_include(<arg-path.h>)
+#error Unicode include directory was not found
+#endif
+#include <arg-path.h>
+ARG_PATH_VALUE
+INPUT
+
+    "$xcpp" -P "$@" -e utf8 -I "$includes" "$input" "$output"
+    if [ "$(sed '/^[[:space:]]*$/d' "$output")" != 71 ]; then
+        printf 'Unexpected output from Unicode command-line paths.\n' >&2
+        exit 1
+    fi
+    dependencies=$("$xcpp" -M "$@" -e utf8 -I "$includes" "$input")
+    case "$dependencies" in
+        *"$unicode includes"*/arg-path.h* | *"$unicode\ includes"*/arg-path.h*) ;;
+        *) printf 'Unicode include path is missing from dependencies.\n' >&2; exit 1 ;;
+    esac
+}
+
 case "$(uname -s)" in
-    MINGW*|MSYS*) check_windows_unicode_headers "$@" ;;
+    MINGW*|MSYS*)
+        check_windows_unicode_headers "$@"
+        if [ "${XCPP_TEST_WINDOWS_ARGV:-1}" != 0 ]; then
+            check_windows_unicode_arguments "$@"
+        fi
+        ;;
 esac
 
 for operand in '()' '("")' '(123)' '(<probe.h)' '("probe.h" extra)' '(<probe.h>' ''; do

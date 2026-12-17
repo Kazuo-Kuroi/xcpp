@@ -35,6 +35,7 @@ check-local:
 	    XCPP_EXPECT_LEGACY_UCN=`sed -n 's/^#define XCPP_HAVE_ICONV 1$$/1/p' src/config.h` \
 	    $(SHELL) "$(srcdir)/tests/cxx17_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp17_flags)
 	XCPP_EXPECT_LEGACY_UCN=`sed -n 's/^#define XCPP_HAVE_ICONV 1$$/1/p' src/config.h` \
+	    XCPP_TEST_WINDOWS_ARGV=`sed -n 's/^#define XCPP_LIB 1$$/0/p' src/config.h` \
 	    $(SHELL) "$(srcdir)/tests/has_include_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp17_flags)
 	$(SHELL) "$(srcdir)/tests/cxx17_macro_test.sh" "./src/xcpp$(EXEEXT)" $(check_cpp17_flags)
 

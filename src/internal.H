@@ -549,6 +549,16 @@ extern void     at_start( void);
 extern void     put_depend( const char * filename);
                 /* Output source dependency line*/
 extern int      do_include( int next);
+#if defined( _WIN32) && ! defined( __CYGWIN__) && SYS_FAMILY == SYS_WIN
+#define XCPP_WINDOWS_WIDE_PATHS 1
+#else
+#define XCPP_WINDOWS_WIDE_PATHS 0
+#endif
+#if XCPP_WINDOWS_WIDE_PATHS && ! XCPP_LIB
+extern int      windows_command_main( int (* run)( int, char **));
+#endif
+extern int      command_paths_are_utf8( void);
+extern FILE *   open_command_path( const char * path, const char * mode);
 extern FILE *   reopen_source( const FILEINFO * file);
 extern int      probe_include( char * filename, int searchlocal);
 extern int      is_has_include( const char * name);

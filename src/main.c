@@ -338,6 +338,8 @@ static void     init_main( void)
 }
 
 int     xcpp_lib_main
+#elif XCPP_WINDOWS_WIDE_PATHS
+static int  xcpp_command_main
 #else
 int     main
 #endif
@@ -381,7 +383,7 @@ int     main
 
     /* Open input file, "-" means stdin.    */
     if (in_file != NULL && ! str_eq( in_file, "-")) {
-        if ((fp_in = fopen( in_file, "r")) == NULL) {
+        if ((fp_in = open_command_path( in_file, "r")) == NULL) {
             xcpp_fprintf( ERR, "Can't open input file \"%s\".\n", in_file);
             errors++;
 #if XCPP_LIB
@@ -395,7 +397,7 @@ int     main
     }
     /* Open output file, "-" means stdout.  */
     if (out_file != NULL && ! str_eq( out_file, "-")) {
-        if ((fp_out = fopen( out_file, "w")) == NULL) {
+        if ((fp_out = open_command_path( out_file, "w")) == NULL) {
             xcpp_fprintf( ERR, "Can't open output file \"%s\".\n", out_file);
             errors++;
 #if XCPP_LIB
@@ -420,6 +422,7 @@ int     main
     init_sys_macro();       /* Initialize system-specific macros    */
     add_file( fp_in, NULL, in_file, in_file, FALSE);
                                         /* "open" main input file   */
+    infile->utf8_path = command_paths_are_utf8();
     infile->dirp = inc_dirp;
     infile->sys_header = FALSE;
     cur_fullname = in_file;
@@ -460,6 +463,13 @@ fatal_error_exit:
     }
     return  IO_SUCCESS;                             /* No errors    */
 }
+
+#if XCPP_WINDOWS_WIDE_PATHS && ! XCPP_LIB
+int     main( void)
+{
+    return  windows_command_main( xcpp_command_main);
+}
+#endif
 
 /*
  * This is the table used to predefine target machine, operating system and

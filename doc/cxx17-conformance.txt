@@ -93,8 +93,12 @@ Section                         Regression evidence and open checks
                                 supplementary character, and pragma once.
                                 Linux-hosted Windows API shim checks cover
                                 wide opens for UTF-8, EUC-JP, Shift-JIS, and
-                                GB2312. Native runtime validation and
-                                Unicode command-line paths remain open.
+                                GB2312. The standalone native Windows
+                                executable reads UTF-16 command-line
+                                arguments. The fixture covers Unicode
+                                input, output, and include-directory paths
+                                and their dependency spelling. Native
+                                runtime validation remains open.
 [cpp.cond]                      cxx17_test.sh and has_include_test.sh cover
                                 alternative operators, defined, integer
                                 literal bounds, and header queries. Signed
