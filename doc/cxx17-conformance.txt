@@ -115,6 +115,10 @@ Section                         Regression evidence and open checks
                                 Comma operators are accepted in parenthesized
                                 expressions and the middle operand of ?:,
                                 with the type and value of the right operand.
+                                An unmatched ? or : is diagnosed in active
+                                #if and #elif expressions, including
+                                short-circuited operands. Excluded groups
+                                still skip expression parsing.
                                 Top-level commas are rejected (N4659
                                 [expr.const], [expr.cond], [expr.comma]).
                                 For invalid shift counts, xcpp uses zero

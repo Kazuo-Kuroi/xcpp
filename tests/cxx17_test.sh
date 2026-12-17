@@ -266,6 +266,27 @@ reject_cpp17_input '#if 0, 1
 #endif' "$@" -W0
 reject_cpp17_input '#if 1 ? 0, : 2
 #endif' "$@" -W0
+reject_cpp17_input '#if 1 ? 2 ) : 3
+#endif' "$@" -W0
+reject_cpp17_input '#if 0
+#elif 1 || (1 ? 2 ) + 3 : 4)
+#endif' "$@" -W0
+reject_cpp17_input '#if (1 ? 2)
+#endif' "$@" -W0
+reject_cpp17_input '#if 1 ? (2 : 3) : 4
+#endif' "$@" -W0
+
+# Conditional syntax in an excluded group is ignored.
+"$xcpp" -P -W0 "$@" - >/dev/null <<'INPUT'
+#if 0
+# if 1 ? 2 ) : 3
+# endif
+#endif
+#if 1
+#elif 1 ? 2 ) : 3
+#endif
+INPUT
+
 reject_cpp17_input '#if (1 / 0, 1)
 #endif' "$@" -W0
 

@@ -363,6 +363,12 @@ expr_t  eval_if( void)
                             , NULL, 0L, NULL);
                     return  0L;
                 }
+                if (op == OP_COL && opp->op != OP_QUE) {
+                    cerror(
+                    "Misplaced \":\", previous operator is \"%s\""  /* _E_  */
+                            , opname[ opp->op], 0L, NULL);
+                    return  0L;
+                }
                 if (op == OP_LPA) {
                     prec = OP_RPA_PREC;
                     if (standard && (warn_level & 4)
@@ -402,7 +408,7 @@ expr_t  eval_if( void)
                         valp[-1].val = 1L;  /*   value to 1         */
                 } else if (op == OP_QUE) {
                     opp->skip = op1 || ! skip_cur;
-                } else if (op == OP_COL && opp[-1].op == OP_QUE) {
+                } else if (op == OP_COL) {
                     /* Switch branches without clearing an enclosing skip. */
                     opp->skip = opp[-2].skip || ! op1;
                 } else {                    /* Other operators leave*/
@@ -442,16 +448,12 @@ expr_t  eval_if( void)
                 opp--;                      /* Unstack it           */
                 parens--;                   /* Count down nest level*/
                 break;
-            case OP_QUE:                    /* Evaluate true expr.  */
-                break;
+            case OP_QUE:
+                cerror( "Missing \":\" in conditional expression"  /* _E_  */
+                        , NULL, 0L, NULL);
+                return  0L;
             case OP_COL:                    /* : on stack           */
                 opp--;                      /* Unstack :            */
-                if (opp->op != OP_QUE) {    /* Matches ? on stack?  */
-                    cerror(
-                    "Misplaced \":\", previous operator is \"%s\""  /* _E_  */
-                            , opname[opp->op], 0L, NULL);
-                    return  0L;
-                }
                 /* Evaluate op1.            Fall through            */
             default:                        /* Others:              */
                 opp--;                      /* Unstack the operator */
@@ -472,7 +474,7 @@ expr_t  eval_if( void)
                 }
             }                               /* op1 switch end       */
 
-            if (op1 == OP_END || op1 == OP_LPA || op1 == OP_QUE)
+            if (op1 == OP_END || op1 == OP_LPA)
                 break;                      /* Read another op.     */
         }                                   /* Stack unwind loop    */
 
