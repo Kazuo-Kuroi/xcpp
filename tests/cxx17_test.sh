@@ -452,10 +452,34 @@ INPUT
 #if u'表' != u'\u8868' || U'𐐀' != U'\U00010400'
 #error UTF-16 and UTF-32 character literal values
 #endif
+#if u'\x000000000000000000FFFF' != 65535 || U'\x0000000000000000FFFFFFFF' != 4294967295U
+#error leading zeros must be accepted at the code-unit limit
+#endif
 INPUT
 
 reject_cpp17_input "$(printf "#if L'\355\240\200'\n#endif\n")" "$@" -e utf8 -W0
 reject_cpp17_input "$(printf "#if 0 && U'\300\257'\n#endif\n")" "$@" -e utf8 -W0
+
+reject_cpp17_input "$(cat <<'INPUT'
+#if 0 && u'\x10000'
+#endif
+INPUT
+)" "$@" -W0
+reject_cpp17_input "$(cat <<'INPUT'
+#if 1 || U'\x100000000'
+#endif
+INPUT
+)" "$@" -W0
+reject_cpp17_input "$(cat <<'INPUT'
+#if 0 ? U'\x10000000000000000' : 1
+#endif
+INPUT
+)" "$@" -W0
+reject_cpp17_input "$(cat <<'INPUT'
+#if 0 && '\x'
+#endif
+INPUT
+)" "$@" -W0
 
 reject_cpp17_input '#if 1 ? (0 ? 7 : 1 / 0) : 8
 #endif' "$@"

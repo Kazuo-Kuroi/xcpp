@@ -117,7 +117,9 @@ Section                         Regression evidence and open checks
                                 arithmetic and char16_t or char32_t in #if
                                 arithmetic and conditional conversions.
                                 Also rejects invalid literal forms within
-                                short-circuited operands. Plain char and
+                                short-circuited operands, including empty
+                                hexadecimal escapes and escapes beyond the
+                                character type's range. Plain char and
                                 u8 character literals use the configured
                                 target's signedness with -fsigned-char and
                                 -funsigned-char overrides. Tests check both

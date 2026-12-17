@@ -1367,7 +1367,10 @@ static expr_t   eval_one(
     unsigned        uc1;
     int             count;
     int             bits;
-    size_t          wchar_max;
+    uexpr_t         wchar_max;
+    int             cplus17 = cplus_val >= CPLUS17_VERSION;
+    int             check_range = ! skip || cplus17;
+    int             numeric_escape;
 
     uc = *(*seq_pp)++ & UCHARMAX;
 
@@ -1424,11 +1427,15 @@ static expr_t   eval_one(
             wchar_max = LONGMAX;
     }
 
+    if (cplus17 && ! wide)
+        wchar_max = UCHARMAX;
+    numeric_escape = uc1 != 'u' && uc1 != 'U';
+
     value = 0L;
     for (count = 0; ; ++count) {
         if (isupper( uc))
             uc = tolower( uc);
-        if ((cp = strchr( digits, uc)) == NULL)
+        if (uc == EOS || (cp = strchr( digits, uc)) == NULL)
             break;
         if (count >= 3 && bits == 3)
             break;      /* Octal escape sequence at most 3 digits   */
@@ -1436,17 +1443,14 @@ static expr_t   eval_one(
         if ((count >= 4 && uc1 == 'u') || (count >= 8 && uc1 == 'U'))
             break;
 #endif
+        if (cplus17 && numeric_escape
+                && value > ((wchar_max - (cp - digits)) >> bits))
+            goto  range_err;
         value = (value << bits) | (cp - digits);
-#if OK_UCN
-        if (wchar_max < value && uc1 != 'u' && uc1 != 'U')
-#else
-        if (wchar_max < value)
-#endif
-        {
-            if (! skip)
+        if (numeric_escape && wchar_max < value) {
+            if (check_range)
                 goto  range_err;
-            else
-                erange = TRUE;
+            erange = TRUE;
         }
         uc = *(*seq_pp)++ & UCHARMAX;
     }
@@ -1457,8 +1461,13 @@ static expr_t   eval_one(
         goto  range_err;
     }
 
-    if (count == 0 && bits == 4)            /* '\xnonsense'         */
+    if (count == 0 && bits == 4) {
+        if (cplus17 && uc1 == 'x') {
+            cerror( "Hexadecimal character escape has no digits", NULL, 0L, NULL);
+            return  -1L;
+        }
         goto  undefined;
+    }
 #if OK_UCN
     if (uc1 == 'u' || uc1 == 'U') {
         if ((count < 4 && uc1 == 'u') || (count < 8 && uc1 == 'U'))
@@ -1497,23 +1506,13 @@ undefined:
 range_err:
     uc1 = **seq_pp;
     **seq_pp = EOS;                         /* For diagnostic       */
-    if (wide) {
-        if (! skip)
-            cerror( out_of_range, NULL, (long) mbits, seq);
-        else if (warn_level & 8)
-            cwarn( out_of_range, non_eval, (long) mbits, seq);
-    } else {
-        if (! skip)
-            cerror( out_of_range, NULL, (long) CHARBIT, seq);
-        else if (warn_level & 8)
-            cwarn( out_of_range, non_eval, (long) CHARBIT, seq);
-    }
+    if (check_range)
+        cerror( out_of_range, NULL, (long) (wide ? mbits : CHARBIT), seq);
+    else if (warn_level & 8)
+        cwarn( out_of_range, non_eval, (long) (wide ? mbits : CHARBIT), seq);
 
     **seq_pp = uc1;
-    if (! skip)
-        return  -1L;
-    else
-        return  (expr_t) value;
+    return  check_range ? -1L : (expr_t) value;
 }
 
 static VAL_SIGN *   eval_eval(
