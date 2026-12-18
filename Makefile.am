@@ -34,6 +34,7 @@ check-local:
 	    XCPP_EXPECT_CHAR_UNSIGNED=`sed -n 's/^#define XCPP_TARGET_CHAR_UNSIGNED \([01]\)$$/\1/p' src/config.h` \
 	    XCPP_EXPECT_WCHAR_BITS=`sed -n 's/^#define XCPP_TARGET_WCHAR_BITS \([0-9]*\)$$/\1/p' src/config.h` \
 	    XCPP_EXPECT_WCHAR_UNSIGNED=`sed -n 's/^#define XCPP_TARGET_WCHAR_UNSIGNED \([01]\)$$/\1/p' src/config.h` \
+	    XCPP_EXPECT_HOSTED=`sed -n 's/^#define XCPP_TARGET_HOSTED \([01]\)$$/\1/p' src/config.h` \
 	    XCPP_EXPECT_THREADS=`sed -n 's/^#define XCPP_TARGET_THREADS 1$$/1/p' src/config.h` \
 	    XCPP_EXPECT_STRICT_POINTER_SAFETY=`sed -n 's/^#define XCPP_TARGET_STRICT_POINTER_SAFETY 1$$/1/p' src/config.h` \
 	    XCPP_EXPECT_LEGACY_UCN=`sed -n 's/^#define XCPP_HAVE_ICONV 1$$/1/p' src/config.h` \

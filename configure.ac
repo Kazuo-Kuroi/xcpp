@@ -772,6 +772,13 @@ AC_MSG_CHECKING( [for target C++17 capabilities])
 xcpp_cxx17_capabilities=`$xcpp_target_cxx $CPPFLAGS $CXXFLAGS $arch_opt \
     -std=c++17 -E -P -x c++ - 2>/dev/null <<'XCPP_CAPABILITIES_EOF'
 #if __cplusplus >= 201703L
+# if defined(__STDC_HOSTED__)
+#  if __STDC_HOSTED__ == 0
+freestanding
+#  elif __STDC_HOSTED__ == 1
+hosted
+#  endif
+# endif
 # if defined(__STDCPP_THREADS__) && __STDCPP_THREADS__ == 1
 threads
 # endif
@@ -782,6 +789,16 @@ strict_pointer_safety
 XCPP_CAPABILITIES_EOF
 ` || xcpp_cxx17_capabilities=
 xcpp_cxx17_capabilities=`printf '%s' "$xcpp_cxx17_capabilities" | tr '\n' ' '`
+case " $xcpp_cxx17_capabilities " in
+    *" freestanding "*)
+        AC_DEFINE( [XCPP_TARGET_HOSTED], [0],
+            [Define to 1 for a hosted target C++17 implementation, 0 for freestanding.])
+        ;;
+    *" hosted "*)
+        AC_DEFINE( [XCPP_TARGET_HOSTED], [1],
+            [Define to 1 for a hosted target C++17 implementation, 0 for freestanding.])
+        ;;
+esac
 case " $xcpp_cxx17_capabilities " in
     *" threads "*)
         AC_DEFINE( [XCPP_TARGET_THREADS], [1],

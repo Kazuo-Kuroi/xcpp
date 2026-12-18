@@ -240,6 +240,9 @@
 /* Define if iconv is available. */
 #undef XCPP_HAVE_ICONV
 
+/* Define to 1 for a hosted target C++17 implementation, 0 for freestanding. */
+#undef XCPP_TARGET_HOSTED
+
 /* Define if the target C++17 implementation supports multiple threads of execution. */
 #undef XCPP_TARGET_THREADS
 

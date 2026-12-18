@@ -730,10 +730,25 @@ case "$(uname -s)" in
         ;;
 esac
 
-actual=$("$xcpp" -P "$@" - <<'INPUT'
-#if __STDC_HOSTED__ != 1
-#error expected the default hosted mode
+check_hosted()
+{
+    expected=$1
+    shift
+    "$xcpp" -P "$@" "-DEXPECT_HOSTED=$expected" - >/dev/null <<'INPUT'
+#if !defined(__STDC_HOSTED__) || __STDC_HOSTED__ != EXPECT_HOSTED
+#error incorrect __STDC_HOSTED__ value
 #endif
+INPUT
+}
+
+check_hosted "${XCPP_EXPECT_HOSTED:-1}" "$@"
+check_hosted 0 "$@" -ffreestanding
+check_hosted 1 "$@" -ffreestanding -fhosted
+check_hosted 0 "$@" -fhosted -ffreestanding
+check_hosted 0 "$@" -fhosted -h0
+check_hosted 1 "$@" -h0 -fhosted
+
+actual=$("$xcpp" -P "$@" - <<'INPUT'
 __DATE__
 __TIME__
 INPUT

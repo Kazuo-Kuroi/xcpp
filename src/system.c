@@ -442,6 +442,7 @@ void    do_options(
 {
     char        optlist[ OPTLISTLEN];       /* List of option letter*/
     const char *    warning = "warning: -%c%s option is ignored\n";
+    const char *    hosted = NULL;
     int         opt;
     int         unset_sys_dirs;
         /* Unset system-specific and site-specific include directories ?    */
@@ -707,7 +708,11 @@ plus:
             break;                          /* Ignore this option   */
 #endif
         case 'f':
-            if (str_eq( xcpp_optarg, "short-wchar")) {
+            if (str_eq( xcpp_optarg, "freestanding")) {
+                hosted = "0";
+            } else if (str_eq( xcpp_optarg, "hosted")) {
+                hosted = "1";
+            } else if (str_eq( xcpp_optarg, "short-wchar")) {
                 target_wchar_bits = 16;
                 target_wchar_unsigned = TRUE;
             } else if (str_eq( xcpp_optarg, "unsigned-char")
@@ -809,9 +814,7 @@ plus:
 
         case 'h':
             if (*(xcpp_optarg + 1) == EOS && isdigit( *xcpp_optarg))
-                /* a digit  */
-                look_and_install( "__STDC_HOSTED__", DEF_NOARGS_PREDEF, null
-                        , xcpp_optarg);
+                hosted = xcpp_optarg;
             else
                 usage( opt);
             break;
@@ -1384,6 +1387,9 @@ Version:
         option_flags.trig = cplus17_trigraphs;
     }
 
+    if (hosted)
+        look_and_install( "__STDC_HOSTED__", DEF_NOARGS_PREDEF, null, hosted);
+
     /* Check consistency of specified options, set some variables   */
     chk_opts( sflag, trad);
 
@@ -1553,6 +1559,7 @@ static void usage(
 "-e <encoding>   Change the default multi-byte character encoding to one of:\n",
 "            euc_jp, gb2312, ksc5601, big5, sjis, iso2022_jp, utf8.\n",
 "-fsigned-char, -funsigned-char    Override plain char signedness in C++17 #if.\n",
+"-ffreestanding, -fhosted    Set __STDC_HOSTED__ to 0 or 1, respectively.\n",
 "-fshort-wchar   Use unsigned 16-bit wchar_t in C++17 #if.\n",
 
 #if SYSTEM == SYS_MAC
@@ -2084,7 +2091,13 @@ static void init_std_defines( void)
          * Some compilers, e.g. GCC older than 3.3, define this macro by
          * -D option.
          */
-        sprintf( tmp, "%d", STDC_HOSTED);
+        int     hosted = STDC_HOSTED;
+
+#ifdef XCPP_TARGET_HOSTED
+        if (cplus_val >= CPLUS17_VERSION && str_eq( arch, CPU))
+            hosted = XCPP_TARGET_HOSTED;
+#endif
+        sprintf( tmp, "%d", hosted);
         look_and_install( "__STDC_HOSTED__", DEF_NOARGS_PREDEF, null, tmp);
     }
 #if COMPILER != GNUC        /* GCC do not undefine __STDC__ on C++  */

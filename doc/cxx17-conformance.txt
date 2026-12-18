@@ -167,8 +167,10 @@ Section                         Regression evidence and open checks
                                 character names and byte values of simple,
                                 hexadecimal, and octal escapes in #line
                                 filenames. It also checks explicit names ending
-                                in // with GCC integration, hosted mode, and
-                                date and time macro spelling.
+                                in // with GCC integration and date and time
+                                macro spelling. __STDC_HOSTED__ follows the
+                                configured C++17 target and supports
+                                -ffreestanding and -fhosted overrides.
                                 make check compares the default new alignment
                                 macro with the target compiler's spelling
                                 captured at configure time. GCC integration
