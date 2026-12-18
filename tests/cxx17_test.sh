@@ -635,17 +635,39 @@ actual=$("$xcpp" -P "$@" - <<'INPUT'
 __FILE__
 #line 60 ""
 __FILE__
+#define MAPPED "caf\u00e9-\U0001F600//"
+#line 70 MAPPED
+__FILE__
+#line 80 "caf\U000000E9-😀//"
+__FILE__
+#line 90 "literal-\\u00e9-\u0022-\u005c-\u000a.cpp"
+__FILE__
 INPUT
 )
 expected=$(cat <<'OUTPUT'
 "mapped\\folder\"name.cpp"
 ""
+"café-😀//"
+"café-😀//"
+"literal-\\u00e9-\"-\\-\n.cpp"
 OUTPUT
 )
 if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; then
     printf 'Unexpected __FILE__ after #line:\n%s\n' "$actual" >&2
     exit 1
 fi
+
+actual=$("$xcpp" "$@" - <<'INPUT'
+#line 50 "caf\u00e9-\U0001F600//"
+__FILE__
+INPUT
+)
+if ! printf '%s\n' "$actual" | grep -F ' 50 "café-😀//"' >/dev/null; then
+    printf 'Unexpected Unicode filename in line marker:\n%s\n' "$actual" >&2
+    exit 1
+fi
+reject_cpp17_input '#line 50 "bad\U00110000.cpp"' "$@" -W0
+reject_cpp17_input '#line 50 "bad\uD800.cpp"' "$@" -W0
 
 case "$(uname -s)" in
     Linux|Darwin|FreeBSD)

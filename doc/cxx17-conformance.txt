@@ -163,7 +163,9 @@ Section                         Regression evidence and open checks
                                 Standard mode requires a quoted s-char
                                 sequence and rejects raw-string filenames.
                                 Also checks __FILE__ and line-marker
-                                escaping, #line file-name remapping, hosted
+                                escaping, UTF-8 rendering of universal
+                                character names in #line filenames, explicit
+                                names ending in // with GCC integration, hosted
                                 mode, and date and time macro spelling.
                                 make check compares the default new alignment
                                 macro with the target compiler's spelling

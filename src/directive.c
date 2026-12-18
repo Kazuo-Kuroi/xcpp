@@ -493,6 +493,81 @@ static void sync_linenum( void)
     newlines = -1;
 }
 
+static char *  decode_line_filename( const char * name)
+/*
+ * Render UCNs as UTF-8 in the presumed filename's string-literal spelling.
+ * Preserve other escapes, including a backslash escaped before u or U.
+ */
+{
+    char *          spelling = xmalloc( strlen( name) + 1);
+    char *          out = spelling;
+    unsigned long   value;
+    int             c, digits;
+
+    while ((c = (unsigned char) *name++) != EOS) {
+#if MBCHAR
+        if (char_type[ c] & mbchk) {
+            char *  rest = (char *) name;
+
+            *out++ = c;
+            mb_read( c, &rest, &out);
+            name = rest;
+            continue;
+        }
+#endif
+        if (c != '\\' || (*name != 'u' && *name != 'U')) {
+            *out++ = c;
+            if (c == '\\' && *name == '\\')
+                *out++ = *name++;
+            continue;
+        }
+        digits = *name++ == 'u' ? 4 : 8;
+        value = 0;
+        while (digits--) {
+            c = (unsigned char) *name++;
+            if (! isxdigit( c))
+                goto  invalid_ucn;
+            value = (value << 4) | (isdigit( c) ? c - '0'
+                    : tolower( c) - 'a' + 10);
+        }
+        if (value > 0x10FFFFUL || (value >= 0xD800UL && value <= 0xDFFFUL))
+            goto  invalid_ucn;
+        if (value < 0x80UL) {
+            if (value == '\\' || value == '"')
+                *out++ = '\\';
+            if (value == '\n') {
+                *out++ = '\\';
+                *out++ = 'n';
+            } else if (value && iscntrl( (int) value)) {
+                out += sprintf( out, "\\%03o", (unsigned) value);
+            } else {
+                *out++ = (char) value;
+            }
+        } else {
+            if (value < 0x800UL) {
+                *out++ = (char) (0xC0 | (value >> 6));
+            } else {
+                if (value < 0x10000UL) {
+                    *out++ = (char) (0xE0 | (value >> 12));
+                } else {
+                    *out++ = (char) (0xF0 | (value >> 18));
+                    *out++ = (char) (0x80 | ((value >> 12) & 0x3F));
+                }
+                *out++ = (char) (0x80 | ((value >> 6) & 0x3F));
+            }
+            *out++ = (char) (0x80 | (value & 0x3F));
+        }
+    }
+    *out = EOS;
+    return  spelling;
+
+invalid_ucn:
+    cerror( "Invalid universal character name in #line filename"
+            , NULL, 0L, NULL);
+    free( spelling);
+    return  NULL;
+}
+
 static long do_line( void)
 /*
  * Parse the line to update the line number and "filename" field for the next
@@ -593,14 +668,18 @@ static long do_line( void)
             goto  not_fname;
     }
 #if COMPILER == GNUC
-    if (workp - work_buf >= 4 && memcmp( workp - 3, "//", 2) == 0) {
+    if (! cplus17 && workp - work_buf >= 4
+            && memcmp( workp - 3, "//", 2) == 0) {
         save = save_string( infile->filename);  /* GCC "/cur-dir//" */
         filename_spelled = infile->filename_spelled;
     } else
 #endif
     {
         *(workp - 1) = EOS;                 /* Ignore right '"'     */
-        save = save_string( &work_buf[ 1]); /* Ignore left '"'      */
+        save = cplus17 ? decode_line_filename( &work_buf[ 1])
+                : save_string( &work_buf[ 1]);  /* Ignore left '"'  */
+        if (! save)
+            return  -1L;
     }
 
     if (standard) {
