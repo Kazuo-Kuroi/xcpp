@@ -192,6 +192,8 @@ Section                         Regression evidence and open checks
 [cpp.pragma.op], [cpp.null]     directive, and macro-generated _Pragma with
                                 escaped quotes. Destringized pragma operands
                                 replace comments while preserving quoted text.
+                                Message pragma operands are macro expanded
+                                and reject __has_include as an identifier.
                                 An inventory of supported
                                 target-specific pragmas remains open.
 

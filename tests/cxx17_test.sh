@@ -630,6 +630,44 @@ if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; th
 fi
 reject_cpp17_input '_Pragma("/* unterminated")' "$@"
 
+for input in '#pragma message(__has_include)' \
+        '#pragma message(__has_include("probe.h"))' \
+        '#pragma message(ALIAS)' \
+        '#pragma message(FORWARD(ALIAS))' \
+        '_Pragma("message(__has_include)")' \
+        '_Pragma("message(ALIAS)")'; do
+    reject_cpp17_input "#define ALIAS __has_include
+#define FORWARD(x) x
+$input" "$@" -W0
+done
+
+actual=$("$xcpp" -P "$@" - <<'INPUT'
+#define TEXT "__has_include"
+#define STR(x) #x
+#define DISCARD(x) "discarded"
+#pragma message(TEXT)
+#pragma message(STR(__has_include))
+#pragma message(DISCARD(__has_include))
+_Pragma("message(TEXT)") after_pragma
+#pragma unknown __has_include
+INPUT
+)
+expected=$(cat <<'OUTPUT'
+#pragma message("__has_include")
+#pragma message("__has_include")
+#pragma message("discarded")
+#pragma message("__has_include")
+after_pragma
+#pragma unknown __has_include
+OUTPUT
+)
+if [ "$(printf '%s\n' "$actual" | sed -e '/^[[:space:]]*$/d' \
+        -e 's/^#pragma message( *"/#pragma message("/' -e 's/" *)$/")/' \
+        -e 's/^ *after_pragma$/after_pragma/')" != "$expected" ]; then
+    printf 'Unexpected message pragma expansion:\n%s\n' "$actual" >&2
+    exit 1
+fi
+
 actual=$("$xcpp" -P "$@" - <<'INPUT'
 #line 50 "mapped\\folder\"name.cpp"
 __FILE__

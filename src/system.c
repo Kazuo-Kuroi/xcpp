@@ -4649,11 +4649,13 @@ void    do_pragma( void)
  * When EXPAND_PRAGMA == TRUE and (__STDC_VERSION__ >= 199901L or
  * __cplusplus >= 199901L), the line is subject to macro expansion unless
  * the next to 'pragma' token is one of 'STDC', 'GCC' or 'XCPP'.
+ * In C++17, expand the operands of the recognized message pragma.
  */
 {
     int         c;
     int         warn = FALSE;               /* Necessity of warning */
     int         token_type;
+    int         message;
     char *      bp;                         /* Pointer to argument  */
     char *      tp;
     FILEINFO *  file;
@@ -4668,23 +4670,25 @@ void    do_pragma( void)
         return;
     }
     token_type = scan_token( c, (tp = work_buf, &tp), work_end);
-#if EXPAND_PRAGMA
-#if COMPILER == MSC
-    if (token_type == NAM
-            && !str_eq( identifier, "STDC") && !str_eq( identifier, "XCPP")) {
-#else
-    if (stdc3 && token_type == NAM
-            && !str_eq( identifier, "STDC") && !str_eq( identifier, "XCPP")) {
-#endif
+    message = cplus_val >= CPLUS17_VERSION && token_type == NAM
+            && str_eq( identifier, "message");
+    if (message || (EXPAND_PRAGMA && (COMPILER == MSC || stdc3)
+            && token_type == NAM && ! str_eq( identifier, "STDC")
+            && ! str_eq( identifier, "XCPP"))) {
         DEFBUF *        defp;
         char *          mp;
         char *          mp_end;
         LINE_COL        line_col = { 0L, 0};
+        int             saved_in_directive = in_directive;
 
+        if (message)
+            in_directive = TRUE;
         bp = mp = xmalloc( (size_t)(NMACWORK + IDMAX_BYTES));
                                     /* Buffer for macro expansion   */
         mp_end = mp + NMACWORK;
         tp = stpcpy( mp, identifier);
+        if (message)
+            token_type = NO_TOKEN;      /* The pragma name itself is literal. */
         do {                /* Expand all the macros in the line    */
             int     has_pragma;
             if (token_type == NAM && (defp = is_macro( &tp)) != NULL) {
@@ -4699,17 +4703,27 @@ void    do_pragma( void)
             }
             token_type = scan_token( c = get_ch(), (bp = tp, &tp), mp_end);
         } while (c != '\n');
+        in_directive = saved_in_directive;
         unget_string( mp, NULL);                    /* To re-read   */
         free( mp);
         c = skip_ws();
         bp = infile->bptr - 1;
         token_type = scan_token( c, (tp = work_buf, &tp), work_end);
     }
-#endif
     if (token_type != NAM) {
         if (warn_level & 1)
             cwarn( not_ident, work_buf, 0L, NULL);
         goto  skip_nl;
+    } else if (message) {
+        while ((c = skip_ws()) != '\n') {
+            if (scan_token( c, (tp = work_buf, &tp), work_end) == NAM
+                    && is_has_include( identifier)) {
+                cerror( "__has_include requires a conditional directive"
+                        , NULL, 0L, NULL);
+                goto  skip_nl;
+            }
+        }
+        unget_ch();
     } else if (str_eq( identifier, "once")) {   /* #pragma once     */
        if (! is_junk()) {
             file = infile;
