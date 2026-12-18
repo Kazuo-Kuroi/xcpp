@@ -192,6 +192,10 @@ Section                         Regression evidence and open checks
 [cpp.pragma.op], [cpp.null]     directive, and macro-generated _Pragma with
                                 escaped quotes. Destringized pragma operands
                                 replace comments while preserving quoted text.
+                                The C++17 implementation accepts raw and
+                                UTF-prefixed operands. Raw bodies are copied
+                                literally. Extra tokens after the pragma line
+                                and user-defined suffixes are diagnosed.
                                 Message pragma operands are macro expanded
                                 and reject __has_include as an identifier.
                                 An inventory of supported

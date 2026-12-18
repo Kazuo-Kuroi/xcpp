@@ -630,6 +630,48 @@ if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; th
 fi
 reject_cpp17_input '_Pragma("/* unterminated")' "$@"
 
+actual=$("$xcpp" -P "$@" - <<'INPUT'
+_Pragma(u"message(\"utf-16\")")
+_Pragma(U"message(\"utf-32\")")
+_Pragma(u8"message(\"utf-8\")")
+_Pragma(L"message(\"wide\")")
+_Pragma(R"tag(message("raw )other with \\ slash"))tag")
+_Pragma(LR"(message("wide raw"))")
+_Pragma(uR"(message("utf-16 raw"))")
+_Pragma(UR"(message("utf-32 raw"))")
+#define DO_PRAGMA(x) _Pragma(x)
+DO_PRAGMA(u8R"abcdefghijklmnop(message("utf-8 raw"))abcdefghijklmnop")
+_Pragma(R"(message(/* across
+lines */ "raw comment"))") after_pragma
+INPUT
+)
+expected=$(cat <<'OUTPUT'
+#pragma message("utf-16")
+#pragma message("utf-32")
+#pragma message("utf-8")
+#pragma message("wide")
+#pragma message("raw )other with \\ slash")
+#pragma message("wide raw")
+#pragma message("utf-16 raw")
+#pragma message("utf-32 raw")
+#pragma message("utf-8 raw")
+#pragma message("raw comment")
+after_pragma
+OUTPUT
+)
+if [ "$(printf '%s\n' "$actual" | sed -e '/^[[:space:]]*$/d' \
+        -e 's/^#pragma message( *"/#pragma message("/' \
+        -e 's/^ *after_pragma *$/after_pragma/')" != "$expected" ]; then
+    printf 'Unexpected raw or prefixed pragma expansion:\n%s\n' "$actual" >&2
+    exit 1
+fi
+
+reject_cpp17_input '_Pragma(u8"message(\"x\")"_tag)' "$@" -W0
+reject_cpp17_input '_Pragma(R"tag(message("x"))tag"_tag)' "$@" -W0
+reject_cpp17_input '_Pragma(R"(message(__has_include))")' "$@" -W0
+reject_cpp17_input '_Pragma(R"(message("before")
+unexpected)")' "$@" -W0
+
 for input in '#pragma message(__has_include)' \
         '#pragma message(__has_include("probe.h"))' \
         '#pragma message(ALIAS)' \

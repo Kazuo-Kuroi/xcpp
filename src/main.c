@@ -278,7 +278,7 @@ static void     do_pragma_op( void);
                 /* Execute the _Pragma() operator   */
 static void     put_seq( char * begin, char * seq);
                 /* Put out the failed sequence      */
-static char *   de_stringize( char * in, char * out);
+static char *   de_stringize( const char * in, char * out);
                 /* "De-stringize" for _Pragma() op. */
 static void     putout( char * out);
                 /* May concatenate adjacent string  */
@@ -775,12 +775,15 @@ static int  remove_pragma_comments( void)
 {
     FILEINFO *  line = infile;
     char *      out = work_buf;
+    const char * rest;
     int         c;
 
     while (*line->bptr && *line->bptr != '\n') {
         c = *line->bptr++ & UCHARMAX;
-        if (c == '/' && *line->bptr == '/')
+        if (c == '/' && *line->bptr == '/') {
+            line->bptr += strcspn( line->bptr, "\n");
             break;
+        }
         if (c == '/' && *infile->bptr == '*') {
             char *  close = strstr( infile->bptr + 1, "*/");
 
@@ -795,6 +798,14 @@ static int  remove_pragma_comments( void)
         } else {
             scan_token( c, &out, work_end);
         }
+    }
+    rest = line->bptr;
+    while (*rest && (char_type[ *rest & UCHARMAX] & SPA))
+        rest++;
+    if (*rest) {
+        cerror( "_Pragma operand contains tokens after the pragma line"
+                , NULL, 0L, NULL);
+        return  FALSE;
     }
     while (out > work_buf && (char_type[ out[-1] & UCHARMAX] & HSP))
         out--;
@@ -848,6 +859,10 @@ static void do_pragma_op( void)
                 return;
             }
             workp = de_stringize( cp2, work_buf);
+            if (! workp) {
+                put_seq( output, cp1);
+                return;
+            }
             while (char_type[ c = get_ch()] & HSP)
                 *cp1++ = c;
             if (c != ')') {         /* More than a string literal   */
@@ -894,25 +909,55 @@ static void put_seq(
 }
 
 static char *   de_stringize(
-    char *  in,                 /* Null terminated string literal   */
-    char *  out                             /* Output buffer        */
+    const char *    in,             /* Null terminated string literal */
+    char *          out
 )
 /*
- * Make token sequence from a string literal for _Pragma() operator.
+ * Make a token sequence for _Pragma. In C++17, support UTF prefixes
+ * and raw string literals as in Clang. Return NULL for an invalid operand.
  */
 {
-    char *  in_p;
-    int     c1, c;
+    const char *    end = in + strlen( in);
+    int             cplus17 = xcpp_mode == STD && cplus_val >= CPLUS17_VERSION;
 
-    in_p = in;
-    if (*in_p == 'L')
-        in_p++;                             /* Skip 'L' prefix      */
-    while ((c = *++in_p) != EOS) {
-        if (c == '\\' && ((c1 = *(in_p + 1), c1 == '\\') || c1 == '"'))
-            c = *++in_p;            /* "De-escape" escape sequence  */
-        *out++ = c;
+    if (*in == 'L' || (cplus17 && (*in == 'u' || *in == 'U'))) {
+        if (*in++ == 'u' && *in == '8')
+            in++;
     }
-    *--out = EOS;                   /* Remove the closing '"'       */
+    if (cplus17) {
+        if (end == in || *--end != '"')
+            return  NULL;               /* Reject a user-defined suffix. */
+        if (*in == 'R') {
+            const char *    open;
+            const char *    close;
+            size_t          delimiter_len;
+            size_t          len;
+
+            if (in[1] != '"' || (open = strchr( in + 2, '(')) == NULL)
+                return  NULL;
+            delimiter_len = open - (in + 2);
+            if (open >= end || (size_t) (end - open) < delimiter_len + 2)
+                return  NULL;
+            close = end - delimiter_len - 1;
+            if (*close != ')' || memcmp( in + 2, close + 1, delimiter_len))
+                return  NULL;
+            len = close - (open + 1);
+            memcpy( out, open + 1, len);
+            out[len] = EOS;
+            return  out + len;
+        }
+        if (*in != '"' || in >= end)
+            return  NULL;
+    } else {
+        end--;                          /* Ignore the last quote. */
+    }
+
+    while (++in < end) {
+        if (*in == '\\' && (in[1] == '\\' || in[1] == '"'))
+            in++;
+        *out++ = *in;
+    }
+    *out = EOS;
     return  out;
 }
 
