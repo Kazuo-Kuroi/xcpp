@@ -408,3 +408,41 @@ then
     printf 'Accepted macro-expanded __has_include outside a conditional directive.\n' >&2
     exit 1
 fi
+
+for expression in 'CALL(__has_include)' 'CALL(ALIAS)' 'CALL(ID(ALIAS))' \
+        'CALL(PASTE(__has_,include))' 'ID(__has_include)(<probe.h>)' \
+        '1 || CALL(__has_include)'; do
+    if "$xcpp" -P "$@" -I "$scratch/include" - >/dev/null 2>&1 <<INPUT
+#define CALL(op) op(<probe.h>)
+#define ALIAS __has_include
+#define ID(x) x
+#define PASTE(a,b) a##b
+#if $expression
+#endif
+INPUT
+    then
+        printf 'Accepted a bare __has_include macro argument in %s.\n' "$expression" >&2
+        exit 1
+    fi
+done
+
+actual=$("$xcpp" -P "$@" -I "$scratch/include" - <<'INPUT'
+#define ID(x) x
+#define ALIAS __has_include
+#define DISCARD(x) 1
+#define STR(x) #x
+#define JOIN(x) x##suffix
+#define __has_includesuffix 1
+#if !ID(__has_include(<probe.h>)) || !ID(ALIAS(<probe.h>))
+#error complete probes must survive argument expansion
+#endif
+#if !DISCARD(__has_include) || !JOIN(__has_include)
+#error discarded or pasted arguments must not be expanded
+#endif
+STR(__has_include)
+INPUT
+)
+if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != '"__has_include"' ]; then
+    printf 'Unexpected stringizing of __has_include.\n' >&2
+    exit 1
+fi

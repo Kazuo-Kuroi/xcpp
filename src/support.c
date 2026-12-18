@@ -491,6 +491,9 @@ int     get_unexpandable(
         if (token_type == OPE) {
             unget_string( work_buf, NULL);  /* Set again 'openum'   */
             scan_token( get_ch(), (workp = work_buf, &workp), work_end);
+        } else if (token_type == NAM) {
+            /* The diagnostic scan may have seen later identifiers. */
+            strcpy( identifier, work_buf);
         }
     }
 

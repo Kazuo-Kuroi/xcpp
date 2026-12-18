@@ -89,6 +89,7 @@ static void     dump_args( const char * why, int nargs, const char ** arglist);
                 /* Dump arguments list              */
 
 static int      rescan_level;           /* Times of macro rescan    */
+static const FILEINFO * argument_rescan; /* Innermost argument being expanded */
 
 static const char * const   macbuf_overflow
         = "Buffer overflow expanding macro \"%s\" at %.0ld\"%s\"";  /* _E_  */
@@ -300,6 +301,7 @@ static char *   expand_std(
     macro_line = src_line;                  /* Line number for diag */
     macro_name = defp->name;
     rescan_level = 0;
+    argument_rescan = NULL;
     expansion_line = line_col.presumed ? line_col.presumed : src_line;
     trace_macro = (xcpp_mode == STD) && (xcpp_debug & MACRO_CALL)
             && ! in_directive;
@@ -1854,6 +1856,25 @@ static char *   substitute(
     return  out;
 }
 
+static int  argument_has_include_paren( void)
+/*
+ * Look through nested replacement text without reading past the argument.
+ * In directives, rescanning adds no macro trace annotations.
+ */
+{
+    const FILEINFO *    file;
+    const char *        next;
+
+    for (file = infile; file && ! file->fp; file = file->parent) {
+        next = file->bptr;
+        while (char_type[ *next & UCHARMAX] & HSP)
+            next++;
+        if (*next != EOS || file == argument_rescan)
+            return  *next == '(';
+    }
+    return  FALSE;
+}
+
 static char *   rescan(
     const DEFBUF *  outer,          /* Outer macro just replacing   */
     const char *    in,             /* Sequences to be rescanned    */
@@ -1878,6 +1899,7 @@ static char *   rescan(
     char *  tp = NULL;              /* Temporary pointer into buffer*/
     char *  out_p = out;            /* Current output pointer       */
     FILEINFO *  file;       /* Input sequences stacked on a "file"  */
+    const FILEINFO * saved_argument = argument_rescan;
     DEFBUF *    inner;              /* Inner macro to replace       */
     int     c;                      /* First character of token     */
     int     token_type;
@@ -1901,6 +1923,8 @@ static char *   rescan(
     }
     file = unget_string( in, outer ? outer->name : NULL);
                                     /* Stack input on a "file"      */
+    if (! outer)
+        argument_rescan = file;
 
     while ((c = get_ch()), file == infile
         /* Rescanning is limited to the "file"  */
@@ -1943,6 +1967,16 @@ static char *   rescan(
             continue;
         }
         token_type = scan_token( c, (tp = out_p, &out_p), out_end);
+        if (xcpp_mode == STD && c == IN_SRC)
+            len = SOURCE_TOKEN_INDEXED ? IN_SRC_LEN : 1;
+        if (token_type == NAM && is_has_include( tp + len)) {
+            if (! in_directive)
+                cerror( "__has_include requires a conditional directive"
+                        , NULL, 0L, NULL);
+            else if (argument_rescan && ! argument_has_include_paren())
+                cerror( "__has_include requires an operand within the macro argument"
+                        , NULL, 0L, NULL);
+        }
 #if COMPILER == GNUC
         if (xcpp_mode == STD) {
             /* Pass stuff within defined() as they are, if in_directive */
@@ -1962,11 +1996,6 @@ static char *   rescan(
             }
         } 
 #endif
-        if (xcpp_mode == STD && c == IN_SRC)
-            len = SOURCE_TOKEN_INDEXED ? IN_SRC_LEN : 1;
-        if (! in_directive && token_type == NAM && is_has_include( tp + len))
-            cerror( "__has_include requires a conditional directive"
-                    , NULL, 0L, NULL);
         if (token_type == NAM && c != DEF_MAGIC 
                 && (inner = look_id( tp + len)) != NULL) {  /* A macro name */
             int     is_able;        /* Macro is not "blue-painted"  */
@@ -2086,6 +2115,7 @@ static char *   rescan(
             unget_ch();
         }
     }
+    argument_rescan = saved_argument;
     enable_repl( outer, TRUE);      /* Enable macro for later text  */
     if (xcpp_debug & EXPAND) {
         xcpp_fprintf( DBG, "rescan_level--%d (%s) "

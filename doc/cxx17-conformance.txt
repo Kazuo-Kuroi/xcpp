@@ -67,6 +67,8 @@ Section                         Regression evidence and open checks
                                 Tests cover macro-generated parentheses,
                                 trailing empty expansions, and literal
                                 header names followed by empty expansions.
+                                Argument expansion diagnoses a bare operator
+                                while preserving complete header probes.
                                 Relative and absolute paths cover parent
                                 directory components, repeated separators,
                                 and directory names ending in a dot.
