@@ -35,6 +35,10 @@ operator_available
 #define PATH probe.h
 #define WRAP(x) __has_include(x)
 #define NAME wrong
+#define EMPTY
+#define ERASE(x)
+#define LPAR (
+#define RPAR )
 
 #if !__has_include("local.h") || !__has_include(HEADER) || __has_include(<local.h>)
 #error quoted search must use the source directory
@@ -44,6 +48,15 @@ operator_available
 #endif
 #if !__has_include(<NAME.h>)
 #error a directly spelled header name must remain literal
+#endif
+#if !__has_include(HEADER EMPTY) || !__has_include(ANGLE ERASE(tokens))
+#error empty macro expansions must be allowed after the filename
+#endif
+#if !__has_include(<NAME.h> EMPTY) || !__has_include("local.h" EMPTY)
+#error directly spelled header names must stay literal
+#endif
+#if !__has_include LPAR HEADER RPAR || !__has_include EMPTY (ANGLE EMPTY)
+#error macro expansion must provide the preprocessing parentheses
 #endif
 #if !WRAP(HEADER) || WRAP("missing-header.h") || __has_include(<directory.h>)
 #error unexpected header availability
@@ -368,6 +381,17 @@ for operand in '()' '("")' '(123)' '(<probe.h)' '("probe.h" extra)' '(<probe.h>'
         exit 1
     fi
 done
+
+if "$xcpp" -P "$@" -I "$scratch/include" - >/dev/null 2>&1 <<'INPUT'
+#define ANGLE <probe.h>
+#define EXTRA stray
+#if 0 && __has_include(ANGLE EXTRA)
+#endif
+INPUT
+then
+    printf 'Accepted extra tokens after a header operand.\n' >&2
+    exit 1
+fi
 
 for input in '#define __has_include 0' '#undef __has_include' '__has_include(<probe.h>)'; do
     if printf '%s\n' "$input" | "$xcpp" -P "$@" - >/dev/null 2>&1; then

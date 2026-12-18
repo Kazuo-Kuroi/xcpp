@@ -502,28 +502,23 @@ static int  eval_has_include( void)
     int     c;
 
     c = skip_ws();
-    if (c != '(')
-        goto  bad_delimiter;
+    if (c != '('
+            && (get_unexpandable( c, FALSE) != OPE || openum != OP_LPA))
+        goto  bad_operand;
     c = skip_ws();
     if ((c == '<' || c == '"') && infile->fp) {
         const char *    close = header_name_end( infile->bptr, c);
 
         if (close) {
-            const char *    after = close + 1;
+            size_t  len = close - infile->bptr;
 
-            while (char_type[ *after & UCHARMAX] & HSP)
-                after++;
-            if (*after == ')') {
-                size_t  len = close - infile->bptr;
-
-                if (len >= PATHMAX)
-                    goto  bad_operand;
-                memcpy( header, infile->bptr, len);
-                header[ len] = EOS;
-                infile->bptr += len + 1;
-                quoted = c == '"';
-                goto  got_header;
-            }
+            if (len >= PATHMAX)
+                goto  bad_operand;
+            memcpy( header, infile->bptr, len);
+            header[ len] = EOS;
+            infile->bptr += len + 1;
+            quoted = c == '"';
+            goto  got_header;
         }
     }
 
@@ -565,14 +560,16 @@ static int  eval_has_include( void)
 
 got_header:
     c = skip_ws();
-    if (c != ')' || *header == EOS)
-        goto  bad_delimiter;
+    if (c != ')'
+            && (get_unexpandable( c, FALSE) != OPE || openum != OP_RPA))
+        goto  bad_operand;
+    if (macro_line == MACRO_ERROR)
+        return  OP_FAIL;
+    if (*header == EOS)
+        goto  bad_operand;
     ev.val = probe_include( header, quoted);
     return  VAL;
 
-bad_delimiter:
-    if (c == '\n')
-        unget_ch();
 bad_operand:
     cerror( "Invalid __has_include operand", NULL, 0L, NULL);
     return  OP_FAIL;
