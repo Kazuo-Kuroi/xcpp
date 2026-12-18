@@ -164,10 +164,11 @@ Section                         Regression evidence and open checks
                                 sequence and rejects raw-string filenames.
                                 Also checks __FILE__ and line-marker
                                 escaping, UTF-8 rendering of universal
-                                character names and byte values of hexadecimal
-                                and octal escapes in #line filenames, explicit
-                                names ending in // with GCC integration, hosted
-                                mode, and date and time macro spelling.
+                                character names and byte values of simple,
+                                hexadecimal, and octal escapes in #line
+                                filenames. It also checks explicit names ending
+                                in // with GCC integration, hosted mode, and
+                                date and time macro spelling.
                                 make check compares the default new alignment
                                 macro with the target compiler's spelling
                                 captured at configure time. GCC integration

@@ -495,10 +495,13 @@ static void sync_linenum( void)
 
 static char *  decode_line_filename( const char * name)
 /*
- * Render UCNs and numeric escapes in the presumed filename's literal spelling.
- * Preserve other escapes, including a doubled backslash.
+ * Render standard escapes and UCNs in the presumed filename's literal spelling.
  */
 {
+    static const char   simple_names[] = "abfnrtv'\"?\\";
+    static const char   simple_values[] = "\a\b\f\n\r\t\v'\"?\\";
+    const char *        simple;
+
     /* An octal escape such as \1 may be rendered as \001. */
     char *          spelling = xmalloc( strlen( name) * 2 + 1);
     char *          out = spelling;
@@ -552,19 +555,22 @@ static char *  decode_line_filename( const char * name)
             }
             if (value > 0x10FFFFUL || (value >= 0xD800UL && value <= 0xDFFFUL))
                 goto  invalid_ucn;
+        } else if (c && (simple = strchr( simple_names, c)) != NULL) {
+            value = (unsigned char) simple_values[ simple - simple_names];
+            name++;
         } else {
             *out++ = '\\';
-            if (c == '\\')
-                *out++ = *name++;
             continue;
         }
         if (numeric || value < 0x80UL) {
             if (value == '\\' || value == '"')
                 *out++ = '\\';
-            if (value == '\n') {
+            if (value == '\n' || value == '\r') {
                 *out++ = '\\';
-                *out++ = 'n';
-            } else if (value && iscntrl( (int) value)) {
+                *out++ = value == '\n' ? 'n' : 'r';
+            } else if (value && iscntrl( (int) value)
+                    && strchr( "\a\b\f\t\v", (int) value) == NULL) {
+                /* Keep internal macro markers out of the replacement. */
                 out += sprintf( out, "\\%03o", (unsigned) value);
             } else {
                 *out++ = (char) value;

@@ -699,6 +699,21 @@ reject_cpp17_input '#line 50 "bad\x.cpp"' "$@" -W0
 reject_cpp17_input '#line 50 "bad\x100.cpp"' "$@" -W0
 reject_cpp17_input '#line 50 "bad\400.cpp"' "$@" -W0
 
+actual=$("$xcpp" -P -W0 "$@" - <<'INPUT'
+#define SIMPLE_NAME "simple-\a\b\f\t\v-\n\r-\'\?\"\\.cpp"
+#define ID(x) x
+#line 150 SIMPLE_NAME
+ID(__FILE__)
+#line 160 "simple-\007\x08\014\x09\013-\012\015-\047\077\042\134.cpp"
+ID(__FILE__)
+INPUT
+)
+expected=$(printf '"simple-\007\010\014\011\013-\\n\\r-\047?\\"\\\\.cpp"')
+if [ "$actual" != "$(printf '%s\n%s' "$expected" "$expected")" ]; then
+    printf 'Unexpected simple escape handling in #line filenames:\n%s\n' "$actual" >&2
+    exit 1
+fi
+
 case "$(uname -s)" in
     Linux|Darwin|FreeBSD)
         scratch=$(mktemp -d)
