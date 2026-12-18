@@ -495,14 +495,15 @@ static void sync_linenum( void)
 
 static char *  decode_line_filename( const char * name)
 /*
- * Render UCNs as UTF-8 in the presumed filename's string-literal spelling.
- * Preserve other escapes, including a backslash escaped before u or U.
+ * Render UCNs and numeric escapes in the presumed filename's literal spelling.
+ * Preserve other escapes, including a doubled backslash.
  */
 {
-    char *          spelling = xmalloc( strlen( name) + 1);
+    /* An octal escape such as \1 may be rendered as \001. */
+    char *          spelling = xmalloc( strlen( name) * 2 + 1);
     char *          out = spelling;
     unsigned long   value;
-    int             c, digits;
+    int             c, digits, numeric;
 
     while ((c = (unsigned char) *name++) != EOS) {
 #if MBCHAR
@@ -515,24 +516,49 @@ static char *  decode_line_filename( const char * name)
             continue;
         }
 #endif
-        if (c != '\\' || (*name != 'u' && *name != 'U')) {
+        if (c != '\\') {
             *out++ = c;
-            if (c == '\\' && *name == '\\')
+            continue;
+        }
+        c = (unsigned char) *name;
+        numeric = c == 'x' || ('0' <= c && c <= '7');
+        value = 0;
+        if (numeric) {
+            if (c == 'x') {
+                if (! isxdigit( (unsigned char) *++name))
+                    goto  invalid_numeric;
+                while (isxdigit( (unsigned char) *name)) {
+                    c = (unsigned char) *name++;
+                    value = (value << 4) | (isdigit( c) ? c - '0'
+                            : tolower( c) - 'a' + 10);
+                    if (value > UCHARMAX)
+                        goto  invalid_numeric;
+                }
+            } else {
+                for (digits = 0; digits < 3 && '0' <= *name && *name <= '7';
+                        digits++)
+                    value = (value << 3) | (*name++ - '0');
+                if (value > UCHARMAX)
+                    goto  invalid_numeric;
+            }
+        } else if (c == 'u' || c == 'U') {
+            digits = *name++ == 'u' ? 4 : 8;
+            while (digits--) {
+                c = (unsigned char) *name++;
+                if (! isxdigit( c))
+                    goto  invalid_ucn;
+                value = (value << 4) | (isdigit( c) ? c - '0'
+                        : tolower( c) - 'a' + 10);
+            }
+            if (value > 0x10FFFFUL || (value >= 0xD800UL && value <= 0xDFFFUL))
+                goto  invalid_ucn;
+        } else {
+            *out++ = '\\';
+            if (c == '\\')
                 *out++ = *name++;
             continue;
         }
-        digits = *name++ == 'u' ? 4 : 8;
-        value = 0;
-        while (digits--) {
-            c = (unsigned char) *name++;
-            if (! isxdigit( c))
-                goto  invalid_ucn;
-            value = (value << 4) | (isdigit( c) ? c - '0'
-                    : tolower( c) - 'a' + 10);
-        }
-        if (value > 0x10FFFFUL || (value >= 0xD800UL && value <= 0xDFFFUL))
-            goto  invalid_ucn;
-        if (value < 0x80UL) {
+        if (numeric || value < 0x80UL) {
             if (value == '\\' || value == '"')
                 *out++ = '\\';
             if (value == '\n') {
@@ -560,6 +586,12 @@ static char *  decode_line_filename( const char * name)
     }
     *out = EOS;
     return  spelling;
+
+invalid_numeric:
+    cerror( "Invalid or out-of-range numeric escape in #line filename"
+            , NULL, 0L, NULL);
+    free( spelling);
+    return  NULL;
 
 invalid_ucn:
     cerror( "Invalid universal character name in #line filename"

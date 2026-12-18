@@ -658,16 +658,46 @@ if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; th
 fi
 
 actual=$("$xcpp" "$@" - <<'INPUT'
-#line 50 "caf\u00e9-\U0001F600//"
+#line 50 "\143af\u00e9-\U0001F600//"
 __FILE__
 INPUT
 )
 if ! printf '%s\n' "$actual" | grep -F ' 50 "café-😀//"' >/dev/null; then
-    printf 'Unexpected Unicode filename in line marker:\n%s\n' "$actual" >&2
+    printf 'Unexpected escape handling in line marker:\n%s\n' "$actual" >&2
     exit 1
 fi
 reject_cpp17_input '#line 50 "bad\U00110000.cpp"' "$@" -W0
 reject_cpp17_input '#line 50 "bad\uD800.cpp"' "$@" -W0
+
+actual=$("$xcpp" -P -W0 "$@" - <<'INPUT'
+#define FILE_NAME "fil\x000000000065-\141\1234.cpp"
+#define ID(x) x
+#line 100 FILE_NAME
+ID(__FILE__)
+#line 110 "delimiters-\x22-\134-\012.cpp"
+__FILE__
+#line 120 "literal-\\x65-\\141.cpp"
+__FILE__
+#line 130 "nul\x00-ignored.cpp"
+__FILE__
+#line 140 "utf8-\xC3\251-\351.cpp"
+ID(__FILE__)
+INPUT
+)
+expected=$(cat <<'OUTPUT'
+"file-aS4.cpp"
+"delimiters-\"-\\-\n.cpp"
+"literal-\\x65-\\141.cpp"
+"nul"
+OUTPUT
+printf '"utf8-\303\251-\351.cpp"\n')
+if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; then
+    printf 'Unexpected numeric escape handling in #line filenames:\n%s\n' "$actual" >&2
+    exit 1
+fi
+reject_cpp17_input '#line 50 "bad\x.cpp"' "$@" -W0
+reject_cpp17_input '#line 50 "bad\x100.cpp"' "$@" -W0
+reject_cpp17_input '#line 50 "bad\400.cpp"' "$@" -W0
 
 case "$(uname -s)" in
     Linux|Darwin|FreeBSD)
