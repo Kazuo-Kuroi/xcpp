@@ -446,3 +446,48 @@ if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != '"__has_include"'
     printf 'Unexpected stringizing of __has_include.\n' >&2
     exit 1
 fi
+
+mkdir "$scratch/include/nested-probe"
+printf '#define LITERAL_PROBE_HEADER 1\n' > \
+    "$scratch/include/nested-probe/__has_include(foo).h"
+"$xcpp" -P "$@" -I "$scratch/include" - >/dev/null <<'INPUT'
+#define QUOTED "nested-probe/__has_include(foo).h"
+#if !__has_include(<nested-probe/__has_include(foo).h>) || !__has_include(QUOTED)
+#error the operator spelling is allowed inside a header-name token
+#endif
+#include <nested-probe/__has_include(foo).h>
+#ifndef LITERAL_PROBE_HEADER
+#error expected direct inclusion of the literal header
+#endif
+#undef LITERAL_PROBE_HEADER
+#include QUOTED
+#ifndef LITERAL_PROBE_HEADER
+#error expected inclusion of the macro-expanded quoted header
+#endif
+INPUT
+
+for expression in 'ID(__has_include(<nested-probe/__has_include(foo).h>))' \
+        '__has_include(NESTED)' '__has_include(ALIASED)' \
+        '0 && __has_include(NESTED)'; do
+    if "$xcpp" -P "$@" -I "$scratch/include" - >/dev/null 2>&1 <<INPUT
+#define ID(x) x
+#define PROBE __has_include
+#define NESTED <nested-probe/__has_include(foo).h>
+#define ALIASED <nested-probe/PROBE(foo).h>
+#if $expression
+#endif
+INPUT
+    then
+        printf 'Accepted a nested __has_include token in %s.\n' "$expression" >&2
+        exit 1
+    fi
+done
+
+if "$xcpp" -P "$@" -I "$scratch/include" - >/dev/null 2>&1 <<'INPUT'
+#define HEADER <nested-probe/__has_include(foo).h>
+#include HEADER
+INPUT
+then
+    printf 'Accepted __has_include as an identifier in an expanded #include.\n' >&2
+    exit 1
+fi

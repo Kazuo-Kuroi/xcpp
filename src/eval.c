@@ -545,6 +545,11 @@ static int  eval_has_include( void)
             token_type = get_unexpandable( c, FALSE);
             if (token_type == NO_TOKEN)
                 goto  bad_operand;
+            if (token_type == NAM && is_has_include( identifier)) {
+                cerror( "__has_include cannot appear in a header operand"
+                        , NULL, 0L, NULL);
+                return  OP_FAIL;
+            }
             if (token_type == OPE && openum == OP_GT)
                 break;
             len = workp - work_buf;

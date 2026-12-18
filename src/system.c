@@ -3409,8 +3409,13 @@ int     do_include(
         hp = header;
         *hp = EOS;
         c = delim;
-        while (get_unexpandable( c, FALSE) != NO_TOKEN) {
+        while ((token_type = get_unexpandable( c, FALSE)) != NO_TOKEN) {
                                 /* Expand any macros in the line    */
+            if (cplus17 && token_type == NAM && is_has_include( identifier)) {
+                cerror( "__has_include cannot appear in a header operand"
+                        , NULL, 0L, NULL);
+                goto  syntax_error;
+            }
             if (workp - work_buf > header + PATHMAX - hp)
                 cfatal( toolong_fname, header, 0L, work_buf);
             hp = stpcpy( hp, work_buf);

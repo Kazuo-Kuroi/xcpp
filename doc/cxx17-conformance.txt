@@ -69,6 +69,10 @@ Section                         Regression evidence and open checks
                                 header names followed by empty expansions.
                                 Argument expansion diagnoses a bare operator
                                 while preserving complete header probes.
+                                In macro-expanded angle operands, #include
+                                and header probes reject __has_include as
+                                an identifier. The spelling remains valid
+                                inside a literal header-name token.
                                 Relative and absolute paths cover parent
                                 directory components, repeated separators,
                                 and directory names ending in a dot.
