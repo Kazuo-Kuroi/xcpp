@@ -21839,6 +21839,38 @@ fi
 { echo "$as_me:$LINENO: result: $xcpp_new_alignment" >&5
 echo "${ECHO_T}$xcpp_new_alignment" >&6; }
 
+{ echo "$as_me:$LINENO: checking for target C++17 capabilities" >&5
+echo $ECHO_N "checking for target C++17 capabilities... $ECHO_C" >&6; }
+xcpp_cxx17_capabilities=`$xcpp_target_cxx $CPPFLAGS $CXXFLAGS $arch_opt \
+    -std=c++17 -E -P -x c++ - 2>/dev/null <<'XCPP_CAPABILITIES_EOF'
+#if __cplusplus >= 201703L
+# if defined(__STDCPP_THREADS__) && __STDCPP_THREADS__ == 1
+threads
+# endif
+# if defined(__STDCPP_STRICT_POINTER_SAFETY__) && __STDCPP_STRICT_POINTER_SAFETY__ == 1
+strict_pointer_safety
+# endif
+#endif
+XCPP_CAPABILITIES_EOF
+` || xcpp_cxx17_capabilities=
+xcpp_cxx17_capabilities=`printf '%s' "$xcpp_cxx17_capabilities" | tr '\n' ' '`
+case " $xcpp_cxx17_capabilities " in
+    *" threads "*)
+        cat >>confdefs.h <<\_ACEOF
+#define XCPP_TARGET_THREADS 1
+_ACEOF
+        ;;
+esac
+case " $xcpp_cxx17_capabilities " in
+    *" strict_pointer_safety "*)
+        cat >>confdefs.h <<\_ACEOF
+#define XCPP_TARGET_STRICT_POINTER_SAFETY 1
+_ACEOF
+        ;;
+esac
+{ echo "$as_me:$LINENO: result: ${xcpp_cxx17_capabilities:-none}" >&5
+echo "${ECHO_T}${xcpp_cxx17_capabilities:-none}" >&6; }
+
 { echo "$as_me:$LINENO: checking for iconv source encoding conversion" >&5
 echo $ECHO_N "checking for iconv source encoding conversion... $ECHO_C" >&6; }
 xcpp_iconv=no

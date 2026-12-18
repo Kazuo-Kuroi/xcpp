@@ -174,7 +174,9 @@ Section                         Regression evidence and open checks
                                 captured at configure time. GCC integration
                                 imports the installed architecture's spelling.
                                 Targets without a working probe leave it
-                                undefined.
+                                undefined. C++17 also mirrors the target's
+                                conditional __STDCPP_THREADS__ and
+                                __STDCPP_STRICT_POINTER_SAFETY__ macros.
 [cpp.error], [cpp.pragma],      cxx17_test.sh checks active #error, the null
 [cpp.pragma.op], [cpp.null]     directive, and macro-generated _Pragma with
                                 escaped quotes. Destringized pragma operands

@@ -753,6 +753,27 @@ if [ "${XCPP_EXPECT_NEW_ALIGNMENT+x}" = x ]; then
     fi
 fi
 
+check_capability_macro()
+{
+    macro=$1
+    expected=${2:-$macro}
+    shift 2
+    actual=$(printf '%s\n' "$macro" | "$xcpp" -P "$@" -)
+    if [ "$(printf '%s' "$actual" | tr -d '[:space:]')" != "$expected" ]; then
+        printf '%s: expected %s from target probe, got %s.\n' \
+            "$macro" "$expected" "$actual" >&2
+        exit 1
+    fi
+}
+
+if [ "${XCPP_EXPECT_THREADS+x}" = x ]; then
+    check_capability_macro __STDCPP_THREADS__ "$XCPP_EXPECT_THREADS" "$@"
+fi
+if [ "${XCPP_EXPECT_STRICT_POINTER_SAFETY+x}" = x ]; then
+    check_capability_macro __STDCPP_STRICT_POINTER_SAFETY__ \
+        "$XCPP_EXPECT_STRICT_POINTER_SAFETY" "$@"
+fi
+
 (
     scratch=$(mktemp -d)
     trap 'rm -rf "$scratch"' EXIT

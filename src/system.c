@@ -2208,6 +2208,18 @@ void    init_sys_macro( void)
         look_and_install( "__STDCPP_DEFAULT_NEW_ALIGNMENT__", DEF_NOARGS_PREDEF
                 , null, XCPP_DEFAULT_NEW_ALIGNMENT);
 #endif
+#ifdef XCPP_TARGET_THREADS
+    if (cplus_val >= CPLUS17_VERSION && str_eq( arch, CPU)
+            && ! look_id( "__STDCPP_THREADS__"))
+        look_and_install( "__STDCPP_THREADS__", DEF_NOARGS_PREDEF
+                , null, "1");
+#endif
+#ifdef XCPP_TARGET_STRICT_POINTER_SAFETY
+    if (cplus_val >= CPLUS17_VERSION && str_eq( arch, CPU)
+            && ! look_id( "__STDCPP_STRICT_POINTER_SAFETY__"))
+        look_and_install( "__STDCPP_STRICT_POINTER_SAFETY__", DEF_NOARGS_PREDEF
+                , null, "1");
+#endif
     undef_macros();             /* Undefine macros specified by -U  */
     if (xcpp_debug & MACRO_CALL)
         dump_def( FALSE, TRUE);     /* Finally putout current macro names   */

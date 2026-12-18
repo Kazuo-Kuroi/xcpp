@@ -768,6 +768,34 @@ else
     AC_MSG_RESULT( [unavailable])
 fi
 
+AC_MSG_CHECKING( [for target C++17 capabilities])
+xcpp_cxx17_capabilities=`$xcpp_target_cxx $CPPFLAGS $CXXFLAGS $arch_opt \
+    -std=c++17 -E -P -x c++ - 2>/dev/null <<'XCPP_CAPABILITIES_EOF'
+#if __cplusplus >= 201703L
+# if defined(__STDCPP_THREADS__) && __STDCPP_THREADS__ == 1
+threads
+# endif
+# if defined(__STDCPP_STRICT_POINTER_SAFETY__) && __STDCPP_STRICT_POINTER_SAFETY__ == 1
+strict_pointer_safety
+# endif
+#endif
+XCPP_CAPABILITIES_EOF
+` || xcpp_cxx17_capabilities=
+xcpp_cxx17_capabilities=`printf '%s' "$xcpp_cxx17_capabilities" | tr '\n' ' '`
+case " $xcpp_cxx17_capabilities " in
+    *" threads "*)
+        AC_DEFINE( [XCPP_TARGET_THREADS], [1],
+            [Define if the target C++17 implementation supports multiple threads of execution.])
+        ;;
+esac
+case " $xcpp_cxx17_capabilities " in
+    *" strict_pointer_safety "*)
+        AC_DEFINE( [XCPP_TARGET_STRICT_POINTER_SAFETY], [1],
+            [Define if the target C++17 implementation has strict pointer safety.])
+        ;;
+esac
+AC_MSG_RESULT( [${xcpp_cxx17_capabilities:-none}])
+
 AC_MSG_CHECKING( [for iconv source encoding conversion])
 xcpp_iconv=no
 cat >conftest.c <<'XCPP_ICONV_EOF'

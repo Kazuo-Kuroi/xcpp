@@ -239,3 +239,9 @@
 
 /* Define if iconv is available. */
 #undef XCPP_HAVE_ICONV
+
+/* Define if the target C++17 implementation supports multiple threads of execution. */
+#undef XCPP_TARGET_THREADS
+
+/* Define if the target C++17 implementation has strict pointer safety. */
+#undef XCPP_TARGET_STRICT_POINTER_SAFETY
