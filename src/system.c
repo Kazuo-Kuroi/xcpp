@@ -230,7 +230,7 @@ static void     do_once( const char * fullname);
                 /* Process #pragma once             */
 static int      included( const char * fullname);
                 /* The file has been once included? */
-static void     push_or_pop( int direction);
+static void     push_or_pop( int save, int strict);
                 /* Push or pop a macro definition   */
 static int      do_prestd_directive( void);
                 /* Process pre-Standard directives  */
@@ -4632,9 +4632,6 @@ static int  is_junk( void)
     }
 }
 
-#define PUSH    1
-#define POP    -1
-
 #define __SETLOCALE     1       /* #pragma __setlocale( "encoding") */
 #define SETLOCALE       2       /* #pragma setlocale( "encoding")   */
 
@@ -4754,9 +4751,9 @@ void    do_pragma( void)
                                         /* #pragma XCPP warning     */
             cwarn( infile->buffer, NULL, 0L, NULL);
         } else if (str_eq( identifier, "push_macro")) {
-            push_or_pop( PUSH);         /* #pragma XCPP push_macro  */
+            push_or_pop( TRUE, FALSE);  /* #pragma XCPP push_macro  */
         } else if (str_eq( identifier, "pop_macro")) {
-            push_or_pop( POP);          /* #pragma XCPP pop_macro   */
+            push_or_pop( FALSE, FALSE);   /* #pragma XCPP pop_macro   */
         } else if (str_eq( identifier, "debug")) {
             do_debug( TRUE);            /* #pragma XCPP debug       */
         } else if (str_eq( identifier, "end_debug")) {
@@ -4814,14 +4811,12 @@ void    do_pragma( void)
         }
 #endif
 
-#if COMPILER == MSC
-    } else if (str_eq( identifier, "push_macro")) {
-        push_or_pop( PUSH);
+    } else if ((COMPILER == MSC || cplus_val >= CPLUS17_VERSION)
+            && (str_eq( identifier, "push_macro")
+                || str_eq( identifier, "pop_macro"))) {
+        push_or_pop( str_eq( identifier, "push_macro")
+                , cplus_val >= CPLUS17_VERSION);
         goto  skip_nl;
-    } else if (str_eq( identifier, "pop_macro")) {
-        push_or_pop( POP);
-        goto  skip_nl;
-#endif
 
 #if COMPILER == LCC
     } else if (str_eq( identifier, "optimize")
@@ -4908,91 +4903,49 @@ static int  included(
     return  FALSE;                          /* Not yet included     */
 }
 
-static void push_or_pop(
-    int     direction
-)
-/* Process #pragma XCPP push_macro( "MACRO"),
- * #pragma XCPP pop_macro( "MACRO") for other compilers than Visual C,
- * and #pragma push_macro( "MACRO"), #pragma pop_macro( "MACRO") for Visual C.
- * Note:1. "push" count is set in defp->push.
- *      2. pushed definitions are inserted immediatly after the current
- *          definition of the same name.
- *      3. the definitions of a same name macro can be pushed multiple times.
+static void push_or_pop( int save, int strict)
+/*
+ * Parse the macro name for the qualified or unqualified stack pragma.
  */
 {
     char *          tp;
-    DEFBUF **       prevp;
-    DEFBUF *        defp;
-    DEFBUF *        dp;
-    int             cmp;
     size_t          s_name;
+    int             c;
 
-    if (skip_ws() == '('
-            && scan_token( skip_ws(), (tp = work_buf, &tp), work_end) == STR
-            && skip_ws() == ')') {          /* Correct syntax       */
-
-        if (is_junk())
-            return;
-        s_name = strlen( work_buf) - 2;
-        if (s_name > IDMAX_BYTES) {
-            cerror( "Macro name in pragma is too long", NULL, 0L, NULL);
-            return;
-        }
-        *(work_buf + s_name + 1) = '\0';
-        memcpy( identifier, work_buf + 1, s_name + 1);
-                                            /* Remove enclosing '"' */
-        prevp = look_prev( identifier, &cmp);
-        if (cmp == 0) { /* Current definition or pushed definition exists   */
-            defp = *prevp;
-            if (direction == PUSH) {/* #pragma push_macro( "MACRO") */
-                if (defp->push) {           /* No current definition*/
-                    if (warn_level & 1)
-                        cwarn( "\"%s\" is already pushed"   /* _W1_ */
-                                , identifier, 0L, NULL);
-                    return;
-                }
-                /* Else the current definition exists.  Push it     */
-                dp = (DEFBUF *) xmalloc( defp->size);
-                memcpy( dp, defp, defp->size);
-                dp->parmnames = (char *) dp + (defp->parmnames - (char *) defp);
-                dp->repl = (char *) dp + (defp->repl - (char *) defp);
-                dp->parmrefs = (char *) dp + (defp->parmrefs - (char *) defp);
-                dp->link = *prevp;          /* Insert to linked-list*/
-                *prevp = dp;                /*      the pushed def  */
-                prevp = &dp->link;          /* Next link to search  */
-            } else {                /* #pragma pop_macro( "MACRO")  */
-                if (defp->push == 0) {      /* Current definition   */
-                    if (defp->link == NULL
-                            || compare_macro_name( defp->link, identifier) != 0) {
-                        if (warn_level & 1)
-                            cwarn( "\"%s\" has not been pushed"     /* _W1_ */
-                                    , identifier, 0L, NULL);
-                        return;
-                    } else {
-                        *prevp = defp->link;
-                                /* Link the previous and the next   */
-                        free( defp);
-                            /* Delete the definition to enable popped def   */
-                    }
-                }   /* Else no current definition exists    */
-            }
-            while ((defp = *prevp) != NULL) {
-                /* Increment or decrement "push" count of all pushed defs   */
-                if (compare_macro_name( defp, identifier) != 0)
-                    break;
-                defp->push += direction;        /* Increment or decrement   */
-                prevp = &defp->link;
-            }
-        } else {    /* No current definition nor pushed definition  */
-            if (warn_level & 1)
-                cwarn( "\"%s\" has not been defined"        /* _W1_ */
-                        , identifier, 0L, NULL);
-        }
-    } else {        /* Wrong syntax */
-        if (warn_level & 1)
-            cwarn( "Bad %s syntax", direction == PUSH       /* _W1_ */
-                    ? "push_macro" : "pop_macro", 0L, NULL);
+    if ((c = skip_ws()) != '(')
+        goto  bad_syntax;
+    if ((c = skip_ws()) == '\n'
+            || scan_token( c, (tp = work_buf, &tp), work_end) != STR
+            || (strict && (work_buf[0] != '"' || tp[-1] != '"')))
+        goto  bad_syntax;
+    if ((c = skip_ws()) != ')')
+        goto  bad_syntax;
+    if (strict) {
+        if (skip_ws() != '\n')
+            goto  bad_syntax;
+        unget_ch();
+    } else if (is_junk()) {
+        return;                         /* Already diagnosed. */
     }
+
+    s_name = strlen( work_buf) - 2;
+    if (s_name > IDMAX_BYTES) {
+        cerror( "Macro name in pragma is too long", NULL, 0L, NULL);
+        return;
+    }
+    work_buf[s_name + 1] = EOS;
+    save_or_restore_macro( work_buf + 1, save);
+    return;
+
+bad_syntax:
+    if (c == '\n')
+        unget_ch();
+    if (strict)
+        cerror( "Bad %s syntax", save ? "push_macro" : "pop_macro"
+                , 0L, NULL);
+    else if (warn_level & 1)
+        cwarn( "Bad %s syntax", save ? "push_macro" : "pop_macro"
+                , 0L, NULL);
 }
 
 static void do_asm(

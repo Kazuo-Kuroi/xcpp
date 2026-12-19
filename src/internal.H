@@ -227,7 +227,7 @@ typedef struct defbuf {
         char *          parmnames;  /* -> Parameter names catenated by ','  */
         char *          repl;       /* Pointer to replacement text  */
         char *          parmrefs;   /* Parameter spellings in replacement text */
-        size_t          size;       /* Size of this allocation      */
+        size_t          size;       /* Allocation size, 0 for saved undefined */
         const char *    fname;      /* Macro is defined in the source file  */
         long            mline;      /*          at the line.        */
         char            push;       /* Push level indicator         */
@@ -441,6 +441,7 @@ extern DEFBUF * install_macro( const char * name, int numargs
         , const char * parmnames, const char * repl, const char * parmrefs
         , DEFBUF ** prevp, int cmp, int predefine);
                 /* Install a def to symbol table*/
+extern void     save_or_restore_macro( const char * name, int save);
 extern int      undefine( const char * name);
                 /* Delete from symbol table     */
 extern void     dump_a_def( const char * why, const DEFBUF * dp, int newdef

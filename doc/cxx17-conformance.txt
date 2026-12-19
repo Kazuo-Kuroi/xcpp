@@ -225,12 +225,12 @@ for the macro-generated case.
 Related comparisons
 -------------------
 
-- GCC and Clang both apply unqualified push_macro and pop_macro during
-  preprocessing. In a standalone xcpp build these pragmas pass through.
-  After a push of VALUE=1, a redefinition to VALUE=2, and a pop, a later VALUE
-  expands to 1 in GCC and Clang and to 2 in xcpp. The XCPP-prefixed macro
-  stack is covered separately. Unqualified pragmas are a compiler
-  compatibility gap.
+- C++17 mode processes unqualified push_macro and pop_macro in #pragma
+  and _Pragma. It restores defined and undefined states, with nested saves
+  tested alongside the XCPP-prefixed forms. GCC and Clang agree on the
+  literal-name form and differ on whether to expand a macro to get the name.
+  xcpp uses the literal-name form and applies its Unicode identifier
+  equivalence when looking up the name.
 - GCC and Clang reject parenthesized commas and commas in the middle operand
   of ?: with -pedantic-errors. xcpp accepts these under the C++17 expression
   grammar. CWG 3017 and 1436 track the underlying wording questions.

@@ -314,6 +314,42 @@ fi
 #endif
 INPUT
 
+actual=$("$xcpp" -P "$@" - <<'INPUT'
+#define VALUE(x) x + 1
+#pragma push_macro("VALUE")
+#undef VALUE
+_Pragma("push_macro(\"VALUE\")")
+#pragma push_macro("VALUE")
+#define VALUE 9
+#pragma pop_macro("VALUE")
+#ifdef VALUE
+#error first pop must restore the undefined state
+#endif
+#pragma pop_macro("VALUE")
+#ifdef VALUE
+#error second pop must restore the undefined state
+#endif
+#define VALUE 17
+#define RESTORE _Pragma("pop_macro(\"VALUE\")")
+#define ID(x) x
+ID(RESTORE VALUE)
+VALUE(4)
+#pragma pop_macro("UNMATCHED")
+INPUT
+)
+if [ "$(printf '%s\n' "$actual" | awk 'NF {$1=$1; print}')" != "$(printf '17\n4 + 1')" ]; then
+    printf 'Unexpected native macro-stack output:\n%s\n' "$actual" >&2
+    exit 1
+fi
+
+if "$xcpp" -P -W0 "$@" - >/dev/null 2>&1 <<'INPUT'
+#pragma push_macro("VALUE" "EXTRA")
+INPUT
+then
+    printf 'Accepted malformed push_macro.\n' >&2
+    exit 1
+fi
+
 actual=$(awk 'BEGIN {
     for (i = 1; i <= 255; i++) {
         parameters = parameters (i == 1 ? "" : ",") "p" i

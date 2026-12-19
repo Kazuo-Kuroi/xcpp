@@ -1681,9 +1681,11 @@ DEFBUF *    install_macro(
     DEFBUF *    dp;
     DEFBUF *    defp;
     size_t      s_name, s_parmnames, s_repl, s_parmrefs, size;
+    int         new_definition;
 
     defp = *prevp;                  /* Old definition, if cmp == 0  */
-    if (cmp == 0 && defp->nargs < DEF_NOARGS - 1)
+    new_definition = cmp || (standard && defp->push);
+    if (! new_definition && defp->nargs < DEF_NOARGS - 1)
         return  NULL;                       /* Standard predefined  */
     if (parmnames == NULL || repl == NULL || (predefine && numargs > 0)
             || (predefine && predefine != DEF_NOARGS_PREDEF
@@ -1702,7 +1704,7 @@ DEFBUF *    install_macro(
     dp = (DEFBUF *) xmalloc( size);
     dp->size = size;
     dp->name_encoding = mbchar;
-    if (cmp || (standard && (*prevp)->push)) {  /* New definition   */
+    if (new_definition) {  /* New definition   */
         dp->link = defp;                /* Insert to linked list    */
         *prevp = dp;
     } else {                            /* Redefinition             */
@@ -1723,7 +1725,7 @@ DEFBUF *    install_macro(
     /* Remember where the macro is defined  */
     dp->fname = cur_fullname;   /* Full-path-list of current file   */
     dp->mline = src_line;
-    if (standard && cmp && ++num_of_macro == std_limits.n_macro + 1
+    if (standard && new_definition && ++num_of_macro == std_limits.n_macro + 1
             && std_limits.n_macro && (warn_level & 4))
         /* '&& std_limits.n_macro' to avoid warning before initialization   */
         cwarn( "More than %.0s%ld macros defined"           /* _W4_ */
@@ -1761,6 +1763,68 @@ int undefine(
     if (standard)
         num_of_macro--;
     return  TRUE;
+}
+
+void save_or_restore_macro( const char * name, int save)
+/*
+ * Keep saved states immediately after the active definition, if any.
+ * A saved state with size zero represents an undefined macro.
+ */
+{
+    DEFBUF **   slot;
+    DEFBUF *    active;
+    DEFBUF *    saved;
+    int         cmp;
+    int         cplus17 = cplus_val >= CPLUS17_VERSION;
+
+    slot = look_prev( name, &cmp);
+    active = cmp == 0 && ! (*slot)->push ? *slot : NULL;
+    if (save) {
+        if (active) {
+            saved = (DEFBUF *) xmalloc( active->size);
+            memcpy( saved, active, active->size);
+            saved->parmnames = (char *) saved
+                    + (active->parmnames - (char *) active);
+            saved->repl = (char *) saved + (active->repl - (char *) active);
+            saved->parmrefs = (char *) saved
+                    + (active->parmrefs - (char *) active);
+            slot = &active->link;
+        } else if (cplus17) {
+            saved = (DEFBUF *) xmalloc( sizeof (DEFBUF) + strlen( name));
+            memset( saved, 0, sizeof (DEFBUF));
+            saved->name_encoding = mbchar;
+            strcpy( saved->name, name);
+        } else {
+            if (warn_level & 1)
+                cwarn( cmp ? "\"%s\" has not been defined" : "\"%s\" is already pushed"
+                        , name, 0L, NULL);
+            return;
+        }
+        saved->push = TRUE;
+        saved->link = *slot;
+        *slot = saved;
+        return;
+    }
+
+    saved = active ? active->link : *slot;
+    if (cmp || ! saved || compare_macro_name( saved, name) != 0) {
+        if (warn_level & 1)
+            cwarn( cmp ? "\"%s\" has not been defined" : "\"%s\" has not been pushed"
+                    , name, 0L, NULL);
+        return;
+    }
+    if (active) {
+        free( active);
+        num_of_macro--;
+    }
+    if (saved->size) {
+        saved->push = FALSE;
+        *slot = saved;
+        num_of_macro++;
+    } else {
+        *slot = saved->link;
+        free( saved);
+    }
 }
 
 static void dump_repl( 
@@ -1872,6 +1936,8 @@ void    dump_a_def(
     int     gcc2_va = FALSE;                /* GCC2-spec variadic   */
     int     i;
 
+    if (! dp->size)
+        return;                             /* Saved undefined state */
     if (standard && numargs == DEF_PRAGMA)  /* _Pragma pseudo-macro */
         return;
     if ((numargs < CAN_REDEF) || (standard && dp->push))
@@ -1955,6 +2021,8 @@ void    dump_def(
     for (symp = symtab; symp < &symtab[ SBSIZE]; symp++) {
         if ((dp = *symp) != NULL) {
             do {
+                if (! dp->size)
+                    continue;               /* Saved undefined state */
                 if (K_opt)
                     xcpp_fprintf( OUT, "/*m%s*/\n", dp->name);
                 else
