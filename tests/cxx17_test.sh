@@ -793,6 +793,49 @@ if [ "$(printf '%s\n' "$actual" | sed -e '/^[[:space:]]*$/d' -e 's/^head  */head
     exit 1
 fi
 
+(
+    pragma_diag=$(mktemp)
+    trap 'rm -f "$pragma_diag"' EXIT
+
+    for context in source macro conditional; do
+        case "$context" in
+            source) check='left _Pragma("pop_macro(\"VALUE\")", _Pragma("pop_macro(\"VALUE\")")) right
+unchanged VALUE' ;;
+            macro) check='left BAD right
+unchanged VALUE' ;;
+            conditional) check='#if BAD == 2
+unchanged VALUE
+#endif' ;;
+        esac
+        if actual=$("$xcpp" -P -W0 "$@" - 2>"$pragma_diag" <<INPUT
+#define VALUE 1
+#pragma push_macro("VALUE")
+#undef VALUE
+#define VALUE 2
+#define BAD _Pragma("pop_macro(\\"VALUE\\")", "extra") VALUE
+$check
+_Pragma("pop_macro(\\"VALUE\\")")
+restored VALUE
+INPUT
+            ); then
+            printf 'Accepted malformed _Pragma in %s.\n' "$context" >&2
+            exit 1
+        fi
+        expected=$(printf 'unchanged 2\nrestored 1')
+        case "$context" in
+            source) expected=$(printf 'left right\n%s' "$expected") ;;
+            macro) expected=$(printf 'left 2 right\n%s' "$expected") ;;
+        esac
+        if ! grep -Fq '_Pragma requires exactly one argument' "$pragma_diag" ||
+                [ "$(printf '%s\n' "$actual" | awk 'NF {$1=$1; print}')" != "$expected" ]; then
+            printf 'Unexpected _Pragma recovery in %s:\n%s\n' "$context" "$actual" >&2
+            cat "$pragma_diag" >&2
+            exit 1
+        fi
+    done
+)
+reject_cpp17_input '_Pragma()' "$@" -W0
+
 for input in '#pragma message(__has_include)' \
         '#pragma message(__has_include("probe.h"))' \
         '#pragma message(ALIAS)' \

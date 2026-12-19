@@ -42,6 +42,7 @@
 #endif
 
 #define ARG_ERROR   (-255)
+#define ARG_INVALID_PRAGMA  (-254)   /* Complete call with wrong arity */
 #define CERROR      1
 #define CWARN       2
 
@@ -754,10 +755,15 @@ static char *   replace(
         arglist[ 0] = xmalloc( (size_t) (NMACWORK + IDMAX_BYTES * 2));
                             /* Note: arglist[ n] may be reallocated */
                             /*   and re-written by collect_args()   */
-        if ((num_args = collect_args( defp, arglist, m_num)) == ARG_ERROR) {
-            free( arglist[ 0]);             /* Syntax error         */
+        num_args = collect_args( defp, arglist, m_num);
+        if (num_args == ARG_ERROR || num_args == ARG_INVALID_PRAGMA) {
+            free( arglist[ 0]);
             free( arglist);
-            return  NULL;
+            if (num_args == ARG_ERROR)
+                return  NULL;
+            *cur_out++ = TOK_SEP;           /* Remove the invalid call. */
+            *cur_out = EOS;
+            return  cur_out;
         }
         if (enable_trace_macro) {
             /* Save the arglist for later informations  */
@@ -2482,8 +2488,9 @@ static int  collect_args(
  *   Collect the actual arguments for the macro, checking for correct number
  * of arguments.
  *   Variable arguments (on Standard modes) are read as a merged argument.
- *   Return number of real arguments, or ARG_ERROR on error of unterminated
- * macro.
+ *   Return the number of actual arguments, ARG_ERROR for an unterminated
+ *   invocation or ARG_INVALID_PRAGMA for a complete C++17 _Pragma call
+ *   with the wrong number of arguments.
  *   collect_args() may read over to the next line unless 'in_directive' is
  * set to TRUE.
  *   collect_args() may read over into file->parent to complete a macro call
@@ -2614,6 +2621,14 @@ static int  collect_args(
         }
         more_to_come = (c == ',');
     }                                   /* Collected all arguments  */
+
+    if (defp->nargs == DEF_PRAGMA && xcpp_mode == STD
+            && cplus_val >= CPLUS17_VERSION && nargs != 1) {
+        diag_macro( CERROR, "_Pragma requires exactly one argument"
+                , NULL, 0L, NULL, defp, NULL);
+        nargs = ARG_INVALID_PRAGMA;
+        goto  arg_ret;
+    }
 
     if (nargs == 0 && args == 1) {      /* Only and empty argument  */
         if (warn_level & 2)
