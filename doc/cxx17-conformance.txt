@@ -215,12 +215,17 @@ within the same phase.
 
 On x86_64 Linux with -std=c++17 -pedantic-errors, GCC 14.3.1 rejects both
 direct and macro-generated _Pragma in active #if and #elif conditions.
-Clang 22.1.8 executes the pragma before evaluating the surviving expression,
-even when it appears in a short-circuited operand. xcpp currently diagnoses
-these active uses, following GCC's documented placement policy. All three
-skip the pragma when the entire group or #elif condition is skipped. Record
-conditional placement as an open conformance question, with stronger wording
-for the macro-generated case.
+Clang 22.1.8 executes the pragma before evaluating the surviving expression.
+xcpp now processes the macro-generated case under [cpp.rescan]/3, including
+within short-circuited operands of active conditions and during header-probe
+operand expansion. It diagnoses a directly
+written invocation. All three skip the pragma when the entire group or #elif
+condition is skipped.
+
+xcpp finishes expanding a replacement list before running its pragmas.
+A pop_macro can therefore affect the next macro read from the source but does
+not change a value already expanded in the same replacement list. Clang
+can apply the change during expansion of that list.
 
 Related comparisons
 -------------------

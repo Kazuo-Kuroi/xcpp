@@ -491,3 +491,26 @@ then
     printf 'Accepted __has_include as an identifier in an expanded #include.\n' >&2
     exit 1
 fi
+
+actual=$("$xcpp" -P -W0 "$@" -I "$scratch/include" - <<'INPUT'
+#define NOTE(text) _Pragma(#text)
+#define HEADER "probe.h"
+#if __has_include(NOTE(message("before header")) HEADER)
+before_header
+#endif
+#if __has_include(<probe.h> NOTE(message("after header")))
+after_header
+#endif
+INPUT
+)
+expected=$(cat <<'OUTPUT'
+#pragma message("before header")
+before_header
+#pragma message("after header")
+after_header
+OUTPUT
+)
+if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; then
+    printf 'Unexpected pragma expansion in header probe operands:\n%s\n' "$actual" >&2
+    exit 1
+fi

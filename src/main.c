@@ -815,6 +815,62 @@ static int  remove_pragma_comments( void)
     return  TRUE;
 }
 
+static int run_pragma_text( char * end)
+/*
+ * Tokenize and execute the text produced by destringizing one operand.
+ */
+{
+    int     valid;
+
+    strcpy( end, "\n");
+    unget_string( work_buf, NULL);
+    valid = xcpp_mode != STD || cplus_val < CPLUS17_VERSION
+            || remove_pragma_comments();
+    if (valid)
+        do_pragma();
+    infile->bptr += strlen( infile->bptr);
+    return  valid;
+}
+
+int execute_conditional_pragma( void)
+/*
+ * Execute the _Pragma invocation at the head of a macro expansion in
+ * a controlling expression. is_macro() has already looked ahead to '('.
+ */
+{
+    int     c;
+    int     token_type;
+
+    skip_ws();                          /* Skip '(' */
+    c = skip_ws();
+    if (c == '\n') {
+        unget_ch();
+        goto  bad_operand;
+    }
+    token_type = scan_token( c, (workp = work_buf, &workp), work_end);
+    if (token_type == STR || token_type == WSTR) {
+        workp = de_stringize( work_buf, work_buf);
+        if (workp) {
+            c = skip_ws();
+            if (c == ')') {
+                int     saved_in_include = in_include;
+                int     valid;
+
+                in_include = FALSE;
+                valid = run_pragma_text( workp);
+                in_include = saved_in_include;
+                return  valid;
+            }
+            if (c == '\n')
+                unget_ch();
+        }
+    }
+
+bad_operand:
+    cerror( "Operand of _Pragma() is not a string literal", NULL, 0L, NULL);
+    return  FALSE;
+}
+
 static void do_pragma_op( void)
 /*
  * Execute the _Pragma() operator contained in an expanded macro.
@@ -870,12 +926,7 @@ static void do_pragma_op( void)
                 put_seq( output, cp1);
                 return;
             }
-            strcpy( workp, "\n");       /* Terminate with <newline> */
-            unget_string( work_buf, NULL);
-            if (xcpp_mode != STD || cplus_val < CPLUS17_VERSION
-                    || remove_pragma_comments())
-                do_pragma();            /* Do the #pragma "line"    */
-            infile->bptr += strlen( infile->bptr);      /* Clear sequence   */
+            run_pragma_text( workp);
             cp1 = out_ptr = output;     /* From the top of buffer   */
             prev = FALSE;
         } else {                        /* Not pragma sequence      */
@@ -942,7 +993,7 @@ static char *   de_stringize(
             if (*close != ')' || memcmp( in + 2, close + 1, delimiter_len))
                 return  NULL;
             len = close - (open + 1);
-            memcpy( out, open + 1, len);
+            memmove( out, open + 1, len);
             out[len] = EOS;
             return  out + len;
         }

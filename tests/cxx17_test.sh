@@ -630,6 +630,69 @@ if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; th
 fi
 reject_cpp17_input '_Pragma("/* unterminated")' "$@"
 
+actual=$("$xcpp" -P -W0 "$@" - <<'INPUT'
+#define NOTE(text) _Pragma(#text)
+#if NOTE(message("active if")) 1
+if_branch
+#endif
+#if 0
+#elif NOTE(message("active elif")) 1
+elif_branch
+#elif NOTE(message("skipped elif")) 1
+#error wrong branch
+#endif
+#if 0
+# if NOTE(message("skipped group")) 1
+# endif
+#endif
+#if 1 || (NOTE(message("short circuit")) 0)
+short_circuit_branch
+#endif
+#define PRAGMA _Pragma
+#if PRAGMA("message(\"macro alias\")") 1
+alias_branch
+#endif
+
+#define VALUE 1
+#pragma push_macro("VALUE")
+#undef VALUE
+#define VALUE 2
+#define RESTORE _Pragma("pop_macro(\"VALUE\")")
+#if RESTORE VALUE != 1
+#error pragma must run before the next macro is read
+#endif
+#pragma push_macro("RESTORE_SELF")
+#define RESTORE_SELF _Pragma("pop_macro(\"RESTORE_SELF\")") 1
+#if !RESTORE_SELF
+#error pragma must leave the rest of its expansion available
+#endif
+#ifdef RESTORE_SELF
+#error pragma did not restore the undefined state
+#endif
+INPUT
+)
+expected=$(cat <<'OUTPUT'
+#pragma message("active if")
+if_branch
+#pragma message("active elif")
+elif_branch
+#pragma message("short circuit")
+short_circuit_branch
+#pragma message("macro alias")
+alias_branch
+OUTPUT
+)
+if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; then
+    printf 'Unexpected pragma expansion in conditional directives:\n%s\n' "$actual" >&2
+    exit 1
+fi
+
+reject_cpp17_input '#define BAD _Pragma(123)
+#if BAD 1
+#endif' "$@" -W0
+reject_cpp17_input '#if _Pragma("message(\"direct\")") 1
+#endif' "$@" -W0
+
 actual=$("$xcpp" -P "$@" - <<'INPUT'
 _Pragma(u"message(\"utf-16\")")
 _Pragma(U"message(\"utf-32\")")
