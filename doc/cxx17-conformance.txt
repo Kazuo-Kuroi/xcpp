@@ -218,14 +218,18 @@ direct and macro-generated _Pragma in active #if and #elif conditions.
 Clang 22.1.8 executes the pragma before evaluating the surviving expression.
 xcpp now processes the macro-generated case under [cpp.rescan]/3, including
 within short-circuited operands of active conditions and during header-probe
-operand expansion. It diagnoses a directly
-written invocation. All three skip the pragma when the entire group or #elif
-condition is skipped.
+operand expansion. It diagnoses a directly written invocation. All three skip
+the pragma when the entire group or #elif condition is skipped.
 
-xcpp finishes expanding a replacement list before running its pragmas.
-A pop_macro can therefore affect the next macro read from the source but does
-not change a value already expanded in the same replacement list. Clang
-can apply the change during expansion of that list.
+[cpp.rescan]/3 places pragma execution after the replacement token sequence
+has been fully macro replaced. xcpp finishes the replacement list before
+running its pragmas. A pop_macro can affect the next macro read from the
+source. In a list containing _Pragma("pop_macro(\"VALUE\")") VALUE, xcpp
+expands VALUE before the pop. Both GCC 14.3.1 and Clang 22.1.8 apply the
+pop before expanding VALUE in ordinary source. In active #if conditions
+Clang applies the pop during expansion and GCC diagnoses the pragma.
+pop_macro is an extension, so these observations compare extension behavior
+with the standard's general ordering rule.
 
 Related comparisons
 -------------------
@@ -236,6 +240,10 @@ Related comparisons
   literal-name form and differ on whether to expand a macro to get the name.
   xcpp uses the literal-name form and applies its Unicode identifier
   equivalence when looking up the name.
+- GCC, Clang, and xcpp execute a pragma twice when its expanded argument
+  is substituted twice. They leave discarded and stringized arguments
+  unexpanded. GCC and Clang diagnose a bare _Pragma in ordinary source,
+  including one produced by a macro alias. xcpp still emits the token.
 - GCC and Clang reject parenthesized commas and commas in the middle operand
   of ?: with -pedantic-errors. xcpp accepts these under the C++17 expression
   grammar. CWG 3017 and 1436 track the underlying wording questions.

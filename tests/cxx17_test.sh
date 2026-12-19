@@ -661,6 +661,16 @@ alias_branch
 #if RESTORE VALUE != 1
 #error pragma must run before the next macro is read
 #endif
+#pragma push_macro("VALUE")
+#undef VALUE
+#define VALUE 2
+#define RESTORE_AND_READ _Pragma("pop_macro(\"VALUE\")") VALUE
+#if RESTORE_AND_READ != 2
+#error a macro replacement must finish before its pragma executes
+#endif
+#if VALUE != 1
+#error pragma effects must apply to the next expansion
+#endif
 #pragma push_macro("RESTORE_SELF")
 #define RESTORE_SELF _Pragma("pop_macro(\"RESTORE_SELF\")") 1
 #if !RESTORE_SELF
