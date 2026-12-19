@@ -836,6 +836,48 @@ INPUT
 )
 reject_cpp17_input '_Pragma()' "$@" -W0
 
+
+(
+    pragma_diag=$(mktemp)
+    trap 'rm -f "$pragma_diag"' EXIT
+
+    for context in source conditional; do
+        if [ "$context" = source ]; then
+            check='PAIR
+restored VALUE
+untouched KEEP'
+        else
+            check='#if PAIR VALUE == 1
+restored VALUE
+#endif
+untouched KEEP'
+        fi
+        if actual=$("$xcpp" -P -W0 "$@" - 2>"$pragma_diag" <<INPUT
+#define VALUE 1
+#pragma push_macro("VALUE")
+#undef VALUE
+#define VALUE 2
+#define KEEP 1
+#pragma push_macro("KEEP")
+#undef KEEP
+#define KEEP 2
+#define PAIR _Pragma((_Pragma("pop_macro(\\"KEEP\\")"), ")", 123)) _Pragma("pop_macro(\\"VALUE\\")")
+$check
+INPUT
+            ); then
+            printf 'Accepted a non-string _Pragma operand in %s.\n' "$context" >&2
+            exit 1
+        fi
+        if ! grep -Fq 'Operand of _Pragma() is not a string literal' "$pragma_diag" ||
+                [ "$(printf '%s\n' "$actual" | awk 'NF {$1=$1; print}')" != \
+                    "$(printf 'restored 1\nuntouched 2')" ]; then
+            printf 'Unexpected _Pragma operand recovery in %s:\n%s\n' "$context" "$actual" >&2
+            cat "$pragma_diag" >&2
+            exit 1
+        fi
+    done
+)
+
 for input in '#pragma message(__has_include)' \
         '#pragma message(__has_include("probe.h"))' \
         '#pragma message(ALIAS)' \

@@ -873,43 +873,71 @@ static int run_pragma_text( char * end)
     return  valid;
 }
 
-int execute_conditional_pragma( void)
+static int pragma_operand_token( void)
 /*
- * Execute the _Pragma invocation at the head of a macro expansion in
- * a controlling expression. is_macro() has already looked ahead to '('.
+ * Read a token from the current expansion without consuming the source that
+ * follows it. Newlines inside a raw literal are handled by scan_token().
  */
 {
     int     c;
-    int     token_type;
 
-    skip_ws();                          /* Skip '(' */
-    c = skip_ws();
-    if (c == '\n') {
-        unget_ch();
-        goto  bad_operand;
-    }
-    token_type = scan_token( c, (workp = work_buf, &workp), work_end);
+    while (char_type[ *infile->bptr & UCHARMAX] & HSP)
+        infile->bptr++;
+    c = *infile->bptr & UCHARMAX;
+    if (c == EOS || c == '\n')
+        return  NO_TOKEN;
+    infile->bptr++;
+    return  scan_token( c, (workp = work_buf, &workp), work_end);
+}
+
+static int execute_pragma_operand( void)
+/*
+ * Read the operand after '(' in a fully expanded C++17 _Pragma.
+ * On a syntax error, discard only this invocation. Return false if the
+ * closing parenthesis could not be reached within the expansion.
+ */
+{
+    int     token_type = pragma_operand_token();
+    int     depth = 1;
+
     if (token_type == STR || token_type == WSTR) {
-        workp = de_stringize( work_buf, work_buf);
-        if (workp) {
-            c = skip_ws();
-            if (c == ')') {
-                int     saved_in_include = in_include;
-                int     valid;
+        char *  end = de_stringize( work_buf, work_buf);
+        char *  close = infile->bptr;
 
-                in_include = FALSE;
-                valid = run_pragma_text( workp);
-                in_include = saved_in_include;
-                return  valid;
-            }
-            if (c == '\n')
-                unget_ch();
+        while (char_type[ *close & UCHARMAX] & HSP)
+            close++;
+        if (end && *close == ')') {
+            int     saved_in_include = in_include;
+            int     valid;
+
+            infile->bptr = close + 1;
+            in_include = FALSE;
+            valid = run_pragma_text( end);
+            in_include = saved_in_include;
+            return  valid;
         }
     }
 
-bad_operand:
     cerror( "Operand of _Pragma() is not a string literal", NULL, 0L, NULL);
+    while (token_type != NO_TOKEN) {
+        if (token_type == OPE) {
+            if (openum == OP_LPA)
+                depth++;
+            else if (openum == OP_RPA && --depth == 0)
+                return  TRUE;
+        }
+        token_type = pragma_operand_token();
+    }
     return  FALSE;
+}
+
+int execute_conditional_pragma( void)
+/*
+ * is_macro() has already looked ahead to '('.
+ */
+{
+    skip_ws();                          /* Skip '(' */
+    return  execute_pragma_operand();
 }
 
 static void do_pragma_op( void)
@@ -930,6 +958,7 @@ static void do_pragma_op( void)
     int     prev = output < out_ptr;        /* There is a previous sequence */
     int     token_type;
     int     pragma_name;
+    int     cplus17 = xcpp_mode == STD && cplus_val >= CPLUS17_VERSION;
     char *  cp1, * cp2;
     int     c;
 
@@ -946,36 +975,40 @@ static void do_pragma_op( void)
             paren++;
         if (pragma_name && *paren == '(') {        /* _Pragma() operator   */
             infile->bptr = paren + 1;
-            if (prev) {
+            if (prev)
                 putout( output);    /* Putout the previous sequence */
-                cp1 = stpcpy( output, "pragma ");   /* From top of buffer   */
+            if (cplus17) {
+                execute_pragma_operand();
+            } else {
+                if (prev)
+                    cp1 = stpcpy( output, "pragma ");
+                *cp1++ = '(';
+                while (char_type[ c = get_ch()] & HSP)
+                    *cp1++ = c;
+                if (((token_type = scan_token( c, (cp2 = cp1, &cp1), out_wend))
+                        != STR && token_type != WSTR)) {
+                    /* Not a string literal */
+                    put_seq( output, cp1);
+                    return;
+                }
+                workp = de_stringize( cp2, work_buf);
+                if (! workp) {
+                    put_seq( output, cp1);
+                    return;
+                }
+                while (char_type[ c = get_ch()] & HSP)
+                    *cp1++ = c;
+                if (c != ')') {         /* More than a string literal   */
+                    unget_ch();
+                    put_seq( output, cp1);
+                    return;
+                }
+                run_pragma_text( workp);
             }
-            *cp1++ = '(';
-            while (char_type[ c = get_ch()] & HSP)
-                *cp1++ = c;
-            if (((token_type = scan_token( c, (cp2 = cp1, &cp1), out_wend))
-                    != STR && token_type != WSTR)) {
-                /* Not a string literal */
-                put_seq( output, cp1);
-                return;
-            }
-            workp = de_stringize( cp2, work_buf);
-            if (! workp) {
-                put_seq( output, cp1);
-                return;
-            }
-            while (char_type[ c = get_ch()] & HSP)
-                *cp1++ = c;
-            if (c != ')') {         /* More than a string literal   */
-                unget_ch();
-                put_seq( output, cp1);
-                return;
-            }
-            run_pragma_text( workp);
             cp1 = out_ptr = output;     /* From the top of buffer   */
             prev = FALSE;
         } else {                        /* Not pragma sequence      */
-            if (pragma_name && xcpp_mode == STD && cplus_val >= CPLUS17_VERSION)
+            if (pragma_name && cplus17)
                 cerror( pragma_parentheses, NULL, 0L, NULL);
             out_ptr = cp1;
             prev = TRUE;
