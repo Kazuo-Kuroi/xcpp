@@ -274,6 +274,9 @@ static void     init_defines( void);
                 /* Predefine macros                 */
 static void     xcpp_main( void);
                 /* Main loop to process input lines */
+static const char   pragma_parentheses[]
+        = "_Pragma requires a parenthesized string literal";
+static void     check_bare_pragma( const char * text);
 static void     do_pragma_op( void);
                 /* Execute the _Pragma() operator   */
 static void     put_seq( char * begin, char * seq);
@@ -738,11 +741,15 @@ static void xcpp_main( void)
                     memmove( out_ptr, tp, strlen( tp) + 1);
                     wp -= (tp - out_ptr);
                 }
-                if (has_pragma) {           /* Found _Pramga()      */
+                if (has_pragma) {           /* Found _Pragma()      */
                     do_pragma_op();         /* Do _Pragma() operator*/
                     out_ptr = output;       /* Do the rest of line  */
                     wrong_line = TRUE;      /* Line-num out of sync */
                 } else {
+                    if (xcpp_mode == STD && cplus_val >= CPLUS17_VERSION
+                            && macro_line != MACRO_ERROR
+                            && strstr( out_ptr, "_Pragma"))
+                        check_bare_pragma( out_ptr);
                     out_ptr = wp;
                 }
                 if (keep_spaces && wrong_line && infile
@@ -752,6 +759,9 @@ static void xcpp_main( void)
                     break;                  /* Do sharp() now       */
                 }
             } else {                        /* Not a macro call     */
+                if (xcpp_mode == STD && cplus_val >= CPLUS17_VERSION
+                        && token_type == NAM && str_eq( identifier, "_Pragma"))
+                    cerror( pragma_parentheses, NULL, 0L, NULL);
                 out_ptr = wp;               /* Advance the place    */
                 if (wrong_line)             /* is_macro() swallowed */
                     break;                  /*      the newline     */
@@ -765,6 +775,37 @@ static void xcpp_main( void)
 
         putout( output);                    /* Output the line      */
     }                                       /* Continue until EOF   */
+}
+
+static void check_bare_pragma( const char * text)
+/*
+ * Check final macro output with no recognized _Pragma invocation.
+ * Quoted tokens and macro trace comments can contain the spelling.
+ */
+{
+    FILEINFO *  file = unget_string( text, NULL);
+    char *      tp;
+    int         c;
+
+    while (*file->bptr) {
+        c = get_ch();
+        if ((xcpp_debug & MACRO_CALL) && c == '/' && *file->bptr == '*') {
+            char *  end = strstr( file->bptr + 1, "*/");
+
+            if (end) {
+                file->bptr = end + 2;
+                continue;
+            }
+        }
+        if (scan_token( c, (tp = work_buf, &tp), work_end) == NAM
+                && str_eq( identifier, "_Pragma")) {
+            cerror( pragma_parentheses, NULL, 0L, NULL);
+            file->bptr += strlen( file->bptr);
+            break;
+        }
+    }
+    get_ch();                           /* Return to the source buffer. */
+    unget_ch();
 }
 
 static int  remove_pragma_comments( void)
@@ -885,9 +926,10 @@ static void do_pragma_op( void)
  */
 {
     FILEINFO *  file;
-    DEFBUF *    defp;
+    char *  paren;
     int     prev = output < out_ptr;        /* There is a previous sequence */
     int     token_type;
+    int     pragma_name;
     char *  cp1, * cp2;
     int     c;
 
@@ -897,15 +939,18 @@ static void do_pragma_op( void)
             *out_ptr++ = c;
             continue;
         }
-        if (scan_token( c, (cp1 = out_ptr, &cp1), out_wend)
-                    == NAM && (defp = is_macro( &cp1)) != NULL
-                && defp->nargs == DEF_PRAGMA) {     /* _Pragma() operator   */
+        token_type = scan_token( c, (cp1 = out_ptr, &cp1), out_wend);
+        pragma_name = token_type == NAM && str_eq( identifier, "_Pragma");
+        paren = infile->bptr;
+        while (pragma_name && (char_type[ *paren & UCHARMAX] & HSP))
+            paren++;
+        if (pragma_name && *paren == '(') {        /* _Pragma() operator   */
+            infile->bptr = paren + 1;
             if (prev) {
                 putout( output);    /* Putout the previous sequence */
                 cp1 = stpcpy( output, "pragma ");   /* From top of buffer   */
             }
-            /* is_macro() already read over possible spaces after _Pragma   */
-            *cp1++ = get_ch();                              /* '('  */
+            *cp1++ = '(';
             while (char_type[ c = get_ch()] & HSP)
                 *cp1++ = c;
             if (((token_type = scan_token( c, (cp2 = cp1, &cp1), out_wend))
@@ -930,6 +975,8 @@ static void do_pragma_op( void)
             cp1 = out_ptr = output;     /* From the top of buffer   */
             prev = FALSE;
         } else {                        /* Not pragma sequence      */
+            if (pragma_name && xcpp_mode == STD && cplus_val >= CPLUS17_VERSION)
+                cerror( pragma_parentheses, NULL, 0L, NULL);
             out_ptr = cp1;
             prev = TRUE;
         }

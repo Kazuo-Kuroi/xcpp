@@ -745,6 +745,54 @@ reject_cpp17_input '_Pragma(R"(message(__has_include))")' "$@" -W0
 reject_cpp17_input '_Pragma(R"(message("before")
 unexpected)")' "$@" -W0
 
+for input in '_Pragma' '_Pragma 7' 'ALIAS' 'FORWARD(ALIAS)' \
+        'PRAGMA_AND_BARE'; do
+    if diagnostics=$("$xcpp" -P "$@" -W0 - 2>&1 >/dev/null <<INPUT
+#define ALIAS _Pragma
+#define FORWARD(x) x
+#define PRAGMA_AND_BARE _Pragma("message(\\"valid\\")") _Pragma
+$input
+INPUT
+        ) || ! printf '%s\n' "$diagnostics" | grep -Fq \
+            '_Pragma requires a parenthesized string literal'; then
+        printf 'Expected a bare _Pragma diagnostic for %s.\n%s\n' \
+            "$input" "$diagnostics" >&2
+        exit 1
+    fi
+done
+
+actual=$("$xcpp" -P -W0 "$@" - <<'INPUT'
+#define TEXT "literal _Pragma"
+#define RAW R"x(raw _Pragma)x"
+#define STR(x) #x
+#define DROP(x) ignored
+#define ALIAS _Pragma
+#define ID(x) x
+head TEXT RAW tail
+STR(_Pragma)
+DROP(_Pragma)
+#if 0
+_Pragma
+#endif
+ALIAS
+    ("message(\"across source lines\")")
+ID(_Pragma)("message(\"operator from argument\")")
+INPUT
+)
+expected=$(cat <<'OUTPUT'
+head "literal _Pragma" R"x(raw _Pragma)x" tail
+"_Pragma"
+ignored
+#pragma message("across source lines")
+#pragma message("operator from argument")
+OUTPUT
+)
+if [ "$(printf '%s\n' "$actual" | sed -e '/^[[:space:]]*$/d' -e 's/^head  */head /' \
+        -e 's/"  *R"/" R"/' -e 's/"  *tail$/" tail/')" != "$expected" ]; then
+    printf 'Unexpected expansion around bare _Pragma checks:\n%s\n' "$actual" >&2
+    exit 1
+fi
+
 for input in '#pragma message(__has_include)' \
         '#pragma message(__has_include("probe.h"))' \
         '#pragma message(ALIAS)' \

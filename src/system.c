@@ -4484,15 +4484,16 @@ void    sharp(
     file = sharp_file ? sharp_file : infile;
     if (! file)
         return;
-    while (! file->fp)
+    while (file && ! file->fp)
         file = file->parent;
+    if (! file)
+        goto  sharp_exit;
     /*
      * A raw string literal of C++11 spanning the lines outputs its
      * <newline>s as they are, so the line is numbered from its top.
      */
     line = sharp_file ? sharp_file->line : src_line - raw_newlines;
-    if (no_output || option_flags.p || file == NULL
-            || (file == sh_file && line == sh_line))
+    if (no_output || option_flags.p || (file == sh_file && line == sh_line))
         goto  sharp_exit;
     sh_file = file;
     sh_line = line;
@@ -4724,9 +4725,10 @@ void    do_pragma( void)
     } else if (str_eq( identifier, "once")) {   /* #pragma once     */
        if (! is_junk()) {
             file = infile;
-            while (file->fp == NULL)
+            while (file && ! file->fp)
                 file = file->parent;
-            do_once( file->full_fname);
+            if (file)
+                do_once( file->full_fname);
             goto  skip_nl;
         }
     } else if (str_eq( identifier, "XCPP")) {

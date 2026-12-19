@@ -242,8 +242,14 @@ Related comparisons
   equivalence when looking up the name.
 - GCC, Clang, and xcpp execute a pragma twice when its expanded argument
   is substituted twice. They leave discarded and stringized arguments
-  unexpanded. GCC and Clang diagnose a bare _Pragma in ordinary source,
-  including one produced by a macro alias. xcpp still emits the token.
+  unexpanded. C++17 mode diagnoses a bare _Pragma in ordinary source,
+  including one produced by a macro alias. A macro may still supply the
+  operator before an operand supplied by the surrounding source. GCC accepts
+  this form when the operator is passed through a macro argument. Clang
+  diagnoses the bare token during argument expansion. Recovery from a
+  comma-separated _Pragma operand is still open: xcpp can execute the
+  first operand after issuing a diagnostic, while GCC and Clang leave
+  macro state unchanged in the pop_macro case.
 - GCC and Clang reject parenthesized commas and commas in the middle operand
   of ?: with -pedantic-errors. xcpp accepts these under the C++17 expression
   grammar. CWG 3017 and 1436 track the underlying wording questions.
