@@ -201,6 +201,40 @@ Section                         Regression evidence and open checks
                                 An inventory of supported
                                 target-specific pragmas remains open.
 
+Conditional pragma placement
+----------------------------
+
+N4659 [lex.phases]/1.4 places pragma execution and directive handling in
+phase 4. [cpp.pragma.op]/1 describes executing the pragma and removing its
+four preprocessing tokens. [cpp.cond]/8 applies ordinary macro replacement
+to the controlling expression, and [cpp.rescan]/3 calls for processing pragma
+operators in the fully replaced sequence. This supports accepting a
+macro-generated _Pragma before evaluating the remaining expression.
+The wording gives less explicit sequencing for a directly written operator
+within the same phase.
+
+On x86_64 Linux with -std=c++17 -pedantic-errors, GCC 14.3.1 rejects both
+direct and macro-generated _Pragma in active #if and #elif conditions.
+Clang 22.1.8 executes the pragma before evaluating the surviving expression,
+even when it appears in a short-circuited operand. xcpp currently diagnoses
+these active uses, following GCC's documented placement policy. All three
+skip the pragma when the entire group or #elif condition is skipped. Record
+conditional placement as an open conformance question, with stronger wording
+for the macro-generated case.
+
+Related comparisons
+-------------------
+
+- GCC and Clang both apply unqualified push_macro and pop_macro during
+  preprocessing. In a standalone xcpp build these pragmas pass through.
+  After a push of VALUE=1, a redefinition to VALUE=2, and a pop, a later VALUE
+  expands to 1 in GCC and Clang and to 2 in xcpp. The XCPP-prefixed macro
+  stack is covered separately. Unqualified pragmas are a compiler
+  compatibility gap.
+- GCC and Clang reject parenthesized commas and commas in the middle operand
+  of ?: with -pedantic-errors. xcpp accepts these under the C++17 expression
+  grammar. CWG 3017 and 1436 track the underlying wording questions.
+
 Default translation limits
 --------------------------
 
