@@ -926,7 +926,7 @@ static int execute_pragma_operand( void)
     return  FALSE;
 }
 
-int execute_conditional_pragma( void)
+int execute_expanded_pragma( void)
 /*
  * is_macro() has already looked ahead to '('.
  */

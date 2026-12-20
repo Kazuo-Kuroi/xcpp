@@ -3441,8 +3441,11 @@ int     do_include(
 
     token_type = scan_token( delim, (workp = work_buf, &workp)
             , work_buf + PATHMAX);
-    if (token_type == STR)                  /* String literal form  */
+    if (token_type == STR) {                /* String literal form  */
+        if (cplus17 && (work_buf[0] != '"' || workp[-1] != '"'))
+            goto  not_header;
         goto  found_name;
+    }
     if (token_type != OPE || openum != OP_LT)
         goto  not_header;
 

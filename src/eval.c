@@ -503,7 +503,7 @@ static int  eval_has_include( void)
 
     c = skip_ws();
     if (c != '('
-            && (get_conditional_token( c, FALSE) != OPE || openum != OP_LPA))
+            && (get_unexpandable( c, FALSE) != OPE || openum != OP_LPA))
         goto  bad_operand;
     c = skip_ws();
     if ((c == '<' || c == '"') && infile->fp) {
@@ -522,7 +522,7 @@ static int  eval_has_include( void)
         }
     }
 
-    token_type = get_conditional_token( c, FALSE);
+    token_type = get_unexpandable( c, FALSE);
     if (token_type == STR && work_buf[ 0] == '"' && workp[-1] == '"') {
         size_t  len = workp - work_buf - 2;
         if (len >= PATHMAX)
@@ -542,7 +542,7 @@ static int  eval_has_include( void)
                     *end++ = c;
                 }
             }
-            token_type = get_conditional_token( c, FALSE);
+            token_type = get_unexpandable( c, FALSE);
             if (token_type == NO_TOKEN)
                 goto  bad_operand;
             if (token_type == NAM && is_has_include( identifier)) {
@@ -566,7 +566,7 @@ static int  eval_has_include( void)
 got_header:
     c = skip_ws();
     if (c != ')'
-            && (get_conditional_token( c, FALSE) != OPE || openum != OP_RPA))
+            && (get_unexpandable( c, FALSE) != OPE || openum != OP_RPA))
         goto  bad_operand;
     if (macro_line == MACRO_ERROR)
         return  OP_FAIL;
@@ -605,7 +605,7 @@ static int  eval_lex( void)
         unget_ch();
         return  OP_EOE;                     /* End of expression    */
     }
-    token_type = get_conditional_token( c, warn);
+    token_type = get_unexpandable( c, warn);
     if (standard && macro_line == MACRO_ERROR)
         return  OP_FAIL;                /* Unterminated macro call  */
     if (token_type == NO_TOKEN)

@@ -76,6 +76,35 @@ fi
 #endif
 INPUT
 
+
+actual=$("$xcpp" -P -W0 "$@" - <<'INPUT'
+#define LEAD _Pragma("message(\"leading\")")
+#define TAIL _Pragma("message(\"trailing\")")
+#define LOCATION LEAD 70 "virtual.cpp" TAIL
+#line LOCATION
+__LINE__ __FILE__
+#line 80 LEAD "modified.cpp" TAIL
+__LINE__ __FILE__
+#line 90 TAIL
+__LINE__ __FILE__
+INPUT
+)
+expected=$(cat <<'OUTPUT'
+#pragma message("leading")
+#pragma message("trailing")
+70 "virtual.cpp"
+#pragma message("leading")
+#pragma message("trailing")
+80 "modified.cpp"
+#pragma message("trailing")
+90 "modified.cpp"
+OUTPUT
+)
+if [ "$(printf '%s\n' "$actual" | awk 'NF {$1=$1; print}')" != "$expected" ]; then
+    printf 'Unexpected pragma expansion in #line operands:\n%s\n' "$actual" >&2
+    exit 1
+fi
+
 for literal in "u8'ab'" "u8'\u00E9'" "u8'A'_tag" 0x1p+2; do
     if printf '#if %s\n#endif\n' "$literal" |
             "$xcpp" -P "$@" - >/dev/null 2>&1; then

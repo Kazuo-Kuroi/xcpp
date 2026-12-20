@@ -487,7 +487,6 @@ extern int      last_is_mbchar( const char * in, int len);
 
 /* support.c    */
 extern int      get_unexpandable( int c, int diag);
-extern int      get_conditional_token( int c, int diag);
                 /* Get next unexpandable token  */
 extern void     skip_nl( void);
                 /* Skip to the end of the line  */
@@ -577,7 +576,7 @@ extern void     add_file( FILE * fp, const char * src_dir
 extern void     sharp( FILEINFO * sharp_file, int marker);
                 /* Output # line number         */
 extern void     do_pragma( void);
-extern int      execute_conditional_pragma( void);
+extern int      execute_expanded_pragma( void);
                 /* Process #pragma directive    */
 extern void     put_asm( void);
                 /* Putout an asm code line      */

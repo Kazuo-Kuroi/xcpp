@@ -539,3 +539,34 @@ then
     printf 'Accepted nonempty trailing tokens after a literal include.\n' >&2
     exit 1
 fi
+
+printf 'first_header\n' > "$scratch/include/with-pragma.h"
+actual=$("$xcpp" -P -W0 "$@" -I "$scratch/include" - <<'INPUT'
+#define NOTE _Pragma("message(\"include operand\")")
+#define HEADER "with-pragma.h"
+#define COMPLETE NOTE HEADER
+#include COMPLETE
+#include <with-pragma.h> NOTE
+#pragma push_macro("HEADER")
+#undef HEADER
+#define HEADER "missing-after-pragma.h"
+#define RESTORE _Pragma("pop_macro(\"HEADER\")")
+#include RESTORE HEADER
+INPUT
+)
+expected=$(printf '#pragma message("include operand")\nfirst_header\n#pragma message("include operand")\nfirst_header\nfirst_header')
+if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; then
+    printf 'Unexpected pragma expansion in #include operands:\n%s\n' "$actual" >&2
+    exit 1
+fi
+
+for operand in 'R"(with-pragma.h)"' 'u8"with-pragma.h"' '"with-pragma.h"_suffix'; do
+    if diagnostics=$("$xcpp" -P -W0 "$@" -I "$scratch/include" - 2>&1 >/dev/null <<INPUT
+#define HEADER $operand
+#include HEADER
+INPUT
+        ) || ! printf '%s\n' "$diagnostics" | grep -Fq 'Not a header name'; then
+        printf 'Expected a header-name diagnostic for %s.\n%s\n' "$operand" "$diagnostics" >&2
+        exit 1
+    fi
+done

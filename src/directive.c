@@ -623,6 +623,7 @@ static long do_line( void)
     const char * const  out_of_range
         = "Line number \"%s\" is out of range of [1,%ld]";      /* _E_ _W1_ */
     int     token_type;
+    long    line;
     VAL_SIGN *      valp;
     const char *    digits;
     char *  save;
@@ -684,13 +685,15 @@ static long do_line( void)
         }
     }
 
+    line = (long) valp->val;
+
     if (standard) {
         token_type = get_unexpandable( skip_ws(), FALSE);
         if (macro_line == MACRO_ERROR)
             return  -1L;
         if (token_type != STR) {
             if (token_type == NO_TOKEN) {   /* Filename is absent   */
-                return  (long) valp->val;
+                return  line;
             } else {    /* Expanded macro should be a quoted string */
                 goto  not_fname;
             }
@@ -700,7 +703,7 @@ static long do_line( void)
     } else {
         if ((c = skip_ws()) == '\n') {
             unget_ch();
-            return  (long) valp->val;
+            return  line;
         }
         if (scan_token( c, (workp = work_buf, &workp), work_end) != STR)
             goto  not_fname;
@@ -721,8 +724,10 @@ static long do_line( void)
     }
 
     if (standard) {
-        if (get_unexpandable( skip_ws(), FALSE) != NO_TOKEN) {
-            cerror( excess, work_buf, 0L, NULL);
+        token_type = get_unexpandable( skip_ws(), FALSE);
+        if (macro_line == MACRO_ERROR || token_type != NO_TOKEN) {
+            if (macro_line != MACRO_ERROR)
+                cerror( excess, work_buf, 0L, NULL);
             free( save);
             return  -1L;
         }
@@ -745,7 +750,7 @@ static long do_line( void)
     infile->filename_spelled = filename_spelled;
     infile->filename = save;                /* New file name        */
             /* Note that this does not change infile->real_fname    */
-    return  (long) valp->val;               /* New line number      */
+    return  line;               /* New line number      */
 
 no_num:
     cerror( "No line number", NULL, 0L, NULL);              /* _E_  */

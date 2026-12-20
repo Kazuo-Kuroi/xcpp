@@ -413,10 +413,9 @@ void    xcpp_set_out_func(
 }
 #endif
 
-static int  get_directive_token(
+int     get_unexpandable(
     int     c,                              /* First char of token  */
-    int     diag,                           /* Flag of diagnosis    */
-    int     conditional_pragma              /* Execute expanded _Pragma */
+    int     diag                            /* Flag of diagnosis    */
 )
 /*
  * Get the next unexpandable token in the line, expanding macros.
@@ -432,17 +431,18 @@ static int  get_directive_token(
     LINE_COL    line_col = { 0L, 0, 0L};
     int     token_type = NO_TOKEN;
     int     has_pragma;
+    int     cplus17 = xcpp_mode == STD && cplus_val >= CPLUS17_VERSION;
 
     while (c != EOS && c != '\n') {
         fp = infile->fp;
         line_col.col = infile->bptr - infile->buffer - 1;
         line_col.presumed = presumed_line( line_col.col);
         token_type = scan_token( c, (workp = work_buf, &workp), work_end);
-        if (conditional_pragma && fp == NULL && token_type == NAM
+        if (cplus17 && fp == NULL && token_type == NAM
                 && str_eq( identifier, "_Pragma") && is_macro( NULL)) {
             /* A pragma may replace a definition used by this scan. */
             defp = NULL;
-            if (! execute_conditional_pragma()) {
+            if (! execute_expanded_pragma()) {
                 macro_line = MACRO_ERROR;
                 return  NO_TOKEN;
             }
@@ -453,10 +453,10 @@ static int  get_directive_token(
             break;
         expand_macro( defp, work_buf, work_end, line_col, & has_pragma);
                                                 /* Expand macro     */
-        if (has_pragma && (! conditional_pragma || defp->nargs == DEF_PRAGMA)) {
+        if (has_pragma && (! cplus17 || defp->nargs == DEF_PRAGMA)) {
             cerror( "_Pragma operator found in directive line"      /* _E_  */
                     , NULL, 0L, NULL);
-            if (conditional_pragma) {
+            if (cplus17) {
                 macro_line = MACRO_ERROR;
                 return  NO_TOKEN;
             }
@@ -515,17 +515,6 @@ static int  get_directive_token(
     }
 
     return  token_type;
-}
-
-int     get_unexpandable( int c, int diag)
-{
-    return  get_directive_token( c, diag, FALSE);
-}
-
-int     get_conditional_token( int c, int diag)
-{
-    return  get_directive_token( c, diag,
-            xcpp_mode == STD && cplus_val >= CPLUS17_VERSION);
 }
 
 void    skip_nl( void)
