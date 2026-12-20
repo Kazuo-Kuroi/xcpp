@@ -280,6 +280,13 @@ static int      is_able_repl( const DEFBUF * defp);
 static char *   insert_to_bptr( char * ins, size_t len);
                 /* Insert a sequence into infile->bptr  */
 
+static int  preserve_directive_token_boundaries( void)
+/* A macro can supply the probe operator as well as its header operand. */
+{
+    return  xcpp_mode == STD && cplus_val >= CPLUS17_VERSION
+            && (in_include || in_if);
+}
+
 static char *   expand_std(
     DEFBUF *    defp,                       /* Macro definition     */
     char *  out,                            /* Output buffer        */
@@ -297,6 +304,7 @@ static char *   expand_std(
     size_t  len;
     int     c, c1;
     char *  cp;
+    int     preserve_separators = preserve_directive_token_boundaries();
 
     has_pragma = FALSE;                     /* Have to re-initialize*/
     macro_line = src_line;                  /* Line number for diag */
@@ -360,8 +368,8 @@ static char *   expand_std(
                     /* Also skip in lang_asm and older #include modes */
                     /* Skip just before another TOK_SEP, ' ', '\t'  */
                     /* Skip just before MAC_INF,MAC_CALL_END seq too*/
-                if (! in_include)
-                    c = ' ';                /* Keep token markers in C++17 headers */
+                if (! preserve_separators)
+                    c = ' ';
             } else if (trace_macro && (c == MAC_INF)) {
                 /* Embed macro expansion informations into comments */
                 c = *cp++;
@@ -680,7 +688,7 @@ static char *   replace(
         dump_a_def( "replace entry", defp, FALSE, TRUE, fp_debug);
         dump_unget( "replace entry");
     }
-    if ((xcpp_debug & MACRO_CALL) && in_if)
+    if ((xcpp_debug & MACRO_CALL) && in_if > 0)
         xcpp_fprintf( OUT, "/*%s*/", defp->name);
 
     enable_trace_macro = trace_macro && defp->nargs != DEF_PRAGMA;
@@ -1801,8 +1809,7 @@ static char *   substitute(
     const char *    arg;
     int     c;
     int     gvar_arg;   /* gvar_arg'th argument is GCC variable argument    */
-    int     header_tokens = in_include && xcpp_mode == STD
-            && cplus_val >= CPLUS17_VERSION;
+    int     preserve_separators = preserve_directive_token_boundaries();
 
     gvar_arg = (defp->nargs & GVA_ARGS) ? (defp->nargs & ~AVA_ARGS) : 0;
     *out = EOS;                             /* Ensure to termanate  */
@@ -1855,7 +1862,7 @@ static char *   substitute(
 #endif
             {
                 /* Keep substituted tokens separate from adjacent tokens. */
-                if (header_tokens) {
+                if (preserve_separators) {
                     if (out_end - out < 3) {
                         *out = EOS;
                         diag_macro( CERROR, macbuf_overflow, defp->name, 0L
@@ -1865,10 +1872,10 @@ static char *   substitute(
                     *out++ = TOK_SEP;
                 }
                 out = rescan( NULL, arglist[ c - 1], out
-                        , out_end - header_tokens);
+                        , out_end - preserve_separators);
                 if (out == NULL)
                     return  NULL;
-                if (header_tokens)
+                if (preserve_separators)
                     *out++ = TOK_SEP;
             }
         } else {

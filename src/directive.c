@@ -451,8 +451,6 @@ static int  do_if( int hash, const char * directive_name)
     if (hash == L_if) {                 /* #if or #elif             */
         unget_ch();
         found = (eval_if() != 0L);      /* Evaluate expression      */
-        if (xcpp_debug & MACRO_CALL)
-            in_if = FALSE;      /* 'in_if' is dynamically set in eval_lex() */
         hash = L_ifdef;                 /* #if is now like #ifdef   */
     } else {                            /* #ifdef or #ifndef        */
         if (scan_token( c, (workp = work_buf, &workp), work_end) != NAM

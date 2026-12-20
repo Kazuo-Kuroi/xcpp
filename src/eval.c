@@ -299,6 +299,7 @@ expr_t  eval_if( void)
                     , opp->skip, binop, infile->bptr);
         skip = opp->skip;
         op = eval_lex();
+        in_if = 0;
         skip = 0;                   /* Reset to be ready to return  */
         switch (op) {
         case OP_SUB :
@@ -598,8 +599,7 @@ static int  eval_lex( void)
 
     ev.sign = SIGNED;                       /* Default signedness   */
     ev.val = 0L;            /* Default value (on error or 0 value)  */
-    in_if = ! skip; /* Inform to expand_macro() that the macro is   */
-                    /*      in #if line and not skipped expression. */
+    in_if = skip ? -1 : 1;          /* Keep tracking unevaluated operands. */
     c = skip_ws();
     if (c == '\n') {
         unget_ch();

@@ -144,6 +144,15 @@ cat > "$scratch/source/lookup.cpp" <<'INPUT'
 #if !__has_include(MAKE_ANGLE(=lookup.h))
 #error an expanded opening delimiter must remain a separate token
 #endif
+#define QUERY(path) __has_include(path)
+#define QUERY_ANGLE(path) __has_include(MAKE_ANGLE(path))
+#define LOOKUP_PROBE __has_include(MAKE_ANGLE(=lookup.h))
+#if !QUERY(MAKE_ANGLE(=lookup.h)) || !QUERY_ANGLE(=lookup.h) || !LOOKUP_PROBE
+#error macro-generated probes must preserve the opening delimiter
+#endif
+#if !(1 || QUERY_ANGLE(=lookup.h)) || (0 && LOOKUP_PROBE)
+#error an unevaluated probe changed the condition
+#endif
 #include MAKE_ANGLE(=lookup.h)
 #if !defined(FROM_PUNCTUATED)
 #error an expanded opening delimiter merged with the next token
@@ -291,8 +300,12 @@ INPUT
 #define AS_ANGLE(path) <path>
 #define CHAR_HEADER AS_ANGLE('>'.h)
 #define EMPTY
+#define QUERY(path) __has_include(path)
 #if !__has_include(STRING_HEADER) || !__has_include(CHAR_HEADER)
 #error header probe treated a quoted character as an angle delimiter
+#endif
+#if !QUERY(AS_ANGLE(STRING_TOKEN.h)) || !QUERY(CHAR_HEADER)
+#error macro-generated probes must keep quoted tokens intact without adding spaces
 #endif
 #include STRING_HEADER EMPTY
 #include CHAR_HEADER
