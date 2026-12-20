@@ -210,6 +210,10 @@ cat > "$scratch/source/slashes.cpp" <<'INPUT'
 #define PASTED_PROBE __has_ ## include
 #define FORWARD_PASTE(a,b) PASTE(a,b)
 #define PROBE_STEM __has_
+#define STEM() PROBE_STEM
+#define PICK_FIRST(a,b) a
+#define PASTED_STEM() PASTE(__,has_)
+#define WRAP_PASTE(a,b) FORWARD_PASTE(PICK_FIRST(a,+),b)
 #if 0
 #elif (1 < 2) && __has_include /* operand */ ( <repeated//../path.h> ) // trailing
 %: /* directive */ include /* header */ <repeated//../path.h> /* trailing */
@@ -235,8 +239,19 @@ cat > "$scratch/source/slashes.cpp" <<'INPUT'
 #if PASTE(__has_include,)(<missing/*path.h>)
 #error a pasted probe found an absent header with literal slash-star
 #endif
+#if !FORWARD_PASTE(STEM(),include)(<repeated//../path.h>) \
+    || !FORWARD_PASTE(PICK_FIRST(PASTED_STEM(),+),include)(<repeated//../path.h>) \
+    || !WRAP_PASTE(STEM(),include)(<repeated//../path.h>)
+#error a nested paste operand lost a literal pair of slashes
+#endif
+#if FORWARD_PASTE(STEM(),include)(<missing/*path.h>)
+#error a nested paste operand found an absent header with literal slash-star
+#endif
 #if !IGNORE(PASTE(PROBE_STEM,include)(<ordinary/* > */))
 #error operands next to a paste operator must retain their original spelling
+#endif
+#if !IGNORE(PASTE(STEM(),include)(<ordinary/* > */))
+#error a direct paste must not prescan a function-like operand
 #endif
 #if !IGNORE(CYCLE_A(<ordinary/* > */))
 #error a macro cycle must leave ordinary comments intact
@@ -273,11 +288,17 @@ case "$(uname -s)" in
         "$xcpp" -P "$@" -I "$scratch/include" - >/dev/null <<'INPUT'
 #define \u03c0 __has_include
 #define REVERSE_PASTE(a,b) b %:%: a
+#define FORWARD_PASTE(a,b) REVERSE_PASTE(b,a)
+#define STEM() __has_
+#define ENDING() include
 #if !π(<./*/probe.h>) || !\u03c0(<./*/probe.h>)
 #error an aliased probe must find a path containing literal slash-star
 #endif
 #if !REVERSE_PASTE(include,__has_)(<./*/probe.h>)
 #error a pasted probe must find a path containing literal slash-star
+#endif
+#if !FORWARD_PASTE(STEM(),ENDING())(<./*/probe.h>)
+#error forwarded function-like operands must preserve literal slash-star
 #endif
 INPUT
 

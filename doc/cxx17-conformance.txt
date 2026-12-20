@@ -313,13 +313,16 @@ Related comparisons
   sequences conditionally supported.
 - The source lexer also recognizes probe operators formed by [cpp.concat]
   from identifier fragments. Tests cover object-like macros, function-like
-  macros, forwarding calls, empty paste operands, and %:%:. GCC and Clang
-  agree with xcpp for the tested // and /* paths.
-- Forwarded operands that themselves require a function-like expansion
-  still need review. With #define STEM() __has_ and
-  #define FORWARD(a,b) PASTE(a,b), where PASTE uses a##b, GCC and Clang
-  find a header from FORWARD(STEM(),include)(<dir//foo.h>).
-  xcpp's source lexer strips the comment-like spelling in this form.
+  macros, forwarding calls, empty paste operands, and %:%:. The lookahead
+  resolves nested function calls during argument prescan under [cpp.subst].
+  Tests include two function-like operands, a nested call inside a forwarding
+  macro, and another paste that produces a fragment. GCC and Clang agree
+  with xcpp for the tested // and /* paths.
+- Forwarded calls with quoted arguments still need review. Given
+  #define STEM(x) __has_ and #define FORWARD(a,b) PASTE(a,b), where
+  PASTE uses a##b, GCC and Clang find the tested header from
+  FORWARD(STEM("discarded"),include)(<dir//foo.h>). xcpp's lookahead
+  stops at the quoted argument and the source lexer treats // as a comment.
 - GCC and Clang reject parenthesized commas and commas in the middle operand
   of ?: with -pedantic-errors. xcpp accepts these under the C++17 expression
   grammar. CWG 3017 and 1436 track the underlying wording questions.
