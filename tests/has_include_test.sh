@@ -123,6 +123,15 @@ cat > "$scratch/source/lookup.cpp" <<'INPUT'
 #if !defined(FROM_INCLUDE)
 #error angle include did not search the include path
 #endif
+#undef FROM_INCLUDE
+#define ANGLE_END() h>
+#if !__has_include(<priority.ANGLE_END())
+#error a macro must be able to complete an angle header probe
+#endif
+#include <priority.ANGLE_END()
+#if !defined(FROM_INCLUDE)
+#error a macro must be able to complete an angle include
+#endif
 #if !__has_include(<=lookup.h>)
 #error probe failed for a punctuated header name
 #endif
@@ -233,6 +242,37 @@ case "$(uname -s)" in
 #endif
 INPUT
         "$xcpp" -P "$@" "$scratch/source/literal.cpp" >/dev/null
+
+        printf '#define NUMERIC_PATH 1\n' > "$scratch/source/123\u12tail.h"
+        printf '#define UPPERCASE_PATH 1\n' > "$scratch/source/literal\Unit.h"
+        printf '#define DOUBLE_BACKSLASH_PATH 1\n' > "$scratch/source/literal\\\\unit.h"
+        printf '#define FULL_UCN_PATH 1\n' > "$scratch/source/\u00E9.h"
+        cat > "$scratch/source/angle.cpp" <<'INPUT'
+#define LITERAL_HEADER <literal\unit.h>
+#define AS_ANGLE(path) <path>
+#define PARTIAL_UCN_HEADER AS_ANGLE(literal\u12tail.h)
+#define NUMERIC_HEADER <123\u12tail.h>
+#define UPPERCASE_HEADER <literal\Unit.h>
+#define DOUBLE_BACKSLASH_HEADER <literal\\unit.h>
+#define FULL_UCN_HEADER <\u00E9.h>
+#if !__has_include(LITERAL_HEADER) || !__has_include(PARTIAL_UCN_HEADER) \
+    || !__has_include(NUMERIC_HEADER) || !__has_include(UPPERCASE_HEADER) \
+    || !__has_include(DOUBLE_BACKSLASH_HEADER) || !__has_include(FULL_UCN_HEADER)
+#error macro angle header probes must preserve literal backslash spelling
+#endif
+#include LITERAL_HEADER
+#include PARTIAL_UCN_HEADER
+#include NUMERIC_HEADER
+#include UPPERCASE_HEADER
+#include DOUBLE_BACKSLASH_HEADER
+#include FULL_UCN_HEADER
+#if !defined(LITERAL_PATH) || !defined(PARTIAL_UCN_PATH) || !defined(NUMERIC_PATH) \
+    || !defined(UPPERCASE_PATH) || !defined(DOUBLE_BACKSLASH_PATH) \
+    || !defined(FULL_UCN_PATH)
+#error macro-expanded angle header did not preserve its filename spelling
+#endif
+INPUT
+        "$xcpp" -P "$@" -I "$scratch/source" "$scratch/source/angle.cpp" >/dev/null
         ;;
 esac
 

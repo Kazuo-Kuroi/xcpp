@@ -3389,19 +3389,19 @@ int     do_include(
 
     if (cplus17 && (delim == '<' || delim == '"')) {
         const char *    close = header_name_end( infile->bptr, delim);
-        size_t  len;
 
-        if (! close)
-            goto  not_header;
-        len = close - infile->bptr + 1;
-        if (len >= PATHMAX)
-            cfatal( toolong_fname, "", 0L, fname);
-        work_buf[ 0] = delim;
-        memcpy( work_buf + 1, infile->bptr, len);
-        workp = work_buf + len + 1;
-        infile->bptr += len;
-        literal_header = TRUE;
-        goto  found_name;
+        if (close) {
+            size_t  len = close - infile->bptr + 1;
+
+            if (len >= PATHMAX)
+                cfatal( toolong_fname, "", 0L, fname);
+            work_buf[ 0] = delim;
+            memcpy( work_buf + 1, infile->bptr, len);
+            workp = work_buf + len + 1;
+            infile->bptr += len;
+            literal_header = TRUE;
+            goto  found_name;
+        }
     }
 
     if (standard && ((char_type[ delim] & LET)

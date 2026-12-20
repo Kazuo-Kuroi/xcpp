@@ -68,6 +68,8 @@ Section                         Regression evidence and open checks
                                 trailing empty expansions, and literal
                                 header names followed by empty expansions
                                 in both header probes and #include directives.
+                                A macro can also complete an angle operand
+                                that starts with a literal '<'.
                                 Argument expansion diagnoses a bare operator
                                 while preserving complete header probes.
                                 In macro-expanded angle operands, #include
@@ -83,8 +85,10 @@ Section                         Regression evidence and open checks
                                 Direct quoted headers preserve backslashes
                                 before platform path mapping. Tests check
                                 literal backslash filenames on Unix hosts,
-                                including macro-expanded quoted operands
-                                with text that resembles a partial UCN.
+                                including macro-expanded quoted and angle
+                                operands with text that resembles a partial
+                                UCN. Complete UCN spellings are preserved
+                                in the resulting names.
                                 Empty #include names are diagnosed before
                                 file lookup. Empty __has_include operands
                                 are rejected. GCC accepts the empty angle
@@ -275,9 +279,19 @@ Related comparisons
   macro that expands to nothing. xcpp preserves the literal header name
   while expanding the trailing tokens. Expanded raw, prefixed, and
   user-defined string literals are diagnosed as invalid header operands.
-  Macro-assembled angle operands with unquoted backslash-u text still
-  need review. GCC and Clang find the tested Unix filename, but xcpp
-  diagnoses a malformed UCN while reading the replacement list.
+  Under [lex.pptoken], a backslash that starts an incomplete UCN is
+  a separate preprocessing token. Macro-assembled angle headers retain
+  it during lookup. xcpp, GCC, and Clang find the tested Unix filenames
+  containing literal \u, partial hex escapes, and complete UCN spellings.
+  [cpp.include]/4 also allows macro expansion when a literal '<' lacks
+  a closing '>'. All three accept a macro that supplies the missing end
+  of the header name in the tested forms.
+- Macro-expanded angle filenames containing a '>' inside a quoted token
+  still need review. GCC and Clang use the full token spelling as part of
+  the filename. xcpp's header probe agrees, but its #include scan stops
+  at the embedded character. [lex.header]/2 makes quotes in angle headers
+  conditionally supported, and [cpp.include]/4 leaves token combination
+  implementation-defined.
 - GCC and Clang reject parenthesized commas and commas in the middle operand
   of ?: with -pedantic-errors. xcpp accepts these under the C++17 expression
   grammar. CWG 3017 and 1436 track the underlying wording questions.

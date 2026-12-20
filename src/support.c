@@ -84,6 +84,7 @@ static char *   scan_number( int c, char * out, char * out_end);
 static char *   scan_number_prestd( int c, char * out, char * out_end);
                 /* scan_number() for pre-Standard mode  */
 #if OK_UCN
+static int      ucn_digits( const char * suffix);
 static char *   scan_ucn( int cnt, char * out, int id_pos);
 static int      source_id_byte( int c);
 static int      scan_source_id_char( int c, int id_pos);
@@ -621,7 +622,7 @@ ident:
 #if OK_UCN
                     || source_id_byte( ch)
                     || (ch == '\\' && xcpp_mode == STD
-                        && (*infile->bptr == 'u' || *infile->bptr == 'U'))
+                        && ucn_digits( infile->bptr))
 #endif
                     ) {
                 scan_id( ch);
@@ -654,12 +655,8 @@ operat: out = scan_op( c, out);         /* Operator or punctuator   */
 #if OK_UCN
         if (source_id_byte( c))
             goto  ident;
-        if (xcpp_mode == STD && c == '\\' && stdc2) {
-            ch = get_ch();
-            unget_ch();
-            if (ch == 'U' || ch == 'u')
-                goto  ident;            /* Universal-Characte-Name  */
-        }
+        if (xcpp_mode == STD && c == '\\' && stdc2 && ucn_digits( infile->bptr))
+            goto  ident;                /* Universal character name */
 #endif
 #if OK_MBIDENT
         if (xcpp_mode == STD && (char_type[ c] & mbchk) && stdc3) {
@@ -853,19 +850,13 @@ static void scan_id(
             goto  next_c;
         }
         if (xcpp_mode == STD && c == '\\' && stdc2) {
-            int     cnt;
+            int     cnt = ucn_digits( infile->bptr);
             char    spelling[ 10];
 
-            if ((c = get_ch()) == 'u') {
-                cnt = 4;
-            } else if (c == 'U') {
-                cnt = 8;
-            } else {
-                unget_ch();
+            if (! cnt)
                 break;
-            }
             spelling[ 0] = '\\';
-            spelling[ 1] = c;
+            spelling[ 1] = get_ch();
             if (scan_ucn( cnt, spelling + 2, id_pos) == NULL) {
                 *bp = EOS;
                 return;
@@ -1381,19 +1372,14 @@ static char *   scan_number(
             out_p += bytes - 1;
             c = get_ch();
         } else if (xcpp_mode == STD && c == '\\' && stdc3) {
-            int     cnt;
+            int     cnt = ucn_digits( infile->bptr);
             char *  tp;
 
-            if ((c = get_ch()) == 'u') {
-                cnt = 4;
-            } else if (c == 'U') {
-                cnt = 8;
-            } else {
-                unget_ch();
+            if (! cnt) {
                 out_p--;
                 break;
             }
-            *out_p++ = c;
+            *out_p++ = get_ch();
             if ((tp = scan_ucn( cnt, out_p, UCN_ID_REST)) == NULL)  /* Error    */
                 break;
             else
@@ -1654,6 +1640,29 @@ static void check_id_char( unsigned long value, int id_pos)
         cerror(
     "UCN %.0s\"%08lx\" cannot begin an identifier"          /* _E_  */
                 , NULL, (long) value, NULL);
+}
+
+static int  ucn_digits( const char * suffix)
+/* Return the digit count for a UCN beginning at the preceding backslash. */
+{
+    int     count;
+    int     i;
+
+    if (*suffix == 'u')
+        count = 4;
+    else if (*suffix == 'U')
+        count = 8;
+    else
+        return  0;
+
+    /* [lex.pptoken]: an incomplete UCN starts with a separate '\' token. */
+    if (cplus_val >= CPLUS17_VERSION) {
+        for (i = 1; i <= count; i++) {
+            if (! isxdigit( (unsigned char) suffix[ i]))
+                return  0;
+        }
+    }
+    return  count;
 }
 
 static char *   scan_ucn(
