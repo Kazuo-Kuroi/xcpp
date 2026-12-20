@@ -252,8 +252,13 @@ Related comparisons
   ordinary source and controlling expressions. Recovery from a non-string
   operand discards the balanced invocation and continues with later pragmas
   in the same expansion. Tests cover nesting and quoted parentheses.
-  Errors in the destringized pragma body still stop evaluation of an active
-  condition. Clang can continue after an unterminated comment in that body.
+  An unterminated comment in a destringized body is diagnosed without
+  executing the malformed pragma. An active condition can still process
+  later pragmas and evaluate the surviving expression.
+- With -std=c++17 -pedantic-errors, Clang executes macro-generated
+  _Pragma in #include and #line operands. GCC diagnoses the tested forms,
+  as does xcpp. The ordinary macro replacement wording in [cpp.include]/4
+  and [cpp.line]/5 makes these placements worth further review.
 - GCC and Clang reject parenthesized commas and commas in the middle operand
   of ?: with -pedantic-errors. xcpp accepts these under the C++17 expression
   grammar. CWG 3017 and 1436 track the underlying wording questions.

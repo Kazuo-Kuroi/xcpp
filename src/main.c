@@ -856,21 +856,17 @@ static int  remove_pragma_comments( void)
     return  TRUE;
 }
 
-static int run_pragma_text( char * end)
+static void run_pragma_text( char * end)
 /*
  * Tokenize and execute the text produced by destringizing one operand.
  */
 {
-    int     valid;
-
     strcpy( end, "\n");
     unget_string( work_buf, NULL);
-    valid = xcpp_mode != STD || cplus_val < CPLUS17_VERSION
-            || remove_pragma_comments();
-    if (valid)
+    if (xcpp_mode != STD || cplus_val < CPLUS17_VERSION
+            || remove_pragma_comments())
         do_pragma();
     infile->bptr += strlen( infile->bptr);
-    return  valid;
 }
 
 static int pragma_operand_token( void)
@@ -908,13 +904,12 @@ static int execute_pragma_operand( void)
             close++;
         if (end && *close == ')') {
             int     saved_in_include = in_include;
-            int     valid;
 
             infile->bptr = close + 1;
             in_include = FALSE;
-            valid = run_pragma_text( end);
+            run_pragma_text( end);
             in_include = saved_in_include;
-            return  valid;
+            return  TRUE;               /* Consumed even if the body failed. */
         }
     }
 

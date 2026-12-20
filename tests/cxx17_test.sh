@@ -878,6 +878,35 @@ INPUT
     done
 )
 
+(
+    pragma_diag=$(mktemp)
+    trap 'rm -f "$pragma_diag"' EXIT
+    if actual=$("$xcpp" -P -W0 "$@" - 2>"$pragma_diag" <<'INPUT'
+#define VALUE 1
+#pragma push_macro("VALUE")
+#undef VALUE
+#define VALUE 2
+#define BAD _Pragma("pop_macro(\"VALUE\") /* unterminated")
+#define RECOVER BAD _Pragma("message(\"continued\")")
+#if RECOVER VALUE == 2
+unchanged VALUE
+#endif
+_Pragma("pop_macro(\"VALUE\")")
+restored VALUE
+INPUT
+        ); then
+        printf 'Accepted an unterminated comment in a conditional pragma.\n' >&2
+        exit 1
+    fi
+    expected=$(printf '#pragma message("continued")\nunchanged 2\nrestored 1')
+    if ! grep -Fq 'Unterminated comment in _Pragma operand' "$pragma_diag" ||
+            [ "$(printf '%s\n' "$actual" | awk 'NF {$1=$1; print}')" != "$expected" ]; then
+        printf 'Unexpected recovery from an invalid pragma body:\n%s\n' "$actual" >&2
+        cat "$pragma_diag" >&2
+        exit 1
+    fi
+)
+
 for input in '#pragma message(__has_include)' \
         '#pragma message(__has_include("probe.h"))' \
         '#pragma message(ALIAS)' \
