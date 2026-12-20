@@ -211,6 +211,7 @@ cat > "$scratch/source/slashes.cpp" <<'INPUT'
 #define FORWARD_PASTE(a,b) PASTE(a,b)
 #define PROBE_STEM __has_
 #define STEM() PROBE_STEM
+#define QUOTED_STEM(ignored) PROBE_STEM
 #define PICK_FIRST(a,b) a
 #define PASTED_STEM() PASTE(__,has_)
 #define WRAP_PASTE(a,b) FORWARD_PASTE(PICK_FIRST(a,+),b)
@@ -246,6 +247,18 @@ cat > "$scratch/source/slashes.cpp" <<'INPUT'
 #endif
 #if FORWARD_PASTE(STEM(),include)(<missing/*path.h>)
 #error a nested paste operand found an absent header with literal slash-star
+#endif
+#if !FORWARD_PASTE(QUOTED_STEM(") escaped \" // /* ("),include)(<repeated//../path.h>) \
+    || !FORWARD_PASTE(QUOTED_STEM(')'),include)(<repeated//../path.h>) \
+    || !FORWARD_PASTE(QUOTED_STEM(R"tag(") // /* , ")tag"),include)(<repeated//../path.h>)
+#error quoted tokens changed the extent of a pasted probe call
+#endif
+#if (1'000 != 1000) || FORWARD_PASTE(QUOTED_STEM("(,)"),include)(<missing/*path.h>)
+#error a quoted macro argument changed the header probe result
+#endif
+#if __has_include(<missing"quote.h>) \
+    || !FORWARD_PASTE(QUOTED_STEM("discarded"),include)(<repeated//../path.h>)
+#error a preceding header name changed the quote handling in a later probe
 #endif
 #if !IGNORE(PASTE(PROBE_STEM,include)(<ordinary/* > */))
 #error operands next to a paste operator must retain their original spelling
@@ -291,6 +304,7 @@ case "$(uname -s)" in
 #define FORWARD_PASTE(a,b) REVERSE_PASTE(b,a)
 #define STEM() __has_
 #define ENDING() include
+#define PICK_FIRST(a,b) a
 #if !π(<./*/probe.h>) || !\u03c0(<./*/probe.h>)
 #error an aliased probe must find a path containing literal slash-star
 #endif
@@ -299,6 +313,9 @@ case "$(uname -s)" in
 #endif
 #if !FORWARD_PASTE(STEM(),ENDING())(<./*/probe.h>)
 #error forwarded function-like operands must preserve literal slash-star
+#endif
+#if !FORWARD_PASTE(PICK_FIRST(__has_,u8"(,)"),ENDING())(<./*/probe.h>)
+#error a discarded quoted argument changed the slash-star header path
 #endif
 INPUT
 

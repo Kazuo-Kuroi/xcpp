@@ -318,11 +318,16 @@ Related comparisons
   Tests include two function-like operands, a nested call inside a forwarding
   macro, and another paste that produces a fragment. GCC and Clang agree
   with xcpp for the tested // and /* paths.
-- Forwarded calls with quoted arguments still need review. Given
-  #define STEM(x) __has_ and #define FORWARD(a,b) PASTE(a,b), where
-  PASTE uses a##b, GCC and Clang find the tested header from
-  FORWARD(STEM("discarded"),include)(<dir//foo.h>). xcpp's lookahead
-  stops at the quoted argument and the source lexer treats // as a comment.
+- When a forwarded call discards a quoted argument, the source lexer
+  skips the full literal while looking for the probe operator. Linux
+  comparisons with GCC and Clang cover ordinary, encoded, character,
+  and raw literals, including a multiline raw literal. Tests also cover
+  digit separators and an earlier angle header containing an unpaired
+  quote in the same condition.
+- Comment-like paths with a macro-supplied opening parenthesis still
+  differ. With #define OPEN (, Clang preserves // in
+  PASTE(__has_,include) OPEN <dir//foo.h>). GCC diagnoses this form.
+  xcpp treats // as a comment before resolving OPEN.
 - GCC and Clang reject parenthesized commas and commas in the middle operand
   of ?: with -pedantic-errors. xcpp accepts these under the C++17 expression
   grammar. CWG 3017 and 1436 track the underlying wording questions.

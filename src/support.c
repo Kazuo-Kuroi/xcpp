@@ -2241,6 +2241,83 @@ static int  header_probe_arg_byte( int c)
     return  header_probe_name_byte( c) || (char_type[ c] & (HSP | DOT | PUNC));
 }
 
+static const char *  header_probe_literal_end(
+    const char *    start,
+    const char *    quote,
+    const char *    end
+)
+/* Skip a literal already read by the source lexer, without rescanning escapes. */
+{
+    const char *    p = quote + 1;
+    int     delim = *quote;
+
+    if (delim == '"' && is_raw_prefix( start, quote, NULL)) {
+        const char *    open = p;
+        size_t          len;
+
+        while (open < end && *open != '(' && open - p <= 16)
+            open++;
+        len = open - p;
+        if (open == end || len > 16)
+            return  NULL;
+        for (open++; (size_t) (end - open) >= len + 2; open++) {
+            if (*open == ')' && open[ len + 1] == '"' && memcmp( open + 1, p, len) == 0)
+                return  open + len + 2;
+        }
+        return  NULL;
+    }
+    while (p < end) {
+        int     c = *p++ & UCHARMAX;
+
+        if (c == delim)
+            return  p;
+        if (c == '\\' && p < end) {
+            if (mbchar != SJIS || (*p & UCHARMAX) < 0x80)
+                p++;
+        } else if (mbchar == SJIS && c >= 0x80) {
+            unsigned long   value;
+            int     bytes = decode_source_char( mbchar, c, p, end - p, &value);
+
+            if (bytes > 1)
+                p += bytes - 1;
+        }
+    }
+    return  NULL;
+}
+
+static const char *  header_probe_token_end(
+    const char *    start,
+    const char *    p,
+    const char *    end
+)
+/* Skip identifier and pp-number bodies so apostrophe separators stay inside. */
+{
+    int     c = *p & UCHARMAX;
+
+    if (char_type[ c] & QUO)
+        return  header_probe_literal_end( start, p, end);
+    if ((char_type[ c] & DIG) || (c == '.' && p + 1 < end
+            && (char_type[ p[ 1] & UCHARMAX] & DIG))) {
+        do {
+            c = *p++ & UCHARMAX;
+            if (p < end && (c == 'e' || c == 'E' || c == 'p' || c == 'P')
+                    && (*p == '+' || *p == '-'))
+                p++;
+            if (end - p >= 2 && *p == '\''
+                    && (char_type[ p[ 1] & UCHARMAX] & (LET | DIG)))
+                p++;
+        } while (p < end && (*p == '.' || header_probe_name_byte( *p & UCHARMAX)));
+        return  p;
+    }
+    if (header_probe_name_byte( c)) {
+        do {
+            p++;
+        } while (p < end && header_probe_name_byte( *p & UCHARMAX));
+        return  p;
+    }
+    return  p + 1;
+}
+
 static int  header_probe_save(
     HEADER_PROBE_ARG * result,
     const char *    spelling,
@@ -2263,9 +2340,10 @@ static const char *  header_probe_arg_end( const char * start, const char * end)
 /* Find a top-level comma, leaving nested calls in their argument spans. */
 {
     size_t  nested = 0;
+    const char *    p = start;
 
-    while (start < end) {
-        int     c = *start & UCHARMAX;
+    while (p < end) {
+        int     c = *p & UCHARMAX;
 
         if (c == ',' && nested == 0)
             break;
@@ -2276,14 +2354,16 @@ static const char *  header_probe_arg_end( const char * start, const char * end)
                 return  NULL;
             nested--;
         } else if (IS_MAC_PARM( c)) {
-            header_probe_parameter( &start);
+            header_probe_parameter( &p);
             continue;
-        } else if (c != ',' && ! header_probe_arg_byte( c)) {
+        } else if (c != ',' && ! header_probe_arg_byte( c) && ! (char_type[ c] & QUO)) {
             return  NULL;
         }
-        start++;
+        p = header_probe_token_end( start, p, end);
+        if (! p)
+            return  NULL;
     }
-    return  nested == 0 ? start : NULL;
+    return  nested == 0 ? p : NULL;
 }
 
 static int  header_probe_substitute(
@@ -2301,8 +2381,11 @@ static int  header_probe_substitute(
     size_t          len;
     int             result = FALSE;
 
-    while (p < end && ! IS_MAC_PARM( *p))
-        p++;
+    while (p < end && ! IS_MAC_PARM( *p)) {
+        p = header_probe_token_end( arg->start, p, end);
+        if (! p)
+            return  FALSE;
+    }
     if (p == end)
         return  TRUE;
     len = p - arg->start;
@@ -2326,9 +2409,13 @@ static int  header_probe_substitute(
             len += value.len;
             text[ len++] = ' ';
         } else {
-            if (len == NWORK)
+            const char *    next = header_probe_token_end( arg->start, p, end);
+
+            if (! next || (size_t) (next - p) > NWORK - len)
                 goto  done;
-            text[ len++] = *p++;
+            memcpy( text + len, p, next - p);
+            len += next - p;
+            p = next;
         }
     }
     result = header_probe_save( arg, text, len, storage);
@@ -2561,7 +2648,36 @@ static int  header_probe_operator( const char * start, const char * end)
     return  result;
 }
 
-static int  starts_header_name( const char * start, const char * end)
+static const char *  header_probe_call_open( const char * start, const char * end)
+/* Match the final ')' with a forward scan when the prefix contains a literal. */
+{
+    const char **   openings = (const char **) xmalloc(
+            (end - start) * sizeof (*openings));
+    const char *    p = start;
+    const char *    opener = NULL;
+    size_t          depth = 0;
+
+    while (p < end) {
+        if (*p == '(')
+            openings[ depth++] = p;
+        else if (*p == ')' && depth) {
+            opener = openings[ --depth];
+            if (p + 1 == end)
+                break;
+        }
+        p = header_probe_token_end( start, p, end);
+        if (! p)
+            break;
+    }
+    free( openings);
+    return  p == end - 1 ? opener : NULL;
+}
+
+static int  starts_header_name(
+    const char *    start,
+    const char *    end,
+    const char *    prev_header_end
+)
 /*
  * The parsed prefix ends just before '<' or '"'. Inside a header name,
  * characters that would begin a comment or escape belong to the name.
@@ -2614,7 +2730,15 @@ static int  starts_header_name( const char * start, const char * end)
                 nested++;
             else if (c == '(')
                 nested--;
-            else if (c != ',' && ! header_probe_arg_byte( c))
+            else if (char_type[ c] & QUO) {
+                /* The previous literal header may contain unpaired quotes. */
+                const char *    from = prev_header_end ? prev_header_end : start;
+
+                end = header_probe_call_open( from, operator_end);
+                if (! end)
+                    return  FALSE;
+                nested = 0;
+            } else if (c != ',' && ! header_probe_arg_byte( c))
                 return  FALSE;
         }
         if (nested)
@@ -2652,6 +2776,7 @@ static char *   parse_line( void)
     int         track_lines = TRACK_PRESUMED_LINES;
     int         c;
     const char *    mb_end = NULL;
+    const char *    header_end = NULL;
     int         in_ident = FALSE;
     int         after_number = FALSE;
     int         cplus14 = standard && cplus_val >= 201402L;
@@ -2732,8 +2857,8 @@ static char *   parse_line( void)
 #endif
         }
 
-        if ((c == '<' || c == '"') && xcpp_mode == STD
-                && cplus_val >= CPLUS17_VERSION && starts_header_name( temp, tp)) {
+        if ((c == '<' || c == '"') && xcpp_mode == STD && cplus_val >= CPLUS17_VERSION
+                && starts_header_name( temp, tp, header_end)) {
             const char *    close = header_name_end( sp, c);
 
             if (close) {
@@ -2744,6 +2869,7 @@ static char *   parse_line( void)
                 *tp++ = c;
                 memcpy( tp, sp, len);
                 tp += len;
+                header_end = tp;
                 sp += len;
                 continue;
             }
