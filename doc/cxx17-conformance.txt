@@ -82,7 +82,13 @@ Section                         Regression evidence and open checks
                                 Surrounding comments are still processed.
                                 Direct quoted headers preserve backslashes
                                 before platform path mapping. Tests check
-                                literal backslash filenames on Unix hosts.
+                                literal backslash filenames on Unix hosts,
+                                including macro-expanded quoted operands
+                                with text that resembles a partial UCN.
+                                Empty #include names are diagnosed before
+                                file lookup. Empty __has_include operands
+                                are rejected. GCC accepts the empty angle
+                                probe and Clang diagnoses it.
                                 On Unix builds with iconv, lookup tries a
                                 UTF-8 mapping of EUC-JP, Shift-JIS, and
                                 GB2312 header names before the original
@@ -269,6 +275,9 @@ Related comparisons
   macro that expands to nothing. xcpp preserves the literal header name
   while expanding the trailing tokens. Expanded raw, prefixed, and
   user-defined string literals are diagnosed as invalid header operands.
+  Macro-assembled angle operands with unquoted backslash-u text still
+  need review. GCC and Clang find the tested Unix filename, but xcpp
+  diagnoses a malformed UCN while reading the replacement list.
 - GCC and Clang reject parenthesized commas and commas in the middle operand
   of ?: with -pedantic-errors. xcpp accepts these under the C++17 expression
   grammar. CWG 3017 and 1436 track the underlying wording questions.

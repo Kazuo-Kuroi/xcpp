@@ -3486,6 +3486,11 @@ found_name:
         }
     }
 
+    if (cplus17 && ! *fname) {
+        cerror( "Empty header name in #include", NULL, 0L, NULL);
+        goto  error;
+    }
+
 #if defined( XCPP_HAVE_ICONV) && SYS_FAMILY == SYS_UNIX
     if (open_mapped_header( fname, delim == '"', next, FALSE)) {
         free( fname);

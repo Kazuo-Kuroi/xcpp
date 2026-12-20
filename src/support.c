@@ -1013,7 +1013,10 @@ scan:
             break;
         } else if (c == '\\' && delim != '>') { /* In string literal    */
 #if OK_UCN
-            if (xcpp_mode == STD && stdc2) {
+            /* Keep possible header names intact until their use is known. */
+            if (xcpp_mode == STD && stdc2
+                    && !(cplus_val >= CPLUS17_VERSION && delim == '"'
+                        && (diag || in_define || in_include || ! infile->fp))) {
                 int         cnt;
                 char *      tp;
 

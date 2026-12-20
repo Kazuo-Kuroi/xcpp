@@ -211,6 +211,7 @@ INPUT
 case "$(uname -s)" in
     Linux|Darwin|FreeBSD|NetBSD|OpenBSD)
         printf '#define LITERAL_PATH 1\n' > "$scratch/source/literal\unit.h"
+        printf '#define PARTIAL_UCN_PATH 1\n' > "$scratch/source/literal\u12tail.h"
         cat > "$scratch/source/literal.cpp" <<'INPUT'
 #if 0
 #elif __has_include /* header probe */ ("literal\unit.h")
@@ -218,6 +219,17 @@ case "$(uname -s)" in
 #endif
 #ifndef LITERAL_PATH
 #error literal backslash path was not included
+#endif
+#undef LITERAL_PATH
+#define LITERAL_HEADER "literal\unit.h"
+#define PARTIAL_UCN_HEADER "literal\u12tail.h"
+#if !__has_include(LITERAL_HEADER) || !__has_include(PARTIAL_UCN_HEADER)
+#error macro header probes must preserve literal backslashes and following text
+#endif
+#include LITERAL_HEADER
+#include PARTIAL_UCN_HEADER
+#if !defined(LITERAL_PATH) || !defined(PARTIAL_UCN_PATH)
+#error macro-expanded quoted header did not preserve its filename spelling
 #endif
 INPUT
         "$xcpp" -P "$@" "$scratch/source/literal.cpp" >/dev/null
@@ -567,6 +579,18 @@ for operand in 'R"(with-pragma.h)"' 'u8"with-pragma.h"' '"with-pragma.h"_suffix'
 INPUT
         ) || ! printf '%s\n' "$diagnostics" | grep -Fq 'Not a header name'; then
         printf 'Expected a header-name diagnostic for %s.\n%s\n' "$operand" "$diagnostics" >&2
+        exit 1
+    fi
+done
+
+for form in '#include ""' '#include <>' '#include QUOTED' '#include ANGLE'; do
+    if diagnostics=$("$xcpp" -P -W0 "$@" -I "$scratch/include" - 2>&1 >/dev/null <<INPUT
+#define QUOTED ""
+#define ANGLE <>
+$form
+INPUT
+        ) || ! printf '%s\n' "$diagnostics" | grep -Fq 'Empty header name in #include'; then
+        printf 'Expected an empty-header diagnostic for %s.\n%s\n' "$form" "$diagnostics" >&2
         exit 1
     fi
 done
