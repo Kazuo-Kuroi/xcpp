@@ -347,7 +347,8 @@ static char *   expand_std(
                 /* Remove redundant token separator */
                 if ((char_type[ c1 & UCHARMAX] & HSP)
                         || (char_type[ *cp & UCHARMAX] & HSP)
-                        || in_include || option_flags.lang_asm
+                        || (in_include && cplus_val < CPLUS17_VERSION)
+                        || option_flags.lang_asm
                         || (*cp == MAC_INF && *(cp + 1) == MAC_CALL_END)
                         || (!option_flags.v && c1 == MAC_CALL_END)
                         || (option_flags.v
@@ -356,11 +357,11 @@ static char *   expand_std(
                     continue;
                     /* Skip separator just after ' ', '\t'          */
                     /* and just after MAC_CALL_END.                 */
-                    /* Also skip this in lang_asm mode, #include    */
+                    /* Also skip in lang_asm and older #include modes */
                     /* Skip just before another TOK_SEP, ' ', '\t'  */
                     /* Skip just before MAC_INF,MAC_CALL_END seq too*/
-                else
-                    c = ' ';                /* Else convert to ' '  */
+                if (! in_include)
+                    c = ' ';                /* Keep token markers in C++17 headers */
             } else if (trace_macro && (c == MAC_INF)) {
                 /* Embed macro expansion informations into comments */
                 c = *cp++;
@@ -1800,6 +1801,8 @@ static char *   substitute(
     const char *    arg;
     int     c;
     int     gvar_arg;   /* gvar_arg'th argument is GCC variable argument    */
+    int     header_tokens = in_include && xcpp_mode == STD
+            && cplus_val >= CPLUS17_VERSION;
 
     gvar_arg = (defp->nargs & GVA_ARGS) ? (defp->nargs & ~AVA_ARGS) : 0;
     *out = EOS;                             /* Ensure to termanate  */
@@ -1850,9 +1853,23 @@ static char *   substitute(
                 }
             } else
 #endif
-            if ((out = rescan( NULL, arglist[ c - 1], out, out_end))
-                    == NULL) {              /* Replace completely   */
-                return  NULL;               /* Error                */
+            {
+                /* Keep substituted tokens separate from adjacent tokens. */
+                if (header_tokens) {
+                    if (out_end - out < 3) {
+                        *out = EOS;
+                        diag_macro( CERROR, macbuf_overflow, defp->name, 0L
+                                , out_start, defp, NULL);
+                        return  NULL;
+                    }
+                    *out++ = TOK_SEP;
+                }
+                out = rescan( NULL, arglist[ c - 1], out
+                        , out_end - header_tokens);
+                if (out == NULL)
+                    return  NULL;
+                if (header_tokens)
+                    *out++ = TOK_SEP;
             }
         } else {
             *out++ = c;                     /* Copy the character   */

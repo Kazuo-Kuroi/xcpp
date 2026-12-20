@@ -3407,6 +3407,8 @@ int     do_include(
     if (standard && ((char_type[ delim] & LET)
             || cplus17)) {                        /* Maybe macro  */
         char    *hp;
+        char    *header_end = NULL;
+        int     header_delim = 0;
 
         hp = header;
         *hp = EOS;
@@ -3418,10 +3420,21 @@ int     do_include(
                         , NULL, 0L, NULL);
                 goto  syntax_error;
             }
+            if (cplus17 && hp == header) {
+                if (token_type == OPE && openum == OP_LT)
+                    header_delim = '<';
+                else if (token_type == STR && work_buf[ 0] == '"' && workp[-1] == '"')
+                    header_delim = '"';
+            }
             if (workp - work_buf > header + PATHMAX - hp)
                 cfatal( toolong_fname, header, 0L, work_buf);
             hp = stpcpy( hp, work_buf);
+            if (! header_end && (header_delim == '"'
+                    || (header_delim == '<' && token_type == OPE && openum == OP_GT)))
+                header_end = hp;
             while (char_type[ c = get_ch()] & HSP) {
+                if (cplus17 && c == TOK_SEP)
+                    continue;
                 if (hp == header + PATHMAX)
                     cfatal( toolong_fname, header, 0L, work_buf);
                 *hp++ = c;
@@ -3431,6 +3444,28 @@ int     do_include(
         *hp = EOS;                          /* Ensure to terminate  */
         if (macro_line == MACRO_ERROR)      /* Unterminated macro   */
             return  FALSE;                  /*   already diagnosed. */
+        if (cplus17 && *header) {
+            const char *    rest;
+            size_t          len;
+
+            /* Use the closing token recorded before joining the spellings. */
+            if (! header_end) {
+                fname = header;
+                goto  not_header;
+            }
+            rest = header_end;
+            while (char_type[ *rest & UCHARMAX] & HSP)
+                rest++;
+            if (*rest) {
+                cerror( excess_token, rest, 0L, NULL);
+                goto  syntax_error;
+            }
+            len = header_end - header;
+            memcpy( work_buf, header, len);
+            workp = work_buf + len;
+            delim = header_delim;
+            goto  found_name;
+        }
         unget_string( header, NULL);        /* To re-read           */
         delim = skip_ws();
         if (delim == '\n') {
@@ -3441,11 +3476,8 @@ int     do_include(
 
     token_type = scan_token( delim, (workp = work_buf, &workp)
             , work_buf + PATHMAX);
-    if (token_type == STR) {                /* String literal form  */
-        if (cplus17 && (work_buf[0] != '"' || workp[-1] != '"'))
-            goto  not_header;
+    if (token_type == STR)                  /* String literal form  */
         goto  found_name;
-    }
     if (token_type != OPE || openum != OP_LT)
         goto  not_header;
 

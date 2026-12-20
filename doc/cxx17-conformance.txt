@@ -89,6 +89,9 @@ Section                         Regression evidence and open checks
                                 operands with text that resembles a partial
                                 UCN. Complete UCN spellings are preserved
                                 in the resulting names.
+                                Expanded angle operands keep '>' inside
+                                quoted tokens and keep a substituted '='
+                                separate from the opening '<'.
                                 Empty #include names are diagnosed before
                                 file lookup. Empty __has_include operands
                                 are rejected. GCC accepts the empty angle
@@ -286,12 +289,19 @@ Related comparisons
   [cpp.include]/4 also allows macro expansion when a literal '<' lacks
   a closing '>'. All three accept a macro that supplies the missing end
   of the header name in the tested forms.
-- Macro-expanded angle filenames containing a '>' inside a quoted token
-  still need review. GCC and Clang use the full token spelling as part of
-  the filename. xcpp's header probe agrees, but its #include scan stops
-  at the embedded character. [lex.header]/2 makes quotes in angle headers
-  conditionally supported, and [cpp.include]/4 leaves token combination
-  implementation-defined.
+- Under the token-combination policy in [cpp.include]/4, xcpp uses a
+  standalone '>' token to close a macro-assembled angle header. The full
+  spelling of a quoted token contributes to the filename. On Linux,
+  xcpp, GCC, and Clang find the tested filenames with '>' inside ordinary
+  string, raw string, and character literal tokens, as well as inside
+  the >=, >>, and :> punctuators. All three also keep the opening '<'
+  separate from an '=' supplied by a macro argument in #include and in a
+  directly spelled __has_include call.
+- Macro-generated __has_include calls still need review. An outer
+  macro such as #define QUERY(x) __has_include(x) expands the header
+  tokens before xcpp recognizes the operator. xcpp then rejects
+  QUERY(MAKE(=lookup.h)) and misses the header for QUERY(MAKE(STR.h))
+  with #define MAKE(x) <x> and #define STR "a>b". GCC and Clang find both.
 - GCC and Clang reject parenthesized commas and commas in the middle operand
   of ?: with -pedantic-errors. xcpp accepts these under the C++17 expression
   grammar. CWG 3017 and 1436 track the underlying wording questions.

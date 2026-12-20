@@ -139,6 +139,15 @@ cat > "$scratch/source/lookup.cpp" <<'INPUT'
 #if !defined(FROM_PUNCTUATED)
 #error direct header name was split into punctuators
 #endif
+#undef FROM_PUNCTUATED
+#define MAKE_ANGLE(path) <path>
+#if !__has_include(MAKE_ANGLE(=lookup.h))
+#error an expanded opening delimiter must remain a separate token
+#endif
+#include MAKE_ANGLE(=lookup.h)
+#if !defined(FROM_PUNCTUATED)
+#error an expanded opening delimiter merged with the next token
+#endif
 #if !__has_include(<nested/outer.h>)
 #error probe did not find the nested header
 #endif
@@ -273,6 +282,25 @@ INPUT
 #endif
 INPUT
         "$xcpp" -P "$@" -I "$scratch/source" "$scratch/source/angle.cpp" >/dev/null
+
+        printf '#define STRING_TOKEN_PATH 1\n' > "$scratch/include/\"a>b\".h"
+        printf '#define CHAR_TOKEN_PATH 1\n' > "$scratch/include/'>'.h"
+        cat > "$scratch/source/angle-tokens.cpp" <<'INPUT'
+#define STRING_TOKEN "a>b"
+#define STRING_HEADER <STRING_TOKEN.h>
+#define AS_ANGLE(path) <path>
+#define CHAR_HEADER AS_ANGLE('>'.h)
+#define EMPTY
+#if !__has_include(STRING_HEADER) || !__has_include(CHAR_HEADER)
+#error header probe treated a quoted character as an angle delimiter
+#endif
+#include STRING_HEADER EMPTY
+#include CHAR_HEADER
+#if !defined(STRING_TOKEN_PATH) || !defined(CHAR_TOKEN_PATH)
+#error angle include treated a quoted character as a closing delimiter
+#endif
+INPUT
+        "$xcpp" -P "$@" -I "$scratch/include" "$scratch/source/angle-tokens.cpp" >/dev/null
         ;;
 esac
 
