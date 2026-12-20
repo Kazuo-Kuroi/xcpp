@@ -514,3 +514,28 @@ if [ "$(printf '%s\n' "$actual" | sed '/^[[:space:]]*$/d')" != "$expected" ]; th
     printf 'Unexpected pragma expansion in header probe operands:\n%s\n' "$actual" >&2
     exit 1
 fi
+
+printf '#define INCLUDED_LITERAL_NAME 1\n' > "$scratch/include/LITERAL_NAME.h"
+"$xcpp" -P -W0 "$@" -I "$scratch/include" - >/dev/null <<'INPUT'
+#define EMPTY
+#define DISCARD(x)
+#define LITERAL_NAME other_name
+#include "LITERAL_NAME.h" EMPTY
+#ifndef INCLUDED_LITERAL_NAME
+#error expected a literal quoted include followed by an empty macro
+#endif
+#undef INCLUDED_LITERAL_NAME
+#include <LITERAL_NAME.h> DISCARD(trailing_tokens)
+#ifndef INCLUDED_LITERAL_NAME
+#error expected a literal angle include followed by an empty macro
+#endif
+INPUT
+
+if "$xcpp" -P -W0 "$@" -I "$scratch/include" - >/dev/null 2>&1 <<'INPUT'
+#define EXTRA unexpected
+#include <LITERAL_NAME.h> EXTRA
+INPUT
+then
+    printf 'Accepted nonempty trailing tokens after a literal include.\n' >&2
+    exit 1
+fi

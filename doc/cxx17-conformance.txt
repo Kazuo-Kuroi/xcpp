@@ -66,7 +66,8 @@ Section                         Regression evidence and open checks
                                 and a directly spelled punctuated header.
                                 Tests cover macro-generated parentheses,
                                 trailing empty expansions, and literal
-                                header names followed by empty expansions.
+                                header names followed by empty expansions
+                                in both header probes and #include directives.
                                 Argument expansion diagnoses a bare operator
                                 while preserving complete header probes.
                                 In macro-expanded angle operands, #include
@@ -255,10 +256,17 @@ Related comparisons
   An unterminated comment in a destringized body is diagnosed without
   executing the malformed pragma. An active condition can still process
   later pragmas and evaluate the surviving expression.
-- With -std=c++17 -pedantic-errors, Clang executes macro-generated
-  _Pragma in #include and #line operands. GCC diagnoses the tested forms,
-  as does xcpp. The ordinary macro replacement wording in [cpp.include]/4
-  and [cpp.line]/5 makes these placements worth further review.
+- [cpp.include]/4 and [cpp.line]/5 specify ordinary macro replacement
+  when the operand does not already match a direct form. [cpp.rescan]/3
+  then calls for executing pragma operators in the replacement, and
+  [cpp.pragma.op]/1 removes their tokens. This supports executing a
+  macro-generated _Pragma when the surviving operand is a valid header
+  name or line specification. With -std=c++17 -pedantic-errors, Clang
+  22.1.8 does so for both directives. GCC 14.3.1 and xcpp diagnose the
+  tested forms. xcpp support for these pragma placements remains open.
+- xcpp, GCC, and Clang accept a literal #include header followed by a
+  macro that expands to nothing. xcpp preserves the literal header name
+  while expanding the trailing tokens.
 - GCC and Clang reject parenthesized commas and commas in the middle operand
   of ?: with -pedantic-errors. xcpp accepts these under the C++17 expression
   grammar. CWG 3017 and 1436 track the underlying wording questions.

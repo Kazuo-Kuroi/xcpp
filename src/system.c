@@ -3374,6 +3374,8 @@ int     do_include(
     const char * const  no_name = "No header name";         /* _E_  */
     char    header[ PATHMAX + 16];
     int     token_type;
+    int     c;
+    int     literal_header = FALSE;
     char *  fname;
     char *  filename;
     int     delim;                          /* " or <, >            */
@@ -3398,12 +3400,12 @@ int     do_include(
         memcpy( work_buf + 1, infile->bptr, len);
         workp = work_buf + len + 1;
         infile->bptr += len;
+        literal_header = TRUE;
         goto  found_name;
     }
 
     if (standard && ((char_type[ delim] & LET)
             || cplus17)) {                        /* Maybe macro  */
-        int     c;
         char    *hp;
 
         hp = header;
@@ -3452,7 +3454,22 @@ found_name:
     *--workp = EOS;                         /* Remove the closing and   */
     fname = save_string( &work_buf[ 1]);    /*  the starting delimiter. */
 
-    if (skip_ws() != '\n') {
+    c = skip_ws();
+    if (literal_header && c != '\n') {
+        /* Expand the trailing tokens without revisiting the header name. */
+        token_type = get_unexpandable( c, FALSE);
+        if (macro_line == MACRO_ERROR) {
+            skip_nl();
+            goto  error;
+        }
+        if (token_type != NO_TOKEN) {
+            cerror( excess_token, work_buf, 0L, NULL);
+            skip_nl();
+            goto  error;
+        }
+        c = skip_ws();                  /* Consume the pending newline. */
+    }
+    if (c != '\n') {
         if (standard) {
             cerror( excess_token, infile->bptr-1, 0L, NULL);
             skip_nl();
