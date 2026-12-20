@@ -2193,17 +2193,42 @@ const char *    header_name_end( const char * name, int delim)
     return  end && *end != '\n' ? end : NULL;
 }
 
+static int  header_probe_alias( const char * start, size_t len, int empty_call)
+/* Follow single-name aliases without expanding the directive. */
+{
+    char        spelling[ IDMAX_BYTES];
+    const char *    name = spelling;
+    const DEFBUF *  defp;
+    int         depth;
+
+    if (len == 0 || len >= sizeof (spelling))
+        return  FALSE;
+    memcpy( spelling, start, len);
+    spelling[ len] = EOS;
+    for (depth = 0; depth < RESCAN_LIMIT; depth++) {
+        if (is_has_include( name))
+            return  ! empty_call;
+        defp = look_id( name);
+        if (! defp || *defp->repl == DEF_MAGIC
+                || (defp->nargs != DEF_NOARGS && (! empty_call || defp->nargs != 0)))
+            return  FALSE;
+        if (defp->nargs == 0)
+            empty_call = FALSE;
+        name = defp->repl;
+    }
+    return  FALSE;
+}
+
 static int  starts_header_name( const char * start, const char * end)
 /*
  * The parsed prefix ends just before '<' or '"'. Inside a header name,
  * characters that would begin a comment or escape belong to the name.
  */
 {
-    static const char   has_include[] = "__has_include";
     const char *    directive;
     const char *    operand;
     size_t          len;
-    int             prev;
+    int             empty_call = FALSE;
 
     while (start < end && (char_type[ *start & UCHARMAX] & HSP))
         start++;
@@ -2235,15 +2260,27 @@ static int  starts_header_name( const char * start, const char * end)
         return  FALSE;
     while (start < end && (char_type[ end[ -1] & UCHARMAX] & HSP))
         end--;
-    if ((size_t) (end - start) < sizeof (has_include) - 1)
-        return  FALSE;
-    operand = end - (sizeof (has_include) - 1);
-    if (memcmp( operand, has_include, sizeof (has_include) - 1) != 0)
-        return  FALSE;
-    if (operand == start)
-        return  TRUE;
-    prev = operand[ -1] & UCHARMAX;
-    return  prev < 0x80 && ! (char_type[ prev] & (LET | DIG));
+    if (start < end && end[ -1] == ')') {
+        /* A zero-parameter alias can supply the operator before '('. */
+        end--;
+        while (start < end && (char_type[ end[ -1] & UCHARMAX] & HSP))
+            end--;
+        if (start == end || *--end != '(')
+            return  FALSE;
+        empty_call = TRUE;
+        while (start < end && (char_type[ end[ -1] & UCHARMAX] & HSP))
+            end--;
+    }
+    operand = end;
+    while (operand > start) {
+        int     c = operand[ -1] & UCHARMAX;
+
+        /* Include raw multibyte and UCN spellings in the lookup. */
+        if (c < 0x80 && c != '\\' && ! (char_type[ c] & (LET | DIG)))
+            break;
+        operand--;
+    }
+    return  header_probe_alias( operand, end - operand, empty_call);
 }
 
 static char *   parse_line( void)

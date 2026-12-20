@@ -200,6 +200,12 @@ done
 
 printf '#define DOUBLE_SPACE_HEADER 1\n' > "$scratch/include/two  spaces.h"
 cat > "$scratch/source/slashes.cpp" <<'INPUT'
+#define PROBE __has_include
+#define ALIAS PROBE
+#define PROBE_FN() ALIAS
+#define IGNORE(arg) 1
+#define CYCLE_A CYCLE_B
+#define CYCLE_B CYCLE_A
 #if 0
 #elif (1 < 2) && __has_include /* operand */ ( <repeated//../path.h> ) // trailing
 %: /* directive */ include /* header */ <repeated//../path.h> /* trailing */
@@ -209,6 +215,16 @@ cat > "$scratch/source/slashes.cpp" <<'INPUT'
 #endif
 #if __has_include(<missing/*path.h>) || __has_include(<missing"quote.h>)
 #error an absent header with literal punctuation was found
+#endif
+#if !PROBE /* operator */ ( /* operand */ <repeated//../path.h>) \
+    || !ALIAS(<repeated//../path.h>) || !PROBE_FN()(<repeated//../path.h>)
+#error a probe alias lost a literal pair of slashes
+#endif
+#if PROBE(<missing/*path.h>) || PROBE_FN()(<missing/*path.h>)
+#error an alias found an absent header with literal slash-star
+#endif
+#if !IGNORE(CYCLE_A(<ordinary/* > */))
+#error a macro cycle must leave ordinary comments intact
 #endif
 #if !__has_include(<two  spaces.h>)
 #error probe changed the header name spacing
@@ -237,6 +253,15 @@ INPUT
 # Backslashes can be ordinary filename characters on these hosts.
 case "$(uname -s)" in
     Linux|Darwin|FreeBSD|NetBSD|OpenBSD)
+        mkdir "$scratch/include/*"
+        touch "$scratch/include/*/probe.h"
+        "$xcpp" -P "$@" -I "$scratch/include" - >/dev/null <<'INPUT'
+#define \u03c0 __has_include
+#if !π(<./*/probe.h>) || !\u03c0(<./*/probe.h>)
+#error an aliased probe must find a path containing literal slash-star
+#endif
+INPUT
+
         printf '#define LITERAL_PATH 1\n' > "$scratch/source/literal\unit.h"
         printf '#define PARTIAL_UCN_PATH 1\n' > "$scratch/source/literal\u12tail.h"
         cat > "$scratch/source/literal.cpp" <<'INPUT'

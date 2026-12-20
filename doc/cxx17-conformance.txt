@@ -81,6 +81,9 @@ Section                         Regression evidence and open checks
                                 and directory names ending in a dot.
                                 Direct angle headers preserve repeated
                                 slashes, spaces, and literal punctuation.
+                                Probes preserve slash pairs and slash-star
+                                through single-name aliases, including
+                                zero-argument macros that supply the operator.
                                 Surrounding comments are still processed.
                                 Direct quoted headers preserve backslashes
                                 before platform path mapping. Tests check
@@ -301,12 +304,15 @@ Related comparisons
   under [cpp.cond]/3 and /4. Tests include object-like and function-like
   macros supplying the probe operator, short-circuited probes, and
   filenames containing '>' inside nested macro arguments.
-- Source handling for aliased probes needs review. With
-  #define PROBE __has_include, GCC and Clang find the header from
-  PROBE(<dir//foo.h>) and PROBE(<dir/*/foo.h>) when those paths exist.
-  xcpp treats those bytes as comments before resolving PROBE. The
-  directly spelled __has_include forms already preserve the header
-  spelling. [lex.header]/2 makes these sequences conditionally supported.
+- During source tokenization, xcpp follows single-name object-like and
+  zero-argument function-like aliases of __has_include before reading a
+  literal header operand. xcpp, GCC, and Clang find the tested paths
+  containing // and /* with these aliases. [lex.header]/2 makes these
+  sequences conditionally supported.
+- Operators formed with token pasting still need review. Given
+  #define PASTE(a,b) a##b, GCC and Clang find the tested header from
+  PASTE(__has_,include)(<dir//foo.h>). xcpp strips the slashes as a
+  line comment before the operator is formed.
 - GCC and Clang reject parenthesized commas and commas in the middle operand
   of ?: with -pedantic-errors. xcpp accepts these under the C++17 expression
   grammar. CWG 3017 and 1436 track the underlying wording questions.
