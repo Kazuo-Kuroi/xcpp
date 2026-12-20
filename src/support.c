@@ -2193,28 +2193,233 @@ const char *    header_name_end( const char * name, int delim)
     return  end && *end != '\n' ? end : NULL;
 }
 
-static int  header_probe_alias( const char * start, size_t len, int empty_call)
-/* Follow single-name aliases without expanding the directive. */
+typedef struct {
+    const char *    start;
+    size_t          len;
+} HEADER_PROBE_ARG;
+
+static int  header_probe_name_byte( int c)
+/* Include raw multibyte and UCN spellings in macro lookups. */
+{
+    return  c >= 0x80 || c == '\\' || (char_type[ c] & (LET | DIG));
+}
+
+static int  header_probe_parameter( const char ** cursor)
+{
+    const char *    p = *cursor;
+    int             index = *p++ == MAC_PARM_256 ? 255 : (*p++ & UCHARMAX) - 1;
+
+    *cursor = p;
+    return  index;
+}
+
+static int  header_probe_expand_arg( HEADER_PROBE_ARG * arg)
+/* Prescan a forwarded fragment through object-like single-name aliases. */
+{
+    char        name[ IDMAX_BYTES];
+    int         depth;
+
+    for (depth = 0; depth < RESCAN_LIMIT && arg->len < sizeof (name); depth++) {
+        const DEFBUF *  defp;
+        const char *    end;
+
+        memcpy( name, arg->start, arg->len);
+        name[ arg->len] = EOS;
+        defp = look_id( name);
+        if (! defp || defp->nargs != DEF_NOARGS)
+            return  TRUE;
+        for (end = defp->repl; header_probe_name_byte( *end & UCHARMAX); end++)
+            ;
+        if (*end != EOS)
+            return  FALSE;
+        arg->start = defp->repl;
+        arg->len = end - defp->repl;
+    }
+    return  FALSE;
+}
+
+static int  header_probe_args(
+    const char *    start,
+    const char *    end,
+    HEADER_PROBE_ARG * args,
+    const HEADER_PROBE_ARG * params,
+    int             nparams
+)
+/* Collect arguments that each supply at most one identifier fragment. */
+{
+    int     count = 0;
+
+    while (start < end && (char_type[ *start & UCHARMAX] & HSP))
+        start++;
+    args[ 0].start = start;
+    args[ 0].len = 0;
+    if (start == end)
+        return  0;
+
+    for (;;) {
+        const char *    part = start;
+
+        if (start < end && IS_MAC_PARM( *start)) {
+            int     index = header_probe_parameter( &start);
+
+            if (index < 0 || nparams <= index)
+                return  -1;
+            args[ count] = params[ index];
+            if (! header_probe_expand_arg( &args[ count++]))
+                return  -1;
+        } else {
+            while (start < end && header_probe_name_byte( *start & UCHARMAX))
+                start++;
+            args[ count].start = part;
+            args[ count++].len = start - part;
+        }
+        while (start < end && (char_type[ *start & UCHARMAX] & HSP))
+            start++;
+        if (start == end)
+            return  count;
+        if (*start++ != ',' || count == NMACPARS)
+            return  -1;
+        while (start < end && (char_type[ *start & UCHARMAX] & HSP))
+            start++;
+    }
+}
+
+static int  header_probe_paste(
+    const char *    repl,
+    const HEADER_PROBE_ARG * args,
+    int             count,
+    char *          name
+)
+/* Recognize a replacement list that pastes its fragments into one name. */
+{
+    size_t      size = 0;
+    int         pasted = FALSE;
+
+    for (;;) {
+        const char *    part = repl;
+        size_t          len;
+
+        if (IS_MAC_PARM( *repl)) {
+            int     index = header_probe_parameter( &repl);
+
+            if (index < 0 || count <= index)
+                return  FALSE;
+            part = args[ index].start;
+            len = args[ index].len;
+        } else {
+            while (header_probe_name_byte( *repl & UCHARMAX))
+                repl++;
+            len = repl - part;
+            if (len == 0)
+                return  FALSE;
+        }
+        if (len >= IDMAX_BYTES - size)
+            return  FALSE;
+        memcpy( name + size, part, len);
+        size += len;
+        while (char_type[ *repl & UCHARMAX] & HSP)
+            repl++;
+        if (! IS_CAT( *repl))
+            break;
+        pasted = TRUE;
+        do {
+            repl++;
+        } while (char_type[ *repl & UCHARMAX] & HSP);
+    }
+    name[ size] = EOS;
+    return  pasted && *repl == EOS && size != 0;
+}
+
+static int  header_probe_forward(
+    const char *    repl,
+    HEADER_PROBE_ARG * args,
+    int             count,
+    char *          name
+)
+/* Recognize a single call forwarding arguments to another macro. */
+{
+    HEADER_PROBE_ARG    next[ NMACPARS];
+    const char *    p = repl;
+    const char *    end;
+    size_t          len;
+    int             nargs;
+
+    while (header_probe_name_byte( *p & UCHARMAX))
+        p++;
+    len = p - repl;
+    if (len == 0 || len >= IDMAX_BYTES)
+        return  -1;
+    while (char_type[ *p & UCHARMAX] & HSP)
+        p++;
+    if (*p++ != '(')
+        return  -1;
+    end = p + strlen( p);
+    if (end == p || *--end != ')')
+        return  -1;
+    nargs = header_probe_args( p, end, next, args, count);
+    if (nargs < 0)
+        return  -1;
+    memcpy( args, next, (nargs ? nargs : 1) * sizeof (*args));
+    memcpy( name, repl, len);
+    name[ len] = EOS;
+    return  nargs;
+}
+
+static int  header_probe_alias(
+    const char *    start,
+    size_t          len,
+    const char *    args_start,
+    const char *    args_end
+)
+/* Recognize a probe operator without executing macros during source lexing. */
 {
     char        spelling[ IDMAX_BYTES];
+    HEADER_PROBE_ARG    args[ NMACPARS];
     const char *    name = spelling;
     const DEFBUF *  defp;
     int         depth;
+    int         nargs = -1;
 
     if (len == 0 || len >= sizeof (spelling))
         return  FALSE;
+    if (args_start) {
+        nargs = header_probe_args( args_start, args_end, args, NULL, 0);
+        if (nargs < 0)
+            return  FALSE;
+    }
     memcpy( spelling, start, len);
     spelling[ len] = EOS;
     for (depth = 0; depth < RESCAN_LIMIT; depth++) {
+        int     count = 0;
+
         if (is_has_include( name))
-            return  ! empty_call;
+            return  nargs < 0;
         defp = look_id( name);
-        if (! defp || *defp->repl == DEF_MAGIC
-                || (defp->nargs != DEF_NOARGS && (! empty_call || defp->nargs != 0)))
+        if (! defp || *defp->repl == DEF_MAGIC)
             return  FALSE;
-        if (defp->nargs == 0)
-            empty_call = FALSE;
-        name = defp->repl;
+        if (defp->nargs != DEF_NOARGS) {
+            int     params = defp->nargs & ~AVA_ARGS;
+
+            if (defp->nargs < 0 || nargs < 0)
+                return  FALSE;
+            count = nargs;
+            if (count == 0 && params == 1)
+                count = 1;                  /* A single empty argument */
+            if (count != params)
+                return  FALSE;
+            nargs = -1;
+        }
+
+        if (header_probe_paste( defp->repl, args, count, spelling)) {
+            name = spelling;
+        } else if (nargs < 0 && (nargs = header_probe_forward(
+                defp->repl, args, count, spelling)) >= 0) {
+            name = spelling;
+        } else {
+            if (count != 0)
+                return  FALSE;
+            name = defp->repl;
+        }
     }
     return  FALSE;
 }
@@ -2227,8 +2432,9 @@ static int  starts_header_name( const char * start, const char * end)
 {
     const char *    directive;
     const char *    operand;
+    const char *    args_start = NULL;
+    const char *    args_end = NULL;
     size_t          len;
-    int             empty_call = FALSE;
 
     while (start < end && (char_type[ *start & UCHARMAX] & HSP))
         start++;
@@ -2261,26 +2467,24 @@ static int  starts_header_name( const char * start, const char * end)
     while (start < end && (char_type[ end[ -1] & UCHARMAX] & HSP))
         end--;
     if (start < end && end[ -1] == ')') {
-        /* A zero-parameter alias can supply the operator before '('. */
-        end--;
-        while (start < end && (char_type[ end[ -1] & UCHARMAX] & HSP))
+        args_end = --end;
+        while (start < end && end[ -1] != '(') {
+            int     c = end[ -1] & UCHARMAX;
+
+            if (! header_probe_name_byte( c) && c != ',' && ! (char_type[ c] & HSP))
+                return  FALSE;
             end--;
+        }
         if (start == end || *--end != '(')
             return  FALSE;
-        empty_call = TRUE;
+        args_start = end + 1;
         while (start < end && (char_type[ end[ -1] & UCHARMAX] & HSP))
             end--;
     }
     operand = end;
-    while (operand > start) {
-        int     c = operand[ -1] & UCHARMAX;
-
-        /* Include raw multibyte and UCN spellings in the lookup. */
-        if (c < 0x80 && c != '\\' && ! (char_type[ c] & (LET | DIG)))
-            break;
+    while (operand > start && header_probe_name_byte( operand[ -1] & UCHARMAX))
         operand--;
-    }
-    return  header_probe_alias( operand, end - operand, empty_call);
+    return  header_probe_alias( operand, end - operand, args_start, args_end);
 }
 
 static char *   parse_line( void)
